@@ -1,6 +1,6 @@
 import { streetWeather } from './street-weather.js?v=quality-3';
-import { streetOperator } from './street-operator.js?v=opening-4';
-import {sceneBuffer} from './scene-buffer.js';
+import { streetOperator } from './street-operator.js?v=opening-5';
+import {packedGeometry,sceneBuffer,streetBoot} from './street-boot.js?v=opening-5';
 import * as T from '../vendor/three/three.module.min.js';
 import { MeshoptDecoder } from '../vendor/meshoptimizer/meshopt_decoder.module.js';
 import { Reflector } from '../vendor/three/Reflector.js';
@@ -14,12 +14,17 @@ const views = [
 ];
 
 // The WebP stores log-encoded linear HDR. Decode before the sky enters either reflection pass.
-async function nightSky(compact) {
-  const file = compact ? 'shanghai-bund-night-compact.webp' : 'shanghai-bund-night.webp';
+async function panoramaTexture(file) {
   const panorama = await new T.TextureLoader().loadAsync(
     new URL('../models/hong-kong-street/' + file, import.meta.url).href
   );
   panorama.wrapS = T.RepeatWrapping;
+  return panorama;
+}
+
+async function nightSky(compact, progressive) {
+  const file = compact ? 'shanghai-bund-night-compact.webp' : progressive ? 'shanghai-opening.webp' : 'shanghai-bund-night.webp';
+  const panorama = await panoramaTexture(file);
   const sky = new T.Mesh(new T.SphereGeometry(300, 40, 24), new T.ShaderMaterial({
     side: T.BackSide, depthWrite: false,
     uniforms: { panorama: { value: panorama } },
@@ -168,11 +173,9 @@ function wetAsphalt(material, uniforms) {
   };
 }
 
-async function mountBillboard(street, boardName, project, width, height, y, z, back, front) {
+function mountBillboard(street, boardName, map, width, height, y, z, back, front) {
   const board = street.getObjectByName(boardName);
   if (!board) return;
-  const url = new URL(`../models/hong-kong-street/textures/billboard-${project}.webp`, import.meta.url);
-  const map = await new T.TextureLoader().loadAsync(url.href);
   map.colorSpace = T.SRGBColorSpace;
   const material = new T.MeshStandardMaterial({
     map, emissive: 0xfff4e8, emissiveMap: map, emissiveIntensity: 1.05, roughness: .58,
@@ -303,8 +306,30 @@ async function refineSurfaces(parser, baseURL, renderer) {
   return complete;
 }
 
+function decodeRadiance(buffer) {
+  const count = 384*512, bytes = new Uint8Array(buffer);
+  if (bytes.length !== count*4) return null;
+  for (let row=0;row<bytes.length;row+=384) {
+    for (let i=row+1;i<row+384;i++) bytes[i]+=bytes[i-1];
+  }
+  const data = new Uint16Array(count*4);
+  for(let i=0;i<count;i++) {
+    const scale = 2**(bytes[3*count+i]-72);
+    for(let c=0;c<3;c++) data[4*i+c]=T.DataUtils.toHalfFloat(bytes[c*count+i]*scale);
+    data[4*i+3]=0x3c00;
+  }
+  return data;
+}
+
 export async function mountStreet(canvas, stage, compact = false, saveData = false) {
-  const renderer = new T.WebGLRenderer({ canvas, antialias: false });
+  const boot = stage && !compact && streetBoot;
+  if (boot) {
+    for (const attr of canvas.attributes) boot.canvas.setAttribute(attr.name,attr.value);
+    canvas.replaceWith(boot.canvas);
+    canvas = boot.canvas;
+  }
+  const renderer = new T.WebGLRenderer({canvas,context:boot?.gl,antialias:false});
+  renderer.debug.checkShaderErrors = false;
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.outputColorSpace = T.SRGBColorSpace;
   renderer.shadowMap.enabled = !compact;
@@ -313,19 +338,27 @@ export async function mountStreet(canvas, stage, compact = false, saveData = fal
 
   const world = new T.Scene();
   const camera = new T.PerspectiveCamera(60, 1, .08, 550);
-  const streetLoader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  const streetLoader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).register(packedGeometry);
   const streetFile = compact ? 'crossing-compact.glb' : 'crossing.gltf';
   const streetURL = new URL('../models/hong-kong-street/Maps/' + streetFile, import.meta.url);
   const hdr = renderer.capabilities.isWebGL2 && renderer.extensions.has('EXT_color_buffer_float');
   const packed = !compact && 'DecompressionStream' in window;
   const loadStreet = () => streetLoader.loadAsync(streetURL.href);
-  const [sky, streetFileData, operator, lightData] = await Promise.all([
-    nightSky(compact),
-    packed ? sceneBuffer(new URL('crossing-opening.glb.gz',streetURL))
+  const billboardMaps = Promise.allSettled(['parallel-phantasia','angela-pang-growth'].map(project => {
+    const url = new URL(`../models/hong-kong-street/textures/billboard-${project}.webp`, import.meta.url);
+    return new T.TextureLoader().loadAsync(url.href);
+  }));
+  const portraitScene = stage ? new T.Scene() : null;
+  const operatorReady = stage ? streetOperator(stage,world,compact,portraitScene) : Promise.resolve(null);
+  operatorReady.catch(()=>{}); // Observe early failures while the street is being prepared.
+  const [sky, streetFileData, lightData, preparedPrograms] = await Promise.all([
+    nightSky(compact, stage),
+    packed ? sceneBuffer(new URL('street-start.glb.gz',streetURL))
       .then(bytes=>streetLoader.parseAsync(bytes,new URL('.',streetURL).href)).catch(loadStreet) : loadStreet(),
-    stage ? streetOperator(stage,world,compact) : null,
-    packed && stage && hdr ? sceneBuffer(new URL('crossing-light.rgba16.gz',streetURL)).catch(()=>null) : null,
+    packed && stage && hdr ? sceneBuffer(new URL('crossing-radiance.gz',streetURL)).then(decodeRadiance).catch(()=>null) : null,
+    boot?.programs,
   ]);
+  if (preparedPrograms) renderer.takeLinkedProgram = preparedPrograms.take;
   const {scene:street, parser} = streetFileData;
   sky.position.set(193, 0, -30);
   world.add(sky);
@@ -390,25 +423,29 @@ export async function mountStreet(canvas, stage, compact = false, saveData = fal
   }
 
   // Target individual props so duplicate signs elsewhere keep their original artwork.
-  const billboards = await Promise.allSettled([
-    mountBillboard(street, 'SM_Advertising_Signboard_06', 'parallel-phantasia', 2.23, 1.36, .685, 1.839, -.105, .092),
-    mountBillboard(street, 'SM_Advertising_Signboard_01', 'angela-pang-growth', 2.54, .684, .517, 1.95, -.155, .042),
-  ]);
-  for (const result of billboards) if (result.status === 'rejected') console.warn('Street billboard unavailable', result.reason);
+  const boards = [
+    ['SM_Advertising_Signboard_06', 2.23, 1.36, .685, 1.839, -.105, .092],
+    ['SM_Advertising_Signboard_01', 2.54, .684, .517, 1.95, -.155, .042],
+  ];
+  (await billboardMaps).forEach((result,i) => {
+    if (result.status === 'rejected') return console.warn('Street billboard unavailable',result.reason);
+    const [name,...placement] = boards[i];
+    mountBillboard(street,name,result.value,...placement);
+  });
 
   // The lobby cameras share one capture point. Its HDR probe stores incident
   // light only. The camera, lights, performer and wet-road reflection still render live.
   let pmrem, captureTarget, probe, skyMap;
   const probeWidth = 384, probeHeight = 512;
   const fixedLight = lightData?.byteLength === probeWidth*probeHeight*4*Uint16Array.BYTES_PER_ELEMENT
-    ? new T.DataTexture(new Uint16Array(lightData),probeWidth,probeHeight,T.RGBAFormat,T.HalfFloatType)
+    ? new T.DataTexture(lightData,probeWidth,probeHeight,T.RGBAFormat,T.HalfFloatType)
     : null;
   if (fixedLight) {
     fixedLight.mapping = T.CubeUVReflectionMapping;
     fixedLight.colorSpace = T.LinearSRGBColorSpace;
     fixedLight.minFilter = fixedLight.magFilter = T.LinearFilter;
     fixedLight.needsUpdate = true;
-    world.environment = operator.scene.environment = fixedLight;
+    world.environment = portraitScene.environment = fixedLight;
   } else {
     pmrem = new T.PMREMGenerator(renderer);
     captureTarget = new T.WebGLCubeRenderTarget(compact ? 64 : 128, {type:targetType});
@@ -423,19 +460,21 @@ export async function mountStreet(canvas, stage, compact = false, saveData = fal
   const view = document.querySelector('#view'), wet = document.querySelector('#wet');
   const motion = document.querySelector('#motion'), pause = stage?.querySelector('[data-pause]');
   const practicals = world.children.filter(light => light.isSpotLight || light.isPointLight);
-  const weather = compact ? null : streetWeather(renderer, world, camera, sky, practicals, targetType, operator?.scene);
+  const weather = compact ? null : streetWeather(renderer, world, camera, sky, practicals, targetType, portraitScene);
   instanceStreet(street);
+  weather?.restore();
+  const operator = await operatorReady;
   if (fixedLight && renderer.extensions.has('KHR_parallel_shader_compile')) {
     // Queue both scenes' actual offscreen shader variants before the first draw
     // would synchronously wait on each new material's program.
     renderer.setRenderTarget(mirrorTarget);
     try {
       await Promise.all([renderer.compileAsync(world,camera), renderer.compileAsync(operator.scene,camera)]);
+      for (const program of renderer.info.programs) { program.getUniforms(); program.getAttributes(); }
     } finally {
       renderer.setRenderTarget(null);
     }
   }
-  weather?.restore();
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let playing = !reduced.matches && !saveData, lost = false, seconds = 1.7, previousTime = 0, animation = 0;
   let materialsReady = false;
@@ -478,8 +517,9 @@ export async function mountStreet(canvas, stage, compact = false, saveData = fal
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (lost || !w || !h) return;
     const ratio = renderScale*Math.min(devicePixelRatio, compact ? 1 : 1.5, Math.sqrt((compact ? 320000 : 1450000) / (w*h)));
-    if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio);
-    if (canvas.width !== Math.floor(w*ratio) || canvas.height !== Math.floor(h*ratio)) renderer.setSize(w,h,false);
+    if (renderer.getPixelRatio() !== ratio || canvas.width !== Math.floor(w*ratio) || canvas.height !== Math.floor(h*ratio)) {
+      renderer.setDrawingBufferSize(w,h,ratio);
+    }
     camera.aspect = w/h;
     const scale = Math.min(.5, 720/Math.max(w,h));
     if (!compact) mirrorTarget.setSize(Math.max(1,Math.round(w*scale)),Math.max(1,Math.round(h*scale)));
@@ -590,11 +630,27 @@ export async function mountStreet(canvas, stage, compact = false, saveData = fal
     drawView(); stage?.classList.add('scene-ready'); updatePlayback();
   });
   drawView();
+  renderer.debug.checkShaderErrors = true;
+  delete renderer.takeLinkedProgram;
+  preparedPrograms?.dispose();
   updatePlayback();
   if (!compact) {
     // Give the browser a paint before competing with the opening frame for decode time.
     requestAnimationFrame(() => requestAnimationFrame(async () => {
-      materialsReady = await refineSurfaces(parser,streetURL,renderer);
+      const refinements = [refineSurfaces(parser,streetURL,renderer)];
+      if (stage) refinements.push(panoramaTexture('shanghai-bund-night.webp').then(full => {
+        const uniform = sky.material.uniforms.panorama;
+        uniform.value.dispose();
+        uniform.value = full;
+        return true;
+      }).catch(error => {
+        console.warn('Full-resolution sky unavailable', error);
+        return false;
+      }));
+      if (operator?.portraitParser.json.extras?.surfacePacks) {
+        refinements.push(refineSurfaces(operator.portraitParser,new URL('../models/',import.meta.url),renderer));
+      }
+      materialsReady = (await Promise.all(refinements)).every(Boolean);
       localMap?.dispose();
       localMap = null;
       queueView();

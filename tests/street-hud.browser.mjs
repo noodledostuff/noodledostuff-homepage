@@ -41,7 +41,7 @@ try {
     }
     if(width===1000){
       const drift=await page.evaluate(async()=>{
-        const {createOperator}=await import('./assets/js/operator.js?v=opening-4');
+        const {createOperator}=await import('./assets/js/operator.js?v=opening-5');
         const {Vector3}=await import('./assets/vendor/three/three.module.min.js');
         const actor=await createOperator();
         const feet=['Left','Right'].map(side=>actor.root.getObjectByName('mixamorig'+side+'Foot'));
@@ -61,7 +61,7 @@ try {
     }
     if(width===1000){
       const performances=await page.evaluate(async()=>{
-        const {createOperator}=await import('./assets/js/operator.js?v=opening-4');
+        const {createOperator}=await import('./assets/js/operator.js?v=opening-5');
         const {Vector3}=await import('./assets/vendor/three/three.module.min.js');
         const actor=await createOperator(),rows=[];
         let skin;actor.root.traverse(n=>{if(n.morphTargetDictionary?.jawOpen!==undefined)skin=n;});
@@ -151,11 +151,11 @@ try {
   });
   let allowDetail;
   const holdDetail = new Promise(resolve => { allowDetail = resolve; });
-  await mobile.route(/\/(materials|surface)-[a-f0-9]+\.bin$/,async route => { await holdDetail; await route.continue(); });
+  await mobile.route(/\/(?:(?:materials|surface)-[a-f0-9]+|portrait-detail)\.bin$/,async route => { await holdDetail; await route.continue(); });
   await mobile.goto(base,{waitUntil:'domcontentloaded'});
   await mobile.waitForFunction(()=>window.framesPresented>=4,null,{timeout:120000});
-  assert.ok(requests.some(u=>u.includes('crossing-opening.glb.gz')));
-  assert.ok(requests.some(u=>u.includes('portrait-operator.glb.gz')));
+  assert.ok(requests.some(u=>u.includes('street-start.glb.gz')));
+  assert.ok(requests.some(u=>u.includes('portrait-start.glb.gz')));
   assert.ok(!requests.some(u=>/compact\.glb|\.mp4/i.test(u)));
   assert.equal(await mobile.locator('[data-materials-ready]').count(),0);
   allowDetail();

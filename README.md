@@ -32,3 +32,5 @@ Run `node --test` on Node 22.12+ to check the camera sequence, portrait rig and 
 With Chrome and Playwright Core installed, run `node tests/street-hud.browser.mjs http://127.0.0.1:8000/` against the local server to check the live character and HUD at desktop and phone sizes. Set `PLAYWRIGHT_CORE_PATH` if Playwright Core is installed outside this checkout.
 
 Measure cold startup with `node tests/street-loading.browser.mjs http://127.0.0.1:8000/`. It launches a fresh Chrome profile per viewport, applies 32 Mbps downstream and 45 ms latency, and reports the first draw submission, the following paint opportunity, and completed asset downloads.
+
+On WebGL2 devices with parallel compilation, the lobby links the opening shader programs during download. A small hook in the vendored Three.js renderer reuses a program only when both shader sources and the attribute-zero binding match. Other variants compile normally. After changing the opening materials, run `node tests/capture-street-shaders.mjs http://127.0.0.1:8000/` to refresh the shader pack.

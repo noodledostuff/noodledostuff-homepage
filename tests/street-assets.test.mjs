@@ -18,28 +18,46 @@ function range(bytes, offset = 0, length) {
   return bytes.subarray(offset,offset+length);
 }
 
+function checkGeometryBuffer(doc,directory) {
+  const index = doc.buffers.findIndex(b => b.uri?.endsWith('-geometry.bin.gz'));
+  assert.ok(index >= 0);
+  const buffer = doc.buffers[index];
+  const bytes = gunzipSync(readFileSync(new URL(buffer.uri,directory)));
+  assert.equal(bytes.length,buffer.byteLength);
+  for (const view of doc.bufferViews) {
+    for (const source of [view,view.extensions?.EXT_meshopt_compression]) {
+      if (source?.buffer === index) range(bytes,source.byteOffset,source.byteLength);
+    }
+  }
+}
+
 test('the opening street resolves to the same geometry and full-detail images as the standalone scene',()=>{
   const original = JSON.parse(readFileSync(new URL('crossing.gltf',maps),'utf8'));
-  const {doc,body} = glb(gunzipSync(readFileSync(new URL('crossing-opening.glb.gz',maps))));
+  const {doc,body} = glb(gunzipSync(readFileSync(new URL('street-start.glb.gz',maps))));
+  checkGeometryBuffer(doc,maps);
   const files = new Map();
   function file(uri) {
     if (!files.has(uri)) files.set(uri,readFileSync(new URL(uri,maps)));
     return files.get(uri);
   }
-  assert.deepEqual(doc.meshes,original.meshes);
-  assert.deepEqual(doc.nodes,original.nodes);
-  const geometry = file(original.buffers[0].uri);
-  assert.ok(body.subarray(0,geometry.length).equals(geometry));
+  // Mesh quantization can add transform nodes. Every placed primitive must survive.
+  function instances(scene) {
+    return scene.nodes.filter(n => n.mesh !== undefined).flatMap(n =>
+      scene.meshes[n.mesh].primitives.map(p => [
+        scene.materials[p.material].name,scene.accessors[p.indices].count,
+      ].join('/'))).sort();
+  }
+  assert.deepEqual(instances(doc),instances(original));
   function finalImages(scene) {
     const images = scene.textures.map(t=>{
       const image = scene.images[t.extensions.EXT_texture_webp.source];
       const view = scene.bufferViews[image.bufferView], uri = scene.buffers[view.buffer].uri;
-      return digest(range(uri ? file(uri) : body,view.byteOffset,view.byteLength));
+      return [image.name,digest(range(uri ? file(uri) : body,view.byteOffset,view.byteLength))];
     });
     for (const pack of scene.extras.surfacePacks) {
-      for (const [index,offset,length] of pack.textures) images[index] = digest(range(file(pack.uri),offset,length));
+      for (const [index,offset,length] of pack.textures) images[index][1] = digest(range(file(pack.uri),offset,length));
     }
-    return images;
+    return images.sort(([a],[b])=>a.localeCompare(b));
   }
   assert.deepEqual(finalImages(doc),finalImages(original));
 });
@@ -48,17 +66,25 @@ test('the runtime portrait retains the triangle count, expressions, performances
   function portrait({doc,body}) {
     const meshes = doc.nodes.filter(n=>n.mesh!==undefined).map(n=>doc.meshes[n.mesh]);
     const primitives = meshes.flatMap(m=>m.primitives);
+    const images = doc.images.map(i=>{
+      const view = doc.bufferViews[i.bufferView];
+      return digest(range(body,view.byteOffset,view.byteLength));
+    });
+    for (const pack of doc.extras?.surfacePacks || []) {
+      const bytes = readFileSync(new URL(pack.uri,models));
+      for (const [index,offset,length] of pack.textures) {
+        images[doc.textures[index].extensions.EXT_texture_webp.source] = digest(range(bytes,offset,length));
+      }
+    }
     return {
       triangles:primitives.reduce((sum,p)=>sum+doc.accessors[p.indices].count/3,0),
       expressions:meshes.flatMap(m=>m.extras?.targetNames || []).sort(),
       clips:doc.animations.map(a=>a.name).sort(),
-      images:doc.images.map(i=>{
-        const view = doc.bufferViews[i.bufferView];
-        return digest(range(body,view.byteOffset,view.byteLength));
-      }).sort(),
+      images:images.sort(),
     };
   }
   const original = glb(readFileSync(new URL('portrait-operator.glb',models)));
-  const packed = glb(gunzipSync(readFileSync(new URL('portrait-operator.glb.gz',models))));
+  const packed = glb(gunzipSync(readFileSync(new URL('portrait-start.glb.gz',models))));
+  checkGeometryBuffer(packed.doc,models);
   assert.deepEqual(portrait(packed),portrait(original));
 });

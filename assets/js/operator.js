@@ -1,15 +1,60 @@
 import * as T from '../vendor/three/three.module.min.js';
 import {MeshoptDecoder} from '../vendor/meshoptimizer/meshopt_decoder.module.js';
 import {GLTFLoader} from '../vendor/three-vrm/runtime.js';
-import {sceneBuffer} from './scene-buffer.js';
+import {packedGeometry,sceneBuffer} from './street-boot.js?v=opening-5';
+
+// The face is driven by relative position shapes. Blend each expression once per
+// animation tick so the mirror and portrait passes share the same vertex buffer.
+function liveFace(mesh) {
+  const source = mesh.geometry, shapes = source.morphAttributes.position;
+  if (!source.morphTargetsRelative || !shapes?.length || Object.keys(source.morphAttributes).length !== 1) return;
+  function positions(attribute) {
+    const result = new Float32Array(attribute.count * 3);
+    for (let i = 0, j = 0; i < attribute.count; i++) {
+      result[j++] = attribute.getX(i);
+      result[j++] = attribute.getY(i);
+      result[j++] = attribute.getZ(i);
+    }
+    return result;
+  }
+  const base = positions(source.attributes.position);
+  const output = new T.BufferAttribute(base.slice(),3).setUsage(T.DynamicDrawUsage);
+  const geometry = new T.BufferGeometry();
+  geometry.setIndex(source.index);
+  for (const [name,value] of Object.entries(source.attributes)) geometry.setAttribute(name,value);
+  geometry.setAttribute('position',output);
+  geometry.groups = source.groups;
+  mesh.geometry = geometry;
+  const deltas = [], previous = new Float32Array(shapes.length).fill(NaN);
+  return () => {
+    const weights = mesh.morphTargetInfluences;
+    if (previous.every((v,i) => v === Math.fround(weights[i]))) return;
+    previous.set(weights);
+    output.array.set(base);
+    for (let i = 0; i < weights.length; i++) {
+      const weight = weights[i];
+      if (!weight) continue;
+      if (!deltas[i]) {
+        const values = positions(shapes[i]);
+        let begin = 0, end = values.length;
+        while (begin < end && values[begin] === 0) begin++;
+        while (end > begin && values[end-1] === 0) end--;
+        deltas[i] = {begin,values:values.slice(begin,end)};
+      }
+      const {begin,values} = deltas[i];
+      for (let j = 0; j < values.length; j++) output.array[begin+j] += weight * values[j];
+    }
+    output.needsUpdate = true;
+  };
+}
 
 export async function createOperator(compact = false){
-  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).register(packedGeometry);
   const directory = new URL('../models/',import.meta.url);
   const model = compact ? 'portrait-operator-compact.glb' : 'portrait-operator.glb?v=street-studio-2';
   const original = () => loader.loadAsync(new URL(model,directory).href);
   const file = !compact && 'DecompressionStream' in window
-    ? await sceneBuffer(new URL('portrait-operator.glb.gz?v=opening-4',directory))
+    ? await sceneBuffer(new URL('portrait-start.glb.gz',directory))
       .then(bytes=>loader.parseAsync(bytes,directory.href)).catch(original)
     : await original();
   const root=file.scene;
@@ -28,11 +73,16 @@ export async function createOperator(compact = false){
     take.clampWhenFinished=true;
     take.setEffectiveWeight(0);
   }
+  const faces=[];
   const joints=[],expressions=[],hairMultisample={value:false};
   root.traverse(node=>{
     if(node.isBone)joints.push({node,p:new T.Vector3(),q:new T.Quaternion()});
     if(node.isSkinnedMesh)node.frustumCulled=false;
-    if(node.morphTargetInfluences)expressions.push({node,previous:[...node.morphTargetInfluences]});
+    if(node.morphTargetInfluences) {
+      expressions.push({node,previous:[...node.morphTargetInfluences]});
+      const update = !compact && liveFace(node);
+      if (update) faces.push(update);
+    }
     const hair=node.material;
     if(hair?.name.startsWith('Hair |') && hair.alphaTest>0){
       hair.map.anisotropy=compact ? 2 : 8;
@@ -144,6 +194,7 @@ export async function createOperator(compact = false){
         arr[i]=T.MathUtils.lerp(v,face.previous[i],previous);
       });
     }
+    for (const update of faces) update();
     if(playing && (elapsed<.24 || (idleWeight>0 && idleWeight<1)))plantFeet();
   }
   pose(0,Infinity,true);
@@ -155,5 +206,5 @@ export async function createOperator(compact = false){
       rotation:root.getWorldQuaternion(new T.Quaternion()).invert().multiply(foot.getWorldQuaternion(new T.Quaternion()))});
   }
   begin();
-  return {root,begin,pose,get duration(){return entrance.getClip().duration;},head:root.getObjectByName('mixamorigHead'),wrist:root.getObjectByName('mixamorigRightHand'),hips:root.getObjectByName('mixamorigHips')};
+  return {root,begin,pose,parser:file.parser,get duration(){return entrance.getClip().duration;},head:root.getObjectByName('mixamorigHead'),wrist:root.getObjectByName('mixamorigRightHand'),hips:root.getObjectByName('mixamorigHips')};
 }
