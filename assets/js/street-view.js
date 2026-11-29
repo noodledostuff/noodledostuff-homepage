@@ -3,8 +3,7 @@ const switchView = stage.querySelector('[data-switch-scene]');
 const zh = document.documentElement.lang.startsWith('zh');
 const saveData = navigator.connection?.saveData || matchMedia('(prefers-reduced-data: reduce)').matches;
 const requested = new URL(location.href).searchParams.get('scene');
-const compact = requested === 'light' || (requested !== 'full' &&
-  (saveData || matchMedia('(pointer: coarse), (max-width: 760px)').matches));
+const compact = requested === 'light';
 
 switchView.hidden = false;
 switchView.textContent = compact
@@ -13,9 +12,10 @@ switchView.textContent = compact
 switchView.addEventListener('click', () => {
   const next = new URL(location.href);
   next.searchParams.set('scene', compact ? 'full' : 'light');
-  location.replace(next);
+  history.replaceState(history.state,'',next);
+  location.reload();
 });
 
-import('./hong-kong-street.js?v=live-2')
+import('./hong-kong-street.js?v=quality-3')
   .then(({mountStreet}) => mountStreet(stage.querySelector('canvas'), stage, compact, saveData))
   .catch(error => console.warn('Live street unavailable', error));

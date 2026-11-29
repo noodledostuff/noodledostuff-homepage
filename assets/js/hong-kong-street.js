@@ -1,4 +1,5 @@
-import { streetWeather } from './street-weather.js?v=live-2';
+import { streetWeather } from './street-weather.js?v=quality-3';
+import { streetOperator } from './street-operator.js?v=quality-3';
 import * as T from '../vendor/three/three.module.min.js';
 import { MeshoptDecoder } from '../vendor/meshoptimizer/meshopt_decoder.module.js';
 import { Reflector } from '../vendor/three/Reflector.js';
@@ -257,6 +258,48 @@ function instanceStreet(street) {
   street.traverse(node => { node.matrixAutoUpdate=false; node.matrixWorldAutoUpdate=false; });
 }
 
+// The first frame already has the original color images and all PBR material slots.
+async function refineSurfaces(parser, baseURL, renderer) {
+  const pending = [...parser.json.extras.surfacePacks], retried = new Set();
+  const packs = pending.values();
+  let complete = true;
+  async function loadNext() {
+    for (const pack of packs) {
+      try {
+        const response = await fetch(new URL(pack.uri,baseURL), {priority:'low'});
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        const blob = await response.blob();
+        for (const [index,offset,length] of pack.textures) {
+          const texture = await parser.getDependency('texture',index);
+          const url = URL.createObjectURL(blob.slice(offset,offset+length,'image/webp'));
+          try {
+            const image = new Image();
+            image.src = url;
+            await image.decode();
+            texture.image = image;
+            texture.needsUpdate = true;
+            // Spread GPU uploads across frames, including when motion is paused.
+            await new Promise(requestAnimationFrame);
+            renderer.initTexture(texture);
+          } finally {
+            URL.revokeObjectURL(url);
+          }
+        }
+      } catch (error) {
+        if (!retried.has(pack)) {
+          retried.add(pack);
+          pending.push(pack);
+          continue;
+        }
+        complete = false;
+        console.warn('Street surface detail unavailable',pack.uri,error);
+      }
+    }
+  }
+  await Promise.all([loadNext(),loadNext()]);
+  return complete;
+}
+
 export async function mountStreet(canvas, stage, compact = false, saveData = false) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: false });
   renderer.toneMapping = T.ACESFilmicToneMapping;
@@ -267,17 +310,15 @@ export async function mountStreet(canvas, stage, compact = false, saveData = fal
 
   const world = new T.Scene();
   const camera = new T.PerspectiveCamera(60, 1, .08, 550);
-  // The GLB reuses the source pack's filenames for the repainted shop atlases.
-  const manager = new T.LoadingManager();
-  manager.setURLModifier(url => /\/T_(Showcase_\d+|Diner|Sign_Facade|Advertising_Signboard)_(A|N_GL|ORM|E)\.webp$/.test(url)
-    ? url + '?v=portfolio-signs-2' : url);
-  const streetLoader = new GLTFLoader(manager).setMeshoptDecoder(MeshoptDecoder);
-  const streetFile = compact ? 'crossing-compact.glb' : 'Demo.glb?v=live-2';
-  const [sky, { scene: street }, operator] = await Promise.all([
+  const streetLoader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  const streetFile = compact ? 'crossing-compact.glb' : 'crossing.gltf';
+  const streetURL = new URL('../models/hong-kong-street/Maps/' + streetFile, import.meta.url);
+  const [sky, streetFileData, operator] = await Promise.all([
     nightSky(compact),
-    streetLoader.loadAsync(new URL('../models/hong-kong-street/Maps/' + streetFile, import.meta.url).href),
-    stage ? import('./street-operator.js?v=live-2').then(m => m.streetOperator(stage,world,compact)) : null,
+    streetLoader.loadAsync(streetURL.href),
+    stage ? streetOperator(stage,world,compact) : null,
   ]);
+  const {scene:street, parser} = streetFileData;
   sky.position.set(193, 0, -30);
   world.add(sky);
   world.fog = new T.FogExp2(0x273045, .006);
@@ -365,6 +406,7 @@ export async function mountStreet(canvas, stage, compact = false, saveData = fal
   weather?.restore();
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let playing = !reduced.matches && !saveData, lost = false, seconds = 1.7, previousTime = 0, animation = 0;
+  let materialsReady = false;
   let dirty = false, localMap, queued = 0, renderScale = 1, slowFrames=0, lastMirror=0;
   if (operator) world.onAfterRender = (r, scene, reflectedCamera) => {
     if (reflectedCamera !== mirror.camera) return;
@@ -407,7 +449,7 @@ export async function mountStreet(canvas, stage, compact = false, saveData = fal
     if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio);
     if (canvas.width !== Math.floor(w*ratio) || canvas.height !== Math.floor(h*ratio)) renderer.setSize(w,h,false);
     camera.aspect = w/h;
-    const scale = Math.min(.5*ratio, 640/Math.max(w,h));
+    const scale = Math.min(.5, 720/Math.max(w,h));
     if (!compact) mirrorTarget.setSize(Math.max(1,Math.round(w*scale)),Math.max(1,Math.round(h*scale)));
     operator?.pose(seconds,0,!playing);
     frameShot();
@@ -428,12 +470,14 @@ export async function mountStreet(canvas, stage, compact = false, saveData = fal
     }
     capture();
     drawFrame();
+    if (stage && materialsReady) stage.dataset.materialsReady = '';
   }
   function queueView() {
     dirty = true;
     if (!playing && !queued && !lost && !document.hidden) queued = requestAnimationFrame(drawView);
   }
-  const frameInterval = 1000 / (compact ? 30 : 60);
+  const touch = matchMedia('(pointer: coarse), (max-width: 760px)').matches;
+  const frameInterval = 1000 / (compact || touch ? 30 : 60);
   let nextFrame = 0;
   function animate(now) {
     if(now + .5 < nextFrame){
@@ -453,14 +497,14 @@ export async function mountStreet(canvas, stage, compact = false, saveData = fal
       const revealed=operator?.pose(seconds,dt,false);
       const moved=operator && frameShot();
       if(moved || revealed){
-        const reflect=revealed || now-lastMirror>=125;
+        const reflect=revealed || now-lastMirror>=95;
         capture(reflect);
         if(reflect)lastMirror=now;
       }
       drawFrame();
     }
     slowFrames=elapsed>(compact ? .055 : .038) ? slowFrames+1 : Math.max(0,slowFrames-1);
-    if(slowFrames>=20 && renderScale>.55){
+    if(compact && slowFrames>=20 && renderScale>.55){
       renderScale=Math.max(.55,renderScale-.15);slowFrames=0;queueView();
     }
     animation = requestAnimationFrame(animate);
@@ -511,6 +555,15 @@ export async function mountStreet(canvas, stage, compact = false, saveData = fal
   });
   drawView();
   updatePlayback();
+  if (!compact) {
+    // Give the browser a paint before competing with the opening frame for decode time.
+    requestAnimationFrame(() => requestAnimationFrame(async () => {
+      materialsReady = await refineSurfaces(parser,streetURL,renderer);
+      localMap?.dispose();
+      localMap = null;
+      queueView();
+    }));
+  }
   if (stage) stage.classList.add('scene-ready');
   else {
     document.querySelector('fieldset').disabled = false;

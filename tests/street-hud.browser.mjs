@@ -149,11 +149,17 @@ try {
     }
     requestAnimationFrame(tick);
   });
+  let allowDetail;
+  const holdDetail = new Promise(resolve => { allowDetail = resolve; });
+  await mobile.route('**/surface-*.bin',async route => { await holdDetail; await route.continue(); });
   await mobile.goto(base,{waitUntil:'domcontentloaded'});
   await mobile.waitForFunction(()=>window.framesPresented>=4,null,{timeout:120000});
-  assert.ok(requests.some(u=>u.includes('crossing-compact.glb')));
-  assert.ok(requests.some(u=>u.includes('portrait-operator-compact.glb')));
-  assert.ok(!requests.some(u=>/Demo\.glb|portrait-operator\.glb|\.mp4/i.test(u)));
+  assert.ok(requests.some(u=>u.includes('crossing.gltf')));
+  assert.ok(requests.some(u=>u.includes('portrait-operator.glb.gz')));
+  assert.ok(!requests.some(u=>/compact\.glb|\.mp4/i.test(u)));
+  assert.equal(await mobile.locator('[data-materials-ready]').count(),0);
+  allowDetail();
+  await mobile.locator('[data-materials-ready]').waitFor({timeout:120000});
   await mobile.locator('[data-panel="settings"]').click();
   await mobile.locator('[data-pause]').click();
   await mobile.locator('[data-motion-paused]').waitFor();
@@ -163,11 +169,13 @@ try {
   assert.equal(await mobile.evaluate(()=>window.framesPresented),stopped);
   await mobile.locator('[data-pause]').click();
   await mobile.waitForFunction(n=>window.framesPresented>n+1,stopped);
+  const compactStreet = mobile.waitForResponse(r=>r.url().includes('crossing-compact.glb') && r.ok());
   await mobile.locator('[data-switch-scene]').click();
-  await mobile.waitForURL(url=>url.searchParams.get('scene')==='full');
+  await compactStreet;
+  assert.equal(new URL(mobile.url()).searchParams.get('scene'),'light');
   await mobile.locator('.scene-ready').waitFor({timeout:120000});
-  assert.ok(requests.some(u=>u.includes('Demo.glb')));
-  assert.ok(requests.some(u=>u.includes('portrait-operator.glb')));
+  assert.ok(requests.some(u=>u.includes('crossing-compact.glb')));
+  assert.ok(requests.some(u=>u.includes('portrait-operator-compact.glb')));
   assert.deepEqual(errors,[]);
 
 } finally {

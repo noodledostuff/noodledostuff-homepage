@@ -2,9 +2,26 @@ import * as T from '../vendor/three/three.module.min.js';
 import {MeshoptDecoder} from '../vendor/meshoptimizer/meshopt_decoder.module.js';
 import {GLTFLoader} from '../vendor/three-vrm/runtime.js';
 
+async function loadPortrait(loader, directory) {
+  const response = await fetch(new URL('portrait-operator.glb.gz',directory));
+  if (!response.ok) throw new Error('Portrait download failed (' + response.status + ')');
+  // Hosts may also deliver the gzip as an HTTP content encoding.
+  const downloaded = await response.arrayBuffer();
+  const signature = new Uint8Array(downloaded,0,2);
+  const bytes = signature[0] === 0x1f && signature[1] === 0x8b
+    ? await new Response(new Blob([downloaded]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+    : downloaded;
+  return loader.parseAsync(bytes,directory.href);
+}
+
 export async function createOperator(compact = false){
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  const directory = new URL('../models/',import.meta.url);
   const model = compact ? 'portrait-operator-compact.glb' : 'portrait-operator.glb?v=street-studio-2';
-  const file=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(new URL('../models/'+model,import.meta.url).href);
+  const original = () => loader.loadAsync(new URL(model,directory).href);
+  const file = !compact && 'DecompressionStream' in window
+    ? await loadPortrait(loader,directory).catch(original)
+    : await original();
   const root=file.scene;
   const mixer=new T.AnimationMixer(root);
   const action=name=>mixer.clipAction(T.AnimationClip.findByName(file.animations,name)).play();
