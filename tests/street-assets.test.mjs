@@ -33,7 +33,7 @@ function checkGeometryBuffer(doc,directory) {
 
 test('the opening street resolves to the same geometry and full-detail images as the standalone scene',()=>{
   const original = JSON.parse(readFileSync(new URL('crossing.gltf',maps),'utf8'));
-  const {doc,body} = glb(gunzipSync(readFileSync(new URL('street-start.glb.gz',maps))));
+  const {doc,body} = glb(gunzipSync(readFileSync(new URL('street-v6-start.glb.gz',maps))));
   checkGeometryBuffer(doc,maps);
   const files = new Map();
   function file(uri) {
@@ -84,7 +84,7 @@ test('the runtime portrait retains the triangle count, expressions, performances
     };
   }
   const original = glb(readFileSync(new URL('portrait-operator.glb',models)));
-  const packed = glb(gunzipSync(readFileSync(new URL('portrait-start.glb.gz',models))));
+  const packed = glb(gunzipSync(readFileSync(new URL('portrait-v6-start.glb.gz',models))));
   checkGeometryBuffer(packed.doc,models);
   assert.deepEqual(portrait(packed),portrait(original));
 });

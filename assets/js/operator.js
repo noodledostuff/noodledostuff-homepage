@@ -1,7 +1,7 @@
 import * as T from '../vendor/three/three.module.min.js';
 import {MeshoptDecoder} from '../vendor/meshoptimizer/meshopt_decoder.module.js';
 import {GLTFLoader} from '../vendor/three-vrm/runtime.js';
-import {packedGeometry,sceneBuffer} from './street-boot.js?v=opening-5';
+import {packedGeometry,sceneBuffer} from './street-boot.js?v=opening-6';
 
 // The face is driven by relative position shapes. Blend each expression once per
 // animation tick so the mirror and portrait passes share the same vertex buffer.
@@ -54,7 +54,7 @@ export async function createOperator(compact = false){
   const model = compact ? 'portrait-operator-compact.glb' : 'portrait-operator.glb?v=street-studio-2';
   const original = () => loader.loadAsync(new URL(model,directory).href);
   const file = !compact && 'DecompressionStream' in window
-    ? await sceneBuffer(new URL('portrait-start.glb.gz',directory))
+    ? await sceneBuffer(new URL('portrait-v6-start.glb.gz',directory))
       .then(bytes=>loader.parseAsync(bytes,directory.href)).catch(original)
     : await original();
   const root=file.scene;

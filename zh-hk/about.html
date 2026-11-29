@@ -2,9 +2,19 @@
 <html lang="zh-HK">
   <head>
     <meta charset="utf-8">
+    <script>
+      if ('DecompressionStream' in window && new URLSearchParams(location.search).get('scene') !== 'light') {
+        const models = new URL('../assets/models/',document.baseURI);
+        window.streetRequests = new Map(['portrait-v6-start.glb.gz','portrait-v6-geometry.bin.gz',
+          'hong-kong-street/Maps/street-v6-start.glb.gz','hong-kong-street/Maps/street-v6-geometry.bin.gz'].map(file => {
+          const url = new URL(file,models).href;
+          return [url,fetch(url).catch(() => null)];
+        }));
+      }
+    </script>
     <link rel="modulepreload" href="../assets/vendor/three/three.module.min.js">
     <link rel="modulepreload" href="../assets/vendor/three-vrm/runtime.js">
-    <script type="module" async data-street-boot src="../assets/js/street-boot.js?v=opening-5"></script>
+    <script type="module" async data-street-boot src="../assets/js/street-boot.js?v=opening-6"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>關於 | YU Kwan Yin Timothy</title>
     <meta name="description" content="關於 YU Kwan Yin Timothy：香港技術總監、系統工程師、影像製作人、視覺特效師及製作科技軟件開發者。">
@@ -21,12 +31,12 @@
     <link rel="alternate" hreflang="en-HK" href="https://www.noodledostuff.com/about.html">
     <link rel="alternate" hreflang="zh-HK" href="https://www.noodledostuff.com/zh-hk/about.html">
     <link rel="alternate" hreflang="x-default" href="https://www.noodledostuff.com/about.html">
-    <link rel="stylesheet" href="../assets/css/lobby.css?v=live-2">
+    <link rel="stylesheet" href="../assets/css/lobby.css?v=opening-6">
     <script src="../assets/js/skill-meta.js" defer></script>
     <script src="../assets/js/site.js" defer></script>
     <script src="../assets/js/lobby.js?v=mobile-1" defer></script>
-    <link rel="modulepreload" href="../assets/js/hong-kong-street.js?v=opening-5">
-    <script type="module" src="../assets/js/street-view.js?v=opening-5"></script>
+    <link rel="modulepreload" href="../assets/js/hong-kong-street.js?v=opening-6">
+    <script type="module" src="../assets/js/street-view.js?v=opening-6"></script>
   </head>
   <body class="game-page">
     <main id="main" class="rooftop" data-pose="turn" data-entry="story" aria-label="旺角街景大廳"></main>

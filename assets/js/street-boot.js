@@ -1,6 +1,8 @@
 // Some hosts apply HTTP gzip decoding before the response reaches JavaScript.
-async function download(url, priority) {
-  const response = await fetch(url,{priority});
+async function download(url) {
+  const early = window.streetRequests?.get(url.href);
+  window.streetRequests?.delete(url.href);
+  const response = await early || await fetch(url);
   if (!response.ok) throw new Error(`Scene asset failed to load (${response.status})`);
   const data = await response.arrayBuffer();
   const signature = new Uint8Array(data,0,2);
@@ -8,17 +10,7 @@ async function download(url, priority) {
   return new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
 }
 
-const pending = new Map();
-function primeBuffer(url, priority) {
-  const request = download(url,priority);
-  request.catch(()=>{}); // The consumer handles errors when its loader is ready.
-  pending.set(url.href,request);
-}
-export function sceneBuffer(url) {
-  const request = pending.get(url.href);
-  pending.delete(url.href);
-  return request || download(url);
-}
+export const sceneBuffer = download;
 
 // Allow glTF to decode the opening textures while the mesh data is still in flight.
 export function packedGeometry(parser) {
@@ -76,12 +68,6 @@ function start() {
   if (!document.querySelector('script[data-street-boot]') ||
       new URL(location.href).searchParams.get('scene') === 'light' ||
       !('DecompressionStream' in window)) return;
-  for (const path of ['../models/portrait-start.glb.gz','../models/hong-kong-street/Maps/street-start.glb.gz']) {
-    primeBuffer(new URL(path,import.meta.url),'high');
-  }
-  for (const path of ['../models/portrait-geometry.bin.gz','../models/hong-kong-street/Maps/street-geometry.bin.gz']) {
-    primeBuffer(new URL(path,import.meta.url),'auto');
-  }
   const canvas = document.createElement('canvas');
   const width = window.innerWidth, height = window.innerHeight;
   const ratio = Math.min(devicePixelRatio,1.5,Math.sqrt(1450000 / (width * height)));
@@ -90,7 +76,6 @@ function start() {
   const gl = canvas.getContext('webgl2',{alpha:true,depth:true,stencil:true,antialias:false});
   if (!gl) return;
   if (!gl.getExtension('EXT_color_buffer_float')) return {canvas,gl};
-  primeBuffer(new URL('../models/hong-kong-street/Maps/crossing-radiance.gz',import.meta.url));
   return {canvas,gl,programs:preparePrograms(gl).catch(()=>null)};
 }
 export const streetBoot = start();

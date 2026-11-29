@@ -1,6 +1,6 @@
 import { streetWeather } from './street-weather.js?v=quality-3';
-import { streetOperator } from './street-operator.js?v=opening-5';
-import {packedGeometry,sceneBuffer,streetBoot} from './street-boot.js?v=opening-5';
+import { streetOperator } from './street-operator.js?v=opening-6';
+import {packedGeometry,sceneBuffer,streetBoot} from './street-boot.js?v=opening-6';
 import * as T from '../vendor/three/three.module.min.js';
 import { MeshoptDecoder } from '../vendor/meshoptimizer/meshopt_decoder.module.js';
 import { Reflector } from '../vendor/three/Reflector.js';
@@ -306,6 +306,19 @@ async function refineSurfaces(parser, baseURL, renderer) {
   return complete;
 }
 
+async function openingRadiance(baseURL) {
+  const image = new Image();
+  image.src = new URL('crossing-light-opening.webp',baseURL).href;
+  await image.decode();
+  const canvas = document.createElement('canvas');
+  canvas.width = image.naturalWidth; canvas.height = image.naturalHeight;
+  const context = canvas.getContext('2d',{willReadFrequently:true});
+  context.drawImage(image,0,0);
+  const bytes = context.getImageData(0,0,canvas.width,canvas.height).data;
+  const lut = Uint16Array.from({length:256},(_,i) => T.DataUtils.toHalfFloat((2**(i*18/255)-1)/512));
+  return Uint16Array.from(bytes,(v,i) => i%4 === 3 ? 0x3c00 : lut[v]);
+}
+
 function decodeRadiance(buffer) {
   const count = 384*512, bytes = new Uint8Array(buffer);
   if (bytes.length !== count*4) return null;
@@ -353,9 +366,9 @@ export async function mountStreet(canvas, stage, compact = false, saveData = fal
   operatorReady.catch(()=>{}); // Observe early failures while the street is being prepared.
   const [sky, streetFileData, lightData, preparedPrograms] = await Promise.all([
     nightSky(compact, stage),
-    packed ? sceneBuffer(new URL('street-start.glb.gz',streetURL))
+    packed ? sceneBuffer(new URL('street-v6-start.glb.gz',streetURL))
       .then(bytes=>streetLoader.parseAsync(bytes,new URL('.',streetURL).href)).catch(loadStreet) : loadStreet(),
-    packed && stage && hdr ? sceneBuffer(new URL('crossing-radiance.gz',streetURL)).then(decodeRadiance).catch(()=>null) : null,
+    packed && stage && hdr ? openingRadiance(streetURL).catch(()=>null) : null,
     boot?.programs,
   ]);
   if (preparedPrograms) renderer.takeLinkedProgram = preparedPrograms.take;
@@ -638,6 +651,16 @@ export async function mountStreet(canvas, stage, compact = false, saveData = fal
     // Give the browser a paint before competing with the opening frame for decode time.
     requestAnimationFrame(() => requestAnimationFrame(async () => {
       const refinements = [refineSurfaces(parser,streetURL,renderer)];
+      if (fixedLight) refinements.push(sceneBuffer(new URL('crossing-radiance.gz',streetURL)).then(buffer => {
+        const radiance = decodeRadiance(buffer);
+        if (!radiance) throw new Error('Invalid crossing probe dimensions');
+        fixedLight.image.data = radiance;
+        fixedLight.needsUpdate = true;
+        return true;
+      }).catch(error => {
+        console.warn('Full-detail lighting unavailable',error);
+        return false;
+      }));
       if (stage) refinements.push(panoramaTexture('shanghai-bund-night.webp').then(full => {
         const uniform = sky.material.uniforms.panorama;
         uniform.value.dispose();
