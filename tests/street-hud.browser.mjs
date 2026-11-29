@@ -10,13 +10,10 @@ try {
   for(const [width,height] of [[1000,640],[390,844]]){
     const page=await browser.newPage({reducedMotion:'reduce',viewport:{width,height},hasTouch:width===390});
     await page.goto(new URL('#skills',base).href,{waitUntil:'domcontentloaded'});
-    if(width===1000)await page.locator('.scene-ready[data-tree]').waitFor({timeout:120000});
-    else{
-      await page.locator('.branch-node').first().waitFor();
-      const heavy=await page.evaluate(()=>performance.getEntriesByType('resource')
-        .filter(e=>/\.glb|three\.module|mobile-orbit\.mp4|hong-kong-street/.test(e.name)).map(e=>e.name));
-      assert.deepEqual(heavy,[],'A reduced-motion phone should only need the still view');
-    }
+    await page.locator('.scene-ready[data-tree]').waitFor({timeout:120000});
+    assert.equal(await page.locator('[data-pause]').getAttribute('aria-pressed'),'true');
+    assert.equal(await page.locator('video').count(),0);
+    assert.equal(await page.evaluate(()=>performance.getEntriesByType('resource').some(e=>e.name.includes('studio-equipment.glb'))),false);
     if(width===1000){
       const continuous=await page.evaluate(async()=>{
         const {streetOperator}=await import('./assets/js/street-operator.js');
@@ -127,28 +124,51 @@ try {
     await page.locator('.panel-body a[href^="mailto:"]').first().waitFor();
     assert.equal(await page.locator('.panel-body a[href$=".pdf"]').count(),2);
     await page.locator('.close').click();
+    const equipmentLoaded=page.waitForResponse(r=>r.url().includes('studio-equipment.glb') && r.ok());
     await page.locator('.rail [data-kit="cinema"]').click();
+    await equipmentLoaded;
     await page.locator('.discipline-skills').click();
     await page.locator('[data-branch="media"][aria-pressed="true"]').waitFor();
     await page.close();
   }
-  // Touch-first landscape tablets also use the lightweight entry point.
   const mobile=await browser.newPage({hasTouch:true,viewport:{width:900,height:450},reducedMotion:'no-preference'});
-  const requests=[];
+  const requests=[], errors=[];
   mobile.on('request',req=>requests.push(req.url()));
+  mobile.on('pageerror',error=>errors.push(error.message));
+  // Count presented WebGL frames, including the first animation tick after shader compilation.
+  await mobile.addInitScript(() => {
+    let drawn=false;
+    window.framesPresented=0;
+    const draw=WebGL2RenderingContext.prototype.drawElements;
+    WebGL2RenderingContext.prototype.drawElements=function(...args){
+      drawn=true;return draw.apply(this,args);
+    };
+    function tick(){
+      if(drawn)window.framesPresented++;
+      drawn=false;requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  });
   await mobile.goto(base,{waitUntil:'domcontentloaded'});
-  await mobile.waitForFunction(()=>document.querySelector('video')?.currentTime>.1);
-  await mobile.locator('.work-index').click();
-  assert.equal(await mobile.locator('video').evaluate(v=>v.paused),true);
-  assert.ok(!requests.some(u=>/\.glb|three\.module|hong-kong-street/.test(u)));
-  await mobile.locator('.close').click();
+  await mobile.waitForFunction(()=>window.framesPresented>=4,null,{timeout:120000});
+  assert.ok(requests.some(u=>u.includes('crossing-compact.glb')));
+  assert.ok(requests.some(u=>u.includes('portrait-operator-compact.glb')));
+  assert.ok(!requests.some(u=>/Demo\.glb|portrait-operator\.glb|\.mp4/i.test(u)));
   await mobile.locator('[data-panel="settings"]').click();
+  await mobile.locator('[data-pause]').click();
+  await mobile.locator('[data-motion-paused]').waitFor();
+  await mobile.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(resolve)))));
+  const stopped=await mobile.evaluate(()=>window.framesPresented);
+  await mobile.waitForTimeout(250);
+  assert.equal(await mobile.evaluate(()=>window.framesPresented),stopped);
+  await mobile.locator('[data-pause]').click();
+  await mobile.waitForFunction(n=>window.framesPresented>n+1,stopped);
   await mobile.locator('[data-switch-scene]').click();
+  await mobile.waitForURL(url=>url.searchParams.get('scene')==='full');
   await mobile.locator('.scene-ready').waitFor({timeout:120000});
+  assert.ok(requests.some(u=>u.includes('Demo.glb')));
   assert.ok(requests.some(u=>u.includes('portrait-operator.glb')));
-  await mobile.locator('[data-switch-scene]').click();
-  await mobile.waitForURL(url=>url.searchParams.get('scene')==='light');
-  assert.equal(await mobile.locator('.scene-ready').count(),0);
+  assert.deepEqual(errors,[]);
 
 } finally {
   await browser.close();

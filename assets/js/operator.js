@@ -2,8 +2,9 @@ import * as T from '../vendor/three/three.module.min.js';
 import {MeshoptDecoder} from '../vendor/meshoptimizer/meshopt_decoder.module.js';
 import {GLTFLoader} from '../vendor/three-vrm/runtime.js';
 
-export async function createOperator(){
-  const file=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(new URL('../models/portrait-operator.glb?v=street-studio-2',import.meta.url).href);
+export async function createOperator(compact = false){
+  const model = compact ? 'portrait-operator-compact.glb' : 'portrait-operator.glb?v=street-studio-2';
+  const file=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(new URL('../models/'+model,import.meta.url).href);
   const root=file.scene;
   const mixer=new T.AnimationMixer(root);
   const action=name=>mixer.clipAction(T.AnimationClip.findByName(file.animations,name)).play();
@@ -27,7 +28,7 @@ export async function createOperator(){
     if(node.morphTargetInfluences)expressions.push({node,previous:[...node.morphTargetInfluences]});
     const hair=node.material;
     if(hair?.name.startsWith('Hair |') && hair.alphaTest>0){
-      hair.map.anisotropy=8;
+      hair.map.anisotropy=compact ? 2 : 8;
       hair.roughness=.55;
       hair.sheen=.38;
       hair.sheenColor.set(0x918aaa);

@@ -1,12 +1,23 @@
 import * as T from '../vendor/three/three.module.min.js';
+import {MeshoptDecoder} from '../vendor/meshoptimizer/meshopt_decoder.module.js';
 import {GLTFLoader} from '../vendor/three-vrm/runtime.js';
 
 export async function loadStudioEquipment(){
-  const file=await new GLTFLoader().loadAsync(new URL('../models/studio-equipment.glb',import.meta.url).href);
+  const file=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(new URL('../models/studio-equipment.glb?v=live-2',import.meta.url).href);
   return file.scene;
 }
 
-export function studioGear(scene,actorScene,character,equipment,streetLights=scene){
+export function studioLights(actorScene,streetLights){
+  // Fixed fixture counts keep kit switches from recompiling every street material.
+  return [...new Set([actorScene,streetLights])].map(parent=>{
+    return [0,1,2].map(()=>{
+      const lamp=new T.SpotLight(0xffffff,0,6,.98,.76,2);
+      parent.add(lamp,lamp.target);return lamp;
+    });
+  });
+}
+
+export function studioGear(scene,actorScene,character,equipment,streetLights=scene,rigs=studioLights(actorScene,streetLights)){
   // Preserve the authored grips and animation tracks, replacing the preview meshes inside them.
   function mountGrip(key){
     const socket=character.getObjectByName('Grip_'+key);
@@ -47,13 +58,6 @@ export function studioGear(scene,actorScene,character,equipment,streetLights=sce
     };
   }
 
-  // Fixed fixture counts keep kit switches from recompiling every street material.
-  const rigs=[...new Set([actorScene,streetLights])].map(parent=>{
-    return [0,1,2].map(()=>{
-      const lamp=new T.SpotLight(0xffffff,0,6,.98,.76,2);
-      parent.add(lamp,lamp.target);return lamp;
-    });
-  });
   const lightPlans={
     cinema:[[.91,1.70,-1.12,0xffdfb7,22],[-.94,1.29,-1.84,0xd6e9ff,14]],
     edit:[[.86,1.09,-1.03,0xc1d6ea,1.6]],

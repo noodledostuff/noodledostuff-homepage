@@ -130,7 +130,7 @@ export function streetWeather(renderer, world, camera, sky, practicals, type, fo
   above.up.set(0,0,-1);
   above.lookAt(191,0,-29);
   above.updateMatrixWorld();
-  drawDepth(roof, above);
+
 
   const sources = Array.from({length: 3}, () => new T.Vector4(0,0,0,0));
   const uniforms = {
@@ -142,16 +142,46 @@ export function streetWeather(renderer, world, camera, sky, practicals, type, fo
     lightPower: { value: Array.from({length: 5}, () => new T.Color()) },
     downlight: { value: new Float32Array(5) },
   };
+  // Integrate the light shafts at half resolution in each dimension. Street
+  // textures, performer edges and the final depth-of-field composite stay full size.
+  const volume = target();
+  volume.texture.minFilter = volume.texture.magFilter = T.NearestFilter;
+  const volumePass = screenPass({
+    ...uniforms, projectionInverse: { value: camera.projectionMatrixInverse }, eyeMatrix: { value: camera.matrixWorld },
+  }, `
+    ${readDepth}
+    ${lights}
+    uniform mat4 projectionInverse, eyeMatrix;
+    void main() {
+      float depth = depthAt(st);
+      vec4 end = projectionInverse * vec4(st*2.-1., depth*2.-1., 1.);
+      vec3 segment = mat3(eyeMatrix) * (end.xyz/end.w);
+      vec3 ray = normalize(segment);
+      float path = min(length(segment), 95.), previous = 0., transmission = 1.;
+      vec3 scatter = vec3(0.);
+      float jitter = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056,.00583715))));
+      for (int i=1; i<=16; ++i) {
+        float f = float(i)/16., next = f*f*path, stepLength = next-previous;
+        vec3 p = eyeMatrix[3].xyz + ray*(previous + stepLength*(.25+.5*jitter));
+        float bank = .82 + .18*sin(p.z*.31 + p.y*.9)*sin(p.x*.42-p.z*.12);
+        float density = .0017 + .017*exp(-max(p.y,0.)*.18)*bank;
+        float pass = exp(-density*stepLength);
+        scatter += transmission*(1.-pass)*airLight(p);
+        transmission *= pass;
+        previous = next;
+      }
+      gl_FragColor = vec4(scatter,transmission);
+    }`);
   const fog = screenPass({
     ...uniforms, image: { value: frame.texture }, source: { value: sources },
-    projectionInverse: { value: camera.projectionMatrixInverse }, eyeMatrix: { value: camera.matrixWorld },
+    volumeMap: { value: volume.texture }, volumeSize: { value: new T.Vector2() },
     clipRange: { value: new T.Vector2(camera.near,camera.far) },
     focusDistance: { value: 0 },
   }, `
     ${readDepth}
-    ${lights}
     uniform sampler2D image;
-    uniform mat4 projectionInverse, eyeMatrix;
+    uniform sampler2D volumeMap;
+    uniform vec2 volumeSize;
     uniform vec4 source[3];
     uniform vec2 size, clipRange;
     uniform float focusDistance;
@@ -172,24 +202,21 @@ export function streetWeather(renderer, world, camera, sky, practicals, type, fo
       return color/total;
     }
     void main() {
-      float depth = depthAt(st);
-      vec4 end = projectionInverse * vec4(st*2.-1., depth*2.-1., 1.);
-      vec3 segment = mat3(eyeMatrix) * (end.xyz/end.w);
-      vec3 ray = normalize(segment);
-      float path = min(length(segment), 95.), previous = 0., transmission = 1.;
-      vec3 scatter = vec3(0.);
-      float jitter = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056,.00583715))));
-      for (int i=1; i<=20; ++i) {
-        float f = float(i)/20., next = f*f*path, stepLength = next-previous;
-        vec3 p = eyeMatrix[3].xyz + ray*(previous + stepLength*(.25+.5*jitter));
-        float bank = .82 + .18*sin(p.z*.31 + p.y*.9)*sin(p.x*.42-p.z*.12);
-        float density = .0017 + .017*exp(-max(p.y,0.)*.18)*bank;
-        float pass = exp(-density*stepLength);
-        scatter += transmission*(1.-pass)*airLight(p);
-        transmission *= pass;
-        previous = next;
+      float depth = depthAt(st), distance = distanceAt(depth);
+      vec2 pixel = st*volumeSize-.5, blend = fract(pixel);
+      vec4 air = vec4(0.);
+      float total = 0.;
+      for (int i=0; i<4; ++i) {
+        vec2 corner = vec2(mod(float(i),2.),floor(float(i)*.5));
+        vec2 uv = (floor(pixel)+corner+.5)/volumeSize;
+        vec2 kernel = mix(1.-blend,blend,corner);
+        float gap = abs(distanceAt(depthAt(uv))-distance)/max(distance,.1);
+        float weight = (kernel.x*kernel.y+.0001)/(1.+48.*gap);
+        air += weight*texture2D(volumeMap,uv);
+        total += weight;
       }
-      vec3 c = streetColor(distanceAt(depth)) * transmission + scatter;
+      air /= total;
+      vec3 c = streetColor(distance)*air.a + air.rgb;
       vec2 aspect = vec2(size.x/size.y,1.);
       for (int i=0; i<3; ++i) {
         vec4 s = source[i];
@@ -222,7 +249,7 @@ export function streetWeather(renderer, world, camera, sky, practicals, type, fo
     }
   }
   if (!hasDepth) {
-    fog.defines = { PACKED_DEPTH: 1 };
+    volumePass.defines = fog.defines = { PACKED_DEPTH: 1 };
     drops.material.defines = { PACKED_DEPTH: 1 };
   }
   const bloom = screenPass({
@@ -275,23 +302,31 @@ export function streetWeather(renderer, world, camera, sky, practicals, type, fo
       flareSites.push(new T.Box3().setFromObject(node).getCenter(new T.Vector3()));
     }
   });
+  const projectedSites = flareSites.map(() => new T.Vector3()), visible = [];
+  const nearest = [...practicals];
   return {
     restore() { drawDepth(roof,above); },
     capture() {
       fog.uniforms.focusDistance.value = foreground ? camera.focus : 0;
       const size = renderer.getDrawingBufferSize(uniforms.size.value);
       for (const t of [frame, atmosphere, rain, fallback]) t?.setSize(size.x,size.y);
+      volume.setSize(Math.ceil(size.x/2),Math.ceil(size.y/2));
+      fog.uniforms.volumeSize.value.set(volume.width,volume.height);
       const bw = Math.max(1,Math.round(size.x/6)), bh = Math.max(1,Math.round(size.y/6));
       bright.setSize(bw,bh); blur.setSize(bw,bh);
-      const nearest = [...practicals].sort((a,b) => a.position.distanceToSquared(camera.position) - b.position.distanceToSquared(camera.position));
-      nearest.slice(0,5).forEach((lamp,i) => {
+      nearest.sort((a,b) => a.position.distanceToSquared(camera.position) - b.position.distanceToSquared(camera.position));
+      for (let i=0; i<Math.min(nearest.length,5); i++) {
+        const lamp = nearest[i];
         uniforms.lightPosition.value[i].copy(lamp.position);
         uniforms.lightPower.value[i].copy(lamp.color).multiplyScalar(lamp.intensity*.11);
         uniforms.downlight.value[i] = Number(!!lamp.isSpotLight);
-      });
-      const visible = flareSites.map(p => p.clone().project(camera))
-        .filter(p => Math.abs(p.x)<.96 && Math.abs(p.y)<.96 && p.z> -1 && p.z<1)
-        .sort((a,b) => a.z-b.z);
+      }
+      visible.length = 0;
+      for (let i=0; i<flareSites.length; i++) {
+        const p = projectedSites[i].copy(flareSites[i]).project(camera);
+        if (Math.abs(p.x)<.96 && Math.abs(p.y)<.96 && p.z> -1 && p.z<1) visible.push(p);
+      }
+      visible.sort((a,b) => a.z-b.z);
       sources.forEach((s,i) => {
         const p = visible[i];
         if (p) s.set(p.x*.5+.5,p.y*.5+.5,p.z*.5+.5,.62);
@@ -300,6 +335,7 @@ export function streetWeather(renderer, world, camera, sky, practicals, type, fo
       if (fallback) drawDepth(fallback,camera);
       renderer.setRenderTarget(frame);
       renderer.render(world,camera);
+      pass(volume,volumePass);
       pass(atmosphere,fog);
       const cutoff = bloom.uniforms.threshold.value;
       bloom.uniforms.image.value = atmosphere.texture;

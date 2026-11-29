@@ -1,6 +1,6 @@
 import * as T from '../vendor/three/three.module.min.js';
-import {createOperator} from './operator.js?v=street-studio-2';
-import {studioGear,loadStudioEquipment} from './studio-gear.js?v=street-studio-2';
+import {createOperator} from './operator.js?v=live-2';
+import {studioGear,studioLights,loadStudioEquipment} from './studio-gear.js?v=live-2';
 import {cameraShot, levelUpShot, lobbyAngle, lobbyDuration} from './shots.js';
 
 const streetViews = {
@@ -9,8 +9,8 @@ const streetViews = {
   news:[1.10,3.02,1.05,.19,51], settings:[1.08,2.72,.1,.04,53]
 };
 
-export async function streetOperator(stage, world) {
-  const [operator,equipment] = await Promise.all([createOperator(),loadStudioEquipment()]);
+export async function streetOperator(stage, world, compact = false) {
+  const operator = await createOperator(compact);
   const scene = new T.Scene(), mark = new T.Group();
   // On the near side of the Main street crossing, with the avenue behind the performer.
   mark.position.set(191.72, -.100, -5.5);
@@ -18,7 +18,19 @@ export async function streetOperator(stage, world) {
   mark.add(operator.root);
   const spill = new T.Group();
   spill.position.copy(mark.position);world?.add(spill);
-  const equip = studioGear(mark, mark, operator.root, equipment, world ? spill : mark);
+  const streetLights = world ? spill : mark;
+  const rigs = studioLights(mark, streetLights);
+  let equip, loadingGear = false;
+  operator.root.traverse(node => { if (node.name.startsWith('Kit_')) node.visible = false; });
+  function loadGear() {
+    loadingGear = true;
+    loadStudioEquipment().then(model => {
+      equip = studioGear(mark, mark, operator.root, model, streetLights, rigs);
+      stage.dispatchEvent(new Event('posechange'));
+    }).catch(error => {
+      console.warn('Studio equipment unavailable', error);
+    }).finally(() => { loadingGear = false; });
+  }
   scene.add(new T.HemisphereLight(0xc5d4e9, 0x766a73, .95));
   const key = new T.DirectionalLight(0xffd2ad, 1.65);
   const rim = new T.DirectionalLight(0x9addf3, 1.25);
@@ -50,9 +62,10 @@ export async function streetOperator(stage, world) {
       operator.begin(selected || open); entry = time; revealAt = paused ? Infinity : time+.65;
     }
     if (lobby) idleCycle = cycle;
+    if (selected && selected !== skill && !equip && !loadingGear) loadGear();
     inLobby = lobby; skill = selected; inspecting = open;
     operator.pose(time,time-entry,paused);
-    equip(skill,time,dt,paused);
+    equip?.(skill,time,dt,paused);
     operator.hips.getWorldPosition(hips);
     shadow.position.x=hips.x-mark.position.x; shadow.position.z=hips.z-mark.position.z;
     if (time < revealAt) return false;

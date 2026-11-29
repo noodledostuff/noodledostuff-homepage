@@ -1,5 +1,6 @@
-import { streetWeather } from './street-weather.js?v=street-studio-2';
+import { streetWeather } from './street-weather.js?v=live-2';
 import * as T from '../vendor/three/three.module.min.js';
+import { MeshoptDecoder } from '../vendor/meshoptimizer/meshopt_decoder.module.js';
 import { Reflector } from '../vendor/three/Reflector.js';
 import { GLTFLoader } from '../vendor/three-vrm/runtime.js';
 
@@ -11,9 +12,10 @@ const views = [
 ];
 
 // The WebP stores log-encoded linear HDR. Decode before the sky enters either reflection pass.
-async function nightSky() {
+async function nightSky(compact) {
+  const file = compact ? 'shanghai-bund-night-compact.webp' : 'shanghai-bund-night.webp';
   const panorama = await new T.TextureLoader().loadAsync(
-    new URL('../models/hong-kong-street/shanghai-bund-night.webp', import.meta.url).href
+    new URL('../models/hong-kong-street/' + file, import.meta.url).href
   );
   panorama.wrapS = T.RepeatWrapping;
   const sky = new T.Mesh(new T.SphereGeometry(300, 40, 24), new T.ShaderMaterial({
@@ -183,30 +185,79 @@ async function mountBillboard(street, boardName, project, width, height, y, z, b
   }
 }
 
-// Batch repeated, opaque street geometry in small blocks so whole blocks still cull.
-function instanceStreet(street) {
-  const batches=new Map(), position=new T.Vector3(), parts=[];
-  street.updateMatrixWorld(true);
-  street.traverse(mesh=>{
-    if(!mesh.isMesh || mesh.children.length || mesh.material.transparent || mesh.matrixWorld.determinant()<=0)return;
-    position.setFromMatrixPosition(mesh.matrixWorld);
-    const key=[mesh.geometry.id,mesh.material.id,Math.floor(position.x/22),Math.floor(position.z/22)].join('/');
-    if(!batches.has(key))batches.set(key,[]);
-    batches.get(key).push(mesh);
-  });
-  for(const meshes of batches.values()){
-    if(meshes.length<3)continue;
-    const first=meshes[0], batch=new T.InstancedMesh(first.geometry,first.material,meshes.length);
-    batch.castShadow=first.castShadow;batch.receiveShadow=first.receiveShadow;
-    meshes.forEach((mesh,i)=>{batch.setMatrixAt(i,mesh.matrixWorld);parts.push(mesh);});
-    batch.computeBoundingSphere();street.add(batch);
+// Join small static props by material within a street block. The GPU can draw the
+// block once and still cull it when the camera turns down another street.
+function joinStreetParts(parts) {
+  const template = parts[0].geometry;
+  const vertices = parts.reduce((total, part) => total + part.geometry.attributes.position.count, 0);
+  const indices = parts.reduce((total, part) => total + part.geometry.index.count, 0);
+  const geometry = new T.BufferGeometry();
+  for (const [name, attribute] of Object.entries(template.attributes)) {
+    geometry.setAttribute(name, new T.BufferAttribute(new Float32Array(vertices * attribute.itemSize), attribute.itemSize));
   }
-  for(const part of parts)part.visible=false;
-  street.updateMatrixWorld(true);
-  street.traverse(node=>{node.matrixAutoUpdate=false;node.matrixWorldAutoUpdate=false;});
+  const index = vertices > 65535 ? new Uint32Array(indices) : new Uint16Array(indices);
+  const vector = new T.Vector3(), normalMatrix = new T.Matrix3(), output = geometry.attributes;
+  let vertex = 0, offset = 0;
+  for (const part of parts) {
+    const {attributes, index: source} = part.geometry, matrix = part.matrixWorld;
+    const mirrored = matrix.determinant() < 0;
+    normalMatrix.getNormalMatrix(matrix);
+    for (let i = 0; i < attributes.position.count; i++, vertex++) {
+      vector.fromBufferAttribute(attributes.position,i).applyMatrix4(matrix);
+      output.position.setXYZ(vertex,vector.x,vector.y,vector.z);
+      vector.fromBufferAttribute(attributes.normal,i).applyNormalMatrix(normalMatrix);
+      output.normal.setXYZ(vertex,vector.x,vector.y,vector.z);
+      output.uv.setXY(vertex,attributes.uv.getX(i),attributes.uv.getY(i));
+      if (attributes.tangent) {
+        vector.fromBufferAttribute(attributes.tangent,i).transformDirection(matrix);
+        output.tangent.setXYZW(vertex,vector.x,vector.y,vector.z,attributes.tangent.getW(i)*(mirrored ? -1 : 1));
+      }
+    }
+    const base = vertex - attributes.position.count;
+    for (let i = 0; i < source.count; i += 3) {
+      index[offset++] = base + source.getX(i);
+      index[offset++] = base + source.getX(i + (mirrored ? 2 : 1));
+      index[offset++] = base + source.getX(i + (mirrored ? 1 : 2));
+    }
+  }
+  geometry.setIndex(new T.BufferAttribute(index, 1));
+  geometry.computeBoundingSphere();
+  return new T.Mesh(geometry, parts[0].material);
 }
 
-export async function mountStreet(canvas, stage, compact = false) {
+function instanceStreet(street) {
+  const groups = new Map(), position = new T.Vector3();
+  street.updateMatrixWorld(true);
+  street.traverse(mesh => {
+    if (!mesh.isMesh || mesh.children.length || mesh.material.transparent || mesh.renderOrder) return;
+    const {attributes,index} = mesh.geometry;
+    const join = index && attributes.position.count <= 512 && attributes.normal && attributes.uv &&
+      Object.keys(attributes).every(name => ['position','normal','tangent','uv'].includes(name));
+    if (!join && mesh.matrixWorld.determinant() <= 0) return;
+    position.setFromMatrixPosition(mesh.matrixWorld);
+    const type = join ? 'static-' + !!attributes.tangent : mesh.geometry.id;
+    const key = [type,mesh.material.id,Math.floor(position.x/28),Math.floor(position.z/28)].join('/');
+    if (!groups.has(key)) groups.set(key,{join,parts:[]});
+    groups.get(key).parts.push(mesh);
+  });
+  for (const {join,parts} of groups.values()) {
+    if (parts.length < 2) continue;
+    const first = parts[0];
+    const batch = join ? joinStreetParts(parts) : new T.InstancedMesh(first.geometry,first.material,parts.length);
+    if (!join) {
+      parts.forEach((part,i) => batch.setMatrixAt(i,part.matrixWorld));
+      batch.computeBoundingSphere();
+    }
+    batch.castShadow = first.castShadow;
+    batch.receiveShadow = first.receiveShadow;
+    street.add(batch);
+    for (const part of parts) part.removeFromParent();
+  }
+  street.updateMatrixWorld(true);
+  street.traverse(node => { node.matrixAutoUpdate=false; node.matrixWorldAutoUpdate=false; });
+}
+
+export async function mountStreet(canvas, stage, compact = false, saveData = false) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: false });
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.outputColorSpace = T.SRGBColorSpace;
@@ -220,23 +271,12 @@ export async function mountStreet(canvas, stage, compact = false) {
   const manager = new T.LoadingManager();
   manager.setURLModifier(url => /\/T_(Showcase_\d+|Diner|Sign_Facade|Advertising_Signboard)_(A|N_GL|ORM|E)\.webp$/.test(url)
     ? url + '?v=portfolio-signs-2' : url);
-  const streetLoader = new GLTFLoader(manager);
-  if (compact) streetLoader.register(parser => ({
-    name: 'MobileStreetMaterials',
-    beforeRoot() {
-      // Keep the shop colours, luminous signs and window masks. Skip detail maps
-      // before the loader schedules their downloads and allocates GPU textures.
-      for (const material of parser.json.materials) {
-        delete material.normalTexture;
-        delete material.occlusionTexture;
-        if (!material.name?.startsWith('MI_Windows_')) delete material.pbrMetallicRoughness?.metallicRoughnessTexture;
-      }
-    }
-  }));
+  const streetLoader = new GLTFLoader(manager).setMeshoptDecoder(MeshoptDecoder);
+  const streetFile = compact ? 'crossing-compact.glb' : 'Demo.glb?v=live-2';
   const [sky, { scene: street }, operator] = await Promise.all([
-    nightSky(),
-    streetLoader.loadAsync(new URL('../models/hong-kong-street/Maps/Demo.glb', import.meta.url).href),
-    stage ? import('./street-operator.js?v=street-studio-2').then(m => m.streetOperator(stage,world)) : null,
+    nightSky(compact),
+    streetLoader.loadAsync(new URL('../models/hong-kong-street/Maps/' + streetFile, import.meta.url).href),
+    stage ? import('./street-operator.js?v=live-2').then(m => m.streetOperator(stage,world,compact)) : null,
   ]);
   sky.position.set(193, 0, -30);
   world.add(sky);
@@ -290,8 +330,8 @@ export async function mountStreet(canvas, stage, compact = false) {
     materials.add(node.material);
   });
   for (const mat of materials) {
-    if (mat.name === 'MI_Road_Track' || mat.name === 'MI_Road_Angle') wetAsphalt(mat, uniforms);
-    if (/^MI_Wall_(?:Tiles_)?\d+$/.test(mat.name)) weatherWall(mat);
+    if (!compact && (mat.name === 'MI_Road_Track' || mat.name === 'MI_Road_Angle')) wetAsphalt(mat, uniforms);
+    if (!compact && /^MI_Wall_(?:Tiles_)?\d+$/.test(mat.name)) weatherWall(mat);
     if (mat.name === 'MI_Windows_01' || mat.name === 'MI_Windows_02') lightWindows(mat);
     if (mat.name === 'MI_Advertising_Signboard' || mat.name === 'MI_Sign_Facade') {
       mat.emissiveMap = mat.map;
@@ -322,9 +362,10 @@ export async function mountStreet(canvas, stage, compact = false) {
   const practicals = world.children.filter(light => light.isSpotLight || light.isPointLight);
   const weather = compact ? null : streetWeather(renderer, world, camera, sky, practicals, targetType, operator?.scene);
   instanceStreet(street);
+  weather?.restore();
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  let playing = !reduced.matches, lost = false, seconds = 1.7, previousTime = 0, animation = 0;
-  let localMap, queued = 0, renderScale = 1, slowFrames=0, lastMirror=0;
+  let playing = !reduced.matches && !saveData, lost = false, seconds = 1.7, previousTime = 0, animation = 0;
+  let dirty = false, localMap, queued = 0, renderScale = 1, slowFrames=0, lastMirror=0;
   if (operator) world.onAfterRender = (r, scene, reflectedCamera) => {
     if (reflectedCamera !== mirror.camera) return;
     r.autoClear = false;
@@ -347,7 +388,7 @@ export async function mountStreet(canvas, stage, compact = false) {
     if (weather) return weather.draw(seconds);
     renderer.render(world,camera);
     renderer.autoClear = false;
-    renderer.render(operator.scene,camera);
+    if (operator) renderer.render(operator.scene,camera);
     renderer.autoClear = true;
   }
   function frameShot() {
@@ -359,13 +400,14 @@ export async function mountStreet(canvas, stage, compact = false) {
   }
   function drawView() {
     queued = 0;
+    dirty = false;
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (lost || !w || !h) return;
     const ratio = renderScale*Math.min(devicePixelRatio, compact ? 1 : 1.5, Math.sqrt((compact ? 320000 : 1450000) / (w*h)));
     if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio);
     if (canvas.width !== Math.floor(w*ratio) || canvas.height !== Math.floor(h*ratio)) renderer.setSize(w,h,false);
     camera.aspect = w/h;
-    const scale = Math.min(.5, 720/Math.max(w,h));
+    const scale = Math.min(.5*ratio, 640/Math.max(w,h));
     if (!compact) mirrorTarget.setSize(Math.max(1,Math.round(w*scale)),Math.max(1,Math.round(h*scale)));
     operator?.pose(seconds,0,!playing);
     frameShot();
@@ -373,7 +415,8 @@ export async function mountStreet(canvas, stage, compact = false) {
     uniforms.roadMirror.value = null;
     // All lobby shots share the same crossing and its lighting probe.
     if (compact) {
-      world.environment = operator.scene.environment = skyMap.texture;
+      world.environment = skyMap.texture;
+      if (operator) operator.scene.environment = skyMap.texture;
     } else if (!stage || !localMap) {
       world.environment = skyMap.texture;
       if (stage) probe.position.set(191.6,1.02,-3);
@@ -387,36 +430,45 @@ export async function mountStreet(canvas, stage, compact = false) {
     drawFrame();
   }
   function queueView() {
-    if (!queued) queued = requestAnimationFrame(drawView);
+    dirty = true;
+    if (!playing && !queued && !lost && !document.hidden) queued = requestAnimationFrame(drawView);
   }
-  let lastDraw=0;
+  const frameInterval = 1000 / (compact ? 30 : 60);
+  let nextFrame = 0;
   function animate(now) {
-    if(compact && now-lastDraw < 1000/30-.5){
+    if(now + .5 < nextFrame){
       animation=requestAnimationFrame(animate);
       return;
     }
-    lastDraw=now;
-    const elapsed = (now-previousTime)/1000;
+    // Keep the deadline on the display clock, including 90, 120 and 144 Hz screens.
+    nextFrame += Math.max(1,Math.floor((now + .5 - nextFrame)/frameInterval) + 1)*frameInterval;
+    const elapsed = Math.max(0,(now-previousTime)/1000);
     previousTime=now;
     // Bound the step after a shader compile or stalled frame.
     const dt=Math.min(elapsed,.065);
     seconds+=dt;
-    const revealed=operator?.pose(seconds,dt,false);
-    const moved=operator && frameShot();
-    if(moved || revealed){
-      const reflect=revealed || now-lastMirror>=95;
-      capture(reflect);
-      if(reflect)lastMirror=now;
+    if (dirty) {
+      drawView();
+    } else {
+      const revealed=operator?.pose(seconds,dt,false);
+      const moved=operator && frameShot();
+      if(moved || revealed){
+        const reflect=revealed || now-lastMirror>=125;
+        capture(reflect);
+        if(reflect)lastMirror=now;
+      }
+      drawFrame();
     }
-    drawFrame();
     slowFrames=elapsed>(compact ? .055 : .038) ? slowFrames+1 : Math.max(0,slowFrames-1);
-    if(slowFrames>=20 && renderScale>.5){
-      renderScale=Math.max(.5,renderScale-.15);slowFrames=0;queueView();
+    if(slowFrames>=20 && renderScale>.55){
+      renderScale=Math.max(.55,renderScale-.15);slowFrames=0;queueView();
     }
     animation = requestAnimationFrame(animate);
   }
   function updatePlayback() {
     cancelAnimationFrame(animation);
+    cancelAnimationFrame(queued);
+    queued = 0;
     if (motion) motion.checked = playing;
     if (pause) {
       stage.toggleAttribute('data-motion-paused',!playing);
@@ -426,20 +478,20 @@ export async function mountStreet(canvas, stage, compact = false) {
       pause.textContent = playing ? (zh ? '暫停動態' : 'Pause motion') : (zh ? '播放動態' : 'Resume motion');
     }
     if (!lost && playing && !document.hidden) {
-      previousTime = performance.now();
+      nextFrame = previousTime = performance.now();
       animation = requestAnimationFrame(animate);
-    }
+    } else if (dirty) queueView();
   }
   function setPlaying(value) {
     playing = value; updatePlayback(); queueView();
   }
   motion?.addEventListener('change', () => setPlaying(motion.checked));
   pause?.addEventListener('click', () => setPlaying(!playing));
-  reduced.addEventListener('change', () => setPlaying(!reduced.matches));
+  reduced.addEventListener('change', () => setPlaying(!reduced.matches && !saveData));
   document.addEventListener('visibilitychange', updatePlayback);
   for (const event of ['recordchange','posechange','skilllevelup']) stage?.addEventListener(event,queueView);
   view?.addEventListener('change',queueView);
-  wet?.addEventListener('change',() => { if (!lost) { capture(); drawFrame(); } });
+  wet?.addEventListener('change',queueView);
   window.addEventListener('resize',queueView);
   canvas.addEventListener('webglcontextlost',event => {
     event.preventDefault(); lost = true; stage?.classList.remove('scene-ready'); updatePlayback();
