@@ -33,7 +33,7 @@ function checkGeometryBuffer(doc,directory) {
 
 test('the opening street resolves to the same geometry and full-detail images as the standalone scene',()=>{
   const original = JSON.parse(readFileSync(new URL('crossing.gltf',maps),'utf8'));
-  const {doc,body} = glb(gunzipSync(readFileSync(new URL('street-v6-start.glb.gz',maps))));
+  const {doc,body} = glb(gunzipSync(readFileSync(new URL('street-v8-start.glb.gz',maps))));
   checkGeometryBuffer(doc,maps);
   const files = new Map();
   function file(uri) {
@@ -84,13 +84,13 @@ test('the runtime portrait retains the triangle count, expressions, performances
     };
   }
   const original = glb(readFileSync(new URL('portrait-operator.glb',models)));
-  const packed = glb(gunzipSync(readFileSync(new URL('portrait-v7-start.glb.gz',models))));
+  const packed = glb(gunzipSync(readFileSync(new URL('portrait-v8-start.glb.gz',models))));
   checkGeometryBuffer(packed.doc,models);
   assert.deepEqual(portrait(packed),portrait(original));
 });
 
-test('every expression used by the shipped performances is available at the first draw',()=>{
-  const {doc} = glb(gunzipSync(readFileSync(new URL('portrait-v7-start.glb.gz',models))));
+test('every expression used by the opening performances is available at the first draw',()=>{
+  const {doc} = glb(gunzipSync(readFileSync(new URL('portrait-v8-start.glb.gz',models))));
   const {buffer,views} = doc.extras.deferredExpressions;
   const detail = gunzipSync(readFileSync(new URL(doc.buffers[buffer].uri,models)));
   assert.equal(detail.length,doc.buffers[buffer].byteLength);
@@ -101,7 +101,7 @@ test('every expression used by the shipped performances is available at the firs
     range(detail,packed.byteOffset,packed.byteLength);
   }
   const geometry = gunzipSync(readFileSync(new URL(doc.buffers.find(b=>b.uri?.endsWith('-geometry.bin.gz')).uri,models)));
-  for (const clip of doc.animations) {
+  for (const clip of doc.animations.filter(a=>a.name.startsWith('Portrait '))) {
     for (const {target,sampler} of clip.channels.filter(c=>c.target.path === 'weights')) {
       const weights = doc.accessors[clip.samplers[sampler].output];
       assert.equal(weights.componentType,5126);

@@ -1,5 +1,5 @@
 import * as T from '../vendor/three/three.module.min.js';
-import {createOperator} from './operator.js?v=opening-7';
+import {createOperator} from './operator.js?v=opening-8';
 import {studioGear,studioLights,loadStudioEquipment} from './studio-gear.js?v=live-2';
 import {cameraShot, levelUpShot, lobbyAngle, lobbyDuration} from './shots.js';
 
@@ -11,6 +11,7 @@ const streetViews = {
 
 export async function streetOperator(stage, world, compact = false, scene = new T.Scene()) {
   const operator = await createOperator(compact,true);
+  if (stage.dataset.skill) await operator.restoreExpressions();
   const mark = new T.Group();
   // On the near side of the Main street crossing, with the avenue behind the performer.
   mark.position.set(191.72, -.100, -5.5);
@@ -51,10 +52,17 @@ export async function streetOperator(stage, world, compact = false, scene = new 
     upgrade = entry = time; direction *= -1; operator.begin(skill || true);
   });
 
+  stage.addEventListener('recordchange',() => {
+    if (stage.dataset.skill && !operator.expressionsReady) {
+      operator.restoreExpressions().then(() => stage.dispatchEvent(new Event('posechange')))
+        .catch(error => console.warn('Discipline expressions unavailable',error));
+    }
+  });
+
   let revealAt = Infinity, lobbyStart = 0, inLobby = false, idleCycle = -1;
   function pose(seconds, dt, paused) {
     time = seconds;
-    const selected = stage.dataset.skill || '', open = stage.dataset.open === 'discipline';
+    const selected = operator.expressionsReady ? stage.dataset.skill || '' : '', open = stage.dataset.open === 'discipline';
     const lobby = !stage.dataset.open;
     if (lobby && !inLobby) { lobbyStart = time; idleCycle = -1; }
     const cycle = Math.floor((time-lobbyStart)/lobbyDuration);

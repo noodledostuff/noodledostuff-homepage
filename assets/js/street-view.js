@@ -16,6 +16,6 @@ switchView.addEventListener('click', () => {
   location.reload();
 });
 
-import('./hong-kong-street.js?v=opening-7')
+import('./street-runtime.js?v=opening-8')
   .then(({mountStreet}) => mountStreet(stage.querySelector('canvas'), stage, compact, saveData))
   .catch(error => console.warn('Live street unavailable', error));

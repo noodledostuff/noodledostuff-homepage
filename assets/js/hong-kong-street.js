@@ -1,6 +1,6 @@
 import { streetWeather } from './street-weather.js?v=quality-3';
-import { streetOperator } from './street-operator.js?v=opening-7';
-import {packedGeometry,sceneBuffer,streetBoot} from './street-boot.js?v=opening-7';
+import { streetOperator } from './street-operator.js?v=opening-8';
+import {packedGeometry,sceneBuffer,streetBoot} from './street-boot.js?v=opening-8';
 import * as T from '../vendor/three/three.module.min.js';
 import { MeshoptDecoder } from '../vendor/meshoptimizer/meshopt_decoder.module.js';
 import { Reflector } from '../vendor/three/Reflector.js';
@@ -316,7 +316,14 @@ async function openingRadiance(baseURL) {
   context.drawImage(image,0,0);
   const bytes = context.getImageData(0,0,canvas.width,canvas.height).data;
   const lut = Uint16Array.from({length:256},(_,i) => T.DataUtils.toHalfFloat((2**(i*18/255)-1)/512));
-  return Uint16Array.from(bytes,(v,i) => i%4 === 3 ? 0x3c00 : lut[v]);
+  const data = new Uint16Array(bytes.length);
+  for (let i = 0; i < data.length; i += 4) {
+    data[i] = lut[bytes[i]];
+    data[i+1] = lut[bytes[i+1]];
+    data[i+2] = lut[bytes[i+2]];
+    data[i+3] = 0x3c00;
+  }
+  return data;
 }
 
 function decodeRadiance(buffer) {
@@ -366,7 +373,7 @@ export async function mountStreet(canvas, stage, compact = false, saveData = fal
   operatorReady.catch(()=>{}); // Observe early failures while the street is being prepared.
   const [sky, streetFileData, lightData, preparedPrograms] = await Promise.all([
     nightSky(compact, stage),
-    packed ? sceneBuffer(new URL('street-v6-start.glb.gz',streetURL))
+    packed ? sceneBuffer(new URL('street-v8-start.glb.gz',streetURL))
       .then(bytes=>streetLoader.parseAsync(bytes,new URL('.',streetURL).href)).catch(loadStreet) : loadStreet(),
     packed && stage && hdr ? openingRadiance(streetURL).catch(()=>null) : null,
     boot?.programs,
@@ -642,6 +649,7 @@ export async function mountStreet(canvas, stage, compact = false, saveData = fal
     renderer.shadowMap.needsUpdate = true;
     drawView(); stage?.classList.add('scene-ready'); updatePlayback();
   });
+  if (stage?.dataset.skill) await operator.restoreExpressions();
   drawView();
   renderer.debug.checkShaderErrors = true;
   delete renderer.takeLinkedProgram;
