@@ -1,5 +1,6 @@
 import { streetWeather } from './street-weather.js?v=quality-3';
-import { streetOperator } from './street-operator.js?v=quality-3';
+import { streetOperator } from './street-operator.js?v=opening-4';
+import {sceneBuffer} from './scene-buffer.js';
 import * as T from '../vendor/three/three.module.min.js';
 import { MeshoptDecoder } from '../vendor/meshoptimizer/meshopt_decoder.module.js';
 import { Reflector } from '../vendor/three/Reflector.js';
@@ -258,7 +259,7 @@ function instanceStreet(street) {
   street.traverse(node => { node.matrixAutoUpdate=false; node.matrixWorldAutoUpdate=false; });
 }
 
-// The first frame already has the original color images and all PBR material slots.
+// Upgrade the textures in place so the opening and finished street use the same materials.
 async function refineSurfaces(parser, baseURL, renderer) {
   const pending = [...parser.json.extras.surfacePacks], retried = new Set();
   const packs = pending.values();
@@ -276,6 +277,8 @@ async function refineSurfaces(parser, baseURL, renderer) {
             const image = new Image();
             image.src = url;
             await image.decode();
+            // Immutable WebGL storage must be reallocated for the larger mip chain.
+            texture.dispose();
             texture.image = image;
             texture.needsUpdate = true;
             // Spread GPU uploads across frames, including when motion is paused.
@@ -313,10 +316,15 @@ export async function mountStreet(canvas, stage, compact = false, saveData = fal
   const streetLoader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const streetFile = compact ? 'crossing-compact.glb' : 'crossing.gltf';
   const streetURL = new URL('../models/hong-kong-street/Maps/' + streetFile, import.meta.url);
-  const [sky, streetFileData, operator] = await Promise.all([
+  const hdr = renderer.capabilities.isWebGL2 && renderer.extensions.has('EXT_color_buffer_float');
+  const packed = !compact && 'DecompressionStream' in window;
+  const loadStreet = () => streetLoader.loadAsync(streetURL.href);
+  const [sky, streetFileData, operator, lightData] = await Promise.all([
     nightSky(compact),
-    streetLoader.loadAsync(streetURL.href),
+    packed ? sceneBuffer(new URL('crossing-opening.glb.gz',streetURL))
+      .then(bytes=>streetLoader.parseAsync(bytes,new URL('.',streetURL).href)).catch(loadStreet) : loadStreet(),
     stage ? streetOperator(stage,world,compact) : null,
+    packed && stage && hdr ? sceneBuffer(new URL('crossing-light.rgba16.gz',streetURL)).catch(()=>null) : null,
   ]);
   const {scene:street, parser} = streetFileData;
   sky.position.set(193, 0, -30);
@@ -340,7 +348,6 @@ export async function mountStreet(canvas, stage, compact = false, saveData = fal
   mirror.updateMatrixWorld();
   const inversePlane = mirror.matrixWorld.clone().invert();
   const mirrorTarget = mirror.getRenderTarget();
-  const hdr = renderer.capabilities.isWebGL2 && renderer.extensions.has('EXT_color_buffer_float');
   const targetType = hdr ? T.HalfFloatType : T.UnsignedByteType;
   mirrorTarget.texture.type = targetType;
   const uniforms = {
@@ -389,12 +396,27 @@ export async function mountStreet(canvas, stage, compact = false, saveData = fal
   ]);
   for (const result of billboards) if (result.status === 'rejected') console.warn('Street billboard unavailable', result.reason);
 
-  const pmrem = new T.PMREMGenerator(renderer);
-  const captureTarget = new T.WebGLCubeRenderTarget(compact ? 64 : 128, { type: targetType });
-  const probe = new T.CubeCamera(.18, 550, captureTarget);
-  probe.position.copy(sky.position);
-  probe.update(renderer, world);
-  const skyMap = pmrem.fromCubemap(captureTarget.texture);
+  // The lobby cameras share one capture point. Its HDR probe stores incident
+  // light only. The camera, lights, performer and wet-road reflection still render live.
+  let pmrem, captureTarget, probe, skyMap;
+  const probeWidth = 384, probeHeight = 512;
+  const fixedLight = lightData?.byteLength === probeWidth*probeHeight*4*Uint16Array.BYTES_PER_ELEMENT
+    ? new T.DataTexture(new Uint16Array(lightData),probeWidth,probeHeight,T.RGBAFormat,T.HalfFloatType)
+    : null;
+  if (fixedLight) {
+    fixedLight.mapping = T.CubeUVReflectionMapping;
+    fixedLight.colorSpace = T.LinearSRGBColorSpace;
+    fixedLight.minFilter = fixedLight.magFilter = T.LinearFilter;
+    fixedLight.needsUpdate = true;
+    world.environment = operator.scene.environment = fixedLight;
+  } else {
+    pmrem = new T.PMREMGenerator(renderer);
+    captureTarget = new T.WebGLCubeRenderTarget(compact ? 64 : 128, {type:targetType});
+    probe = new T.CubeCamera(.18,550,captureTarget);
+    probe.position.copy(sky.position);
+    probe.update(renderer,world);
+    skyMap = pmrem.fromCubemap(captureTarget.texture);
+  }
   world.add(street);
   renderer.shadowMap.needsUpdate = true;
 
@@ -403,6 +425,16 @@ export async function mountStreet(canvas, stage, compact = false, saveData = fal
   const practicals = world.children.filter(light => light.isSpotLight || light.isPointLight);
   const weather = compact ? null : streetWeather(renderer, world, camera, sky, practicals, targetType, operator?.scene);
   instanceStreet(street);
+  if (fixedLight && renderer.extensions.has('KHR_parallel_shader_compile')) {
+    // Queue both scenes' actual offscreen shader variants before the first draw
+    // would synchronously wait on each new material's program.
+    renderer.setRenderTarget(mirrorTarget);
+    try {
+      await Promise.all([renderer.compileAsync(world,camera), renderer.compileAsync(operator.scene,camera)]);
+    } finally {
+      renderer.setRenderTarget(null);
+    }
+  }
   weather?.restore();
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let playing = !reduced.matches && !saveData, lost = false, seconds = 1.7, previousTime = 0, animation = 0;
@@ -459,7 +491,7 @@ export async function mountStreet(canvas, stage, compact = false, saveData = fal
     if (compact) {
       world.environment = skyMap.texture;
       if (operator) operator.scene.environment = skyMap.texture;
-    } else if (!stage || !localMap) {
+    } else if (!fixedLight && (!stage || !localMap)) {
       world.environment = skyMap.texture;
       if (stage) probe.position.set(191.6,1.02,-3);
       else probe.position.copy(camera.position);
@@ -542,11 +574,15 @@ export async function mountStreet(canvas, stage, compact = false, saveData = fal
   });
   canvas.addEventListener('webglcontextrestored',() => {
     lost = false;
-    world.remove(street);
-    probe.position.copy(sky.position);
-    probe.update(renderer, world);
-    pmrem.fromCubemap(captureTarget.texture,skyMap);
-    world.add(street);
+    if (fixedLight) {
+      fixedLight.needsUpdate = true;
+    } else {
+      world.remove(street);
+      probe.position.copy(sky.position);
+      probe.update(renderer, world);
+      pmrem.fromCubemap(captureTarget.texture,skyMap);
+      world.add(street);
+    }
     localMap?.dispose();
     localMap = null;
     weather?.restore();
