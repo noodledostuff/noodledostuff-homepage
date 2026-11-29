@@ -84,7 +84,37 @@ test('the runtime portrait retains the triangle count, expressions, performances
     };
   }
   const original = glb(readFileSync(new URL('portrait-operator.glb',models)));
-  const packed = glb(gunzipSync(readFileSync(new URL('portrait-v6-start.glb.gz',models))));
+  const packed = glb(gunzipSync(readFileSync(new URL('portrait-v7-start.glb.gz',models))));
   checkGeometryBuffer(packed.doc,models);
   assert.deepEqual(portrait(packed),portrait(original));
+});
+
+test('every expression used by the shipped performances is available at the first draw',()=>{
+  const {doc} = glb(gunzipSync(readFileSync(new URL('portrait-v7-start.glb.gz',models))));
+  const {buffer,views} = doc.extras.deferredExpressions;
+  const detail = gunzipSync(readFileSync(new URL(doc.buffers[buffer].uri,models)));
+  assert.equal(detail.length,doc.buffers[buffer].byteLength);
+  const deferred = new Set(views);
+  for (const i of deferred) {
+    const packed = doc.bufferViews[i].extensions.EXT_meshopt_compression;
+    assert.equal(packed.buffer,buffer);
+    range(detail,packed.byteOffset,packed.byteLength);
+  }
+  const geometry = gunzipSync(readFileSync(new URL(doc.buffers.find(b=>b.uri?.endsWith('-geometry.bin.gz')).uri,models)));
+  for (const clip of doc.animations) {
+    for (const {target,sampler} of clip.channels.filter(c=>c.target.path === 'weights')) {
+      const weights = doc.accessors[clip.samplers[sampler].output];
+      assert.equal(weights.componentType,5126);
+      const view = doc.bufferViews[weights.bufferView];
+      const offset = (view.byteOffset || 0) + (weights.byteOffset || 0);
+      const mesh = doc.meshes[doc.nodes[target.node].mesh];
+      for (const {targets} of mesh.primitives) {
+        for (let i = 0; i < weights.count; i++) {
+          if (geometry.readFloatLE(offset+4*i) !== 0) {
+            assert.ok(!deferred.has(doc.accessors[targets[i%targets.length].POSITION].bufferView),clip.name);
+          }
+        }
+      }
+    }
+  }
 });

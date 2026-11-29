@@ -1,5 +1,5 @@
 import * as T from '../vendor/three/three.module.min.js';
-import {createOperator} from './operator.js?v=opening-6';
+import {createOperator} from './operator.js?v=opening-7';
 import {studioGear,studioLights,loadStudioEquipment} from './studio-gear.js?v=live-2';
 import {cameraShot, levelUpShot, lobbyAngle, lobbyDuration} from './shots.js';
 
@@ -10,7 +10,7 @@ const streetViews = {
 };
 
 export async function streetOperator(stage, world, compact = false, scene = new T.Scene()) {
-  const operator = await createOperator(compact);
+  const operator = await createOperator(compact,true);
   const mark = new T.Group();
   // On the near side of the Main street crossing, with the avenue behind the performer.
   mark.position.set(191.72, -.100, -5.5);
@@ -133,5 +133,5 @@ export async function streetOperator(stage, world, compact = false, scene = new 
     camera.updateMatrixWorld();
     return true;
   }
-  return {scene,pose,framing,portraitParser:operator.parser};
+  return {scene,pose,framing,restoreExpressions:operator.restoreExpressions,portraitParser:operator.parser};
 }

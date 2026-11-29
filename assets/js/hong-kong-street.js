@@ -1,6 +1,6 @@
 import { streetWeather } from './street-weather.js?v=quality-3';
-import { streetOperator } from './street-operator.js?v=opening-6';
-import {packedGeometry,sceneBuffer,streetBoot} from './street-boot.js?v=opening-6';
+import { streetOperator } from './street-operator.js?v=opening-7';
+import {packedGeometry,sceneBuffer,streetBoot} from './street-boot.js?v=opening-7';
 import * as T from '../vendor/three/three.module.min.js';
 import { MeshoptDecoder } from '../vendor/meshoptimizer/meshopt_decoder.module.js';
 import { Reflector } from '../vendor/three/Reflector.js';
@@ -668,6 +668,10 @@ export async function mountStreet(canvas, stage, compact = false, saveData = fal
         return true;
       }).catch(error => {
         console.warn('Full-resolution sky unavailable', error);
+        return false;
+      }));
+      if (operator) refinements.push(operator.restoreExpressions().catch(error => {
+        console.warn('Additional facial expressions unavailable',error);
         return false;
       }));
       if (operator?.portraitParser.json.extras?.surfacePacks) {

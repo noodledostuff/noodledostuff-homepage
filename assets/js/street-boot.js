@@ -17,6 +17,11 @@ export function packedGeometry(parser) {
   return {
     name:'PortfolioPackedGeometry',
     beforeRoot() {
+      // These portrait shapes have zero weight in every shipped performance.
+      for (const i of parser.json.extras?.deferredExpressions?.views || []) {
+        const buffer = new ArrayBuffer(parser.json.bufferViews[i].byteLength);
+        parser.cache.add('bufferView:' + i,Promise.resolve(buffer));
+      }
       parser.json.buffers.forEach((buffer,index) => {
         if (!buffer.uri?.endsWith('-geometry.bin.gz')) return;
         const url = new URL(buffer.uri,parser.options.path);

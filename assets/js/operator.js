@@ -1,7 +1,7 @@
 import * as T from '../vendor/three/three.module.min.js';
 import {MeshoptDecoder} from '../vendor/meshoptimizer/meshopt_decoder.module.js';
 import {GLTFLoader} from '../vendor/three-vrm/runtime.js';
-import {packedGeometry,sceneBuffer} from './street-boot.js?v=opening-6';
+import {packedGeometry,sceneBuffer} from './street-boot.js?v=opening-7';
 
 // The face is driven by relative position shapes. Blend each expression once per
 // animation tick so the mirror and portrait passes share the same vertex buffer.
@@ -26,7 +26,11 @@ function liveFace(mesh) {
   geometry.groups = source.groups;
   mesh.geometry = geometry;
   const deltas = [], previous = new Float32Array(shapes.length).fill(NaN);
-  return () => {
+  return (reset = false) => {
+    if (reset) {
+      deltas.length = 0;
+      previous.fill(NaN);
+    }
     const weights = mesh.morphTargetInfluences;
     if (previous.every((v,i) => v === Math.fround(weights[i]))) return;
     previous.set(weights);
@@ -48,13 +52,13 @@ function liveFace(mesh) {
   };
 }
 
-export async function createOperator(compact = false){
+export async function createOperator(compact = false, progressive = false){
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).register(packedGeometry);
   const directory = new URL('../models/',import.meta.url);
   const model = compact ? 'portrait-operator-compact.glb' : 'portrait-operator.glb?v=street-studio-2';
   const original = () => loader.loadAsync(new URL(model,directory).href);
   const file = !compact && 'DecompressionStream' in window
-    ? await sceneBuffer(new URL('portrait-v6-start.glb.gz',directory))
+    ? await sceneBuffer(new URL('portrait-v7-start.glb.gz',directory))
       .then(bytes=>loader.parseAsync(bytes,directory.href)).catch(original)
     : await original();
   const root=file.scene;
@@ -197,6 +201,21 @@ export async function createOperator(compact = false){
     for (const update of faces) update();
     if(playing && (elapsed<.24 || (idleWeight>0 && idleWeight<1)))plantFeet();
   }
+  async function restoreExpressions() {
+    const {parser} = file;
+    const deferred = parser.json.extras?.deferredExpressions;
+    if (!deferred) return true;
+    const source = await sceneBuffer(new URL(parser.json.buffers[deferred.buffer].uri,directory));
+    for (const i of deferred.views) {
+      const packed = parser.json.bufferViews[i].extensions.EXT_meshopt_compression;
+      const destination = await parser.getDependency('bufferView',i);
+      const bytes = new Uint8Array(source,packed.byteOffset,packed.byteLength);
+      MeshoptDecoder.decodeGltfBuffer(new Uint8Array(destination),packed.count,packed.byteStride,bytes,packed.mode,packed.filter);
+    }
+    for (const update of faces) update(true);
+    return true;
+  }
+  if (!progressive) await restoreExpressions();
   pose(0,Infinity,true);
   for(const side of ['Left','Right']){
     const bone=suffix=>root.getObjectByName('mixamorig'+side+suffix);
@@ -206,5 +225,5 @@ export async function createOperator(compact = false){
       rotation:root.getWorldQuaternion(new T.Quaternion()).invert().multiply(foot.getWorldQuaternion(new T.Quaternion()))});
   }
   begin();
-  return {root,begin,pose,parser:file.parser,get duration(){return entrance.getClip().duration;},head:root.getObjectByName('mixamorigHead'),wrist:root.getObjectByName('mixamorigRightHand'),hips:root.getObjectByName('mixamorigHips')};
+  return {root,begin,pose,restoreExpressions,parser:file.parser,get duration(){return entrance.getClip().duration;},head:root.getObjectByName('mixamorigHead'),wrist:root.getObjectByName('mixamorigRightHand'),hips:root.getObjectByName('mixamorigHips')};
 }
