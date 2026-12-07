@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {gunzipSync} from 'node:zlib';
 import * as T from '../assets/vendor/three/three.module.min.js';
 import {studioGear} from '../assets/js/studio-gear.js';
 
@@ -16,6 +17,10 @@ function characterProps(){
 }
 
 const bytes=readFileSync(new URL('../assets/models/studio-equipment.glb',import.meta.url));
+test('compressed studio equipment restores the complete original GLB',()=>{
+  const packed=readFileSync(new URL('../assets/models/studio-equipment.glb.gz',import.meta.url));
+  assert.deepEqual(gunzipSync(packed),bytes);
+});
 const doc=JSON.parse(bytes.toString('utf8',20,20+bytes.readUInt32LE(12)));
 function equipment(){
   const model=new T.Group();

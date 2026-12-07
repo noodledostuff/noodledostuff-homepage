@@ -1,9 +1,15 @@
 import * as T from '../vendor/three/three.module.min.js';
 import {MeshoptDecoder} from '../vendor/meshoptimizer/meshopt_decoder.module.js';
 import {sceneLoader} from './street-loader.js';
+import {unpackPacket} from './street-packet.js';
 
 export async function loadStudioEquipment(){
-  const file=await sceneLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(new URL('../models/studio-equipment.glb?v=live-2',import.meta.url).href);
+  const url=new URL('../models/studio-equipment.glb?v=live-2',import.meta.url);
+  const loader=sceneLoader().setMeshoptDecoder(MeshoptDecoder);
+  if(typeof DecompressionStream==='undefined')return (await loader.loadAsync(url.href)).scene;
+  const response=await fetch(new URL('studio-equipment.glb.gz',url));
+  if(!response.ok)throw Error('Equipment download failed ('+response.status+')');
+  const file=await loader.parseAsync(await unpackPacket(response.body),new URL('.',url).href);
   return file.scene;
 }
 
