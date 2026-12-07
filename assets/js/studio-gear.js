@@ -3,7 +3,7 @@ import {MeshoptDecoder} from '../vendor/meshoptimizer/meshopt_decoder.module.js'
 import {sceneLoader} from './street-loader.js';
 
 export async function loadStudioEquipment(){
-  const file=await sceneLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(new URL('../models/studio-equipment.glb?v=live-2',import.meta.url).href);
+  const file=await sceneLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(new URL('../models/studio-equipment.glb?v=studio-3',import.meta.url).href);
   return file.scene;
 }
 
@@ -61,6 +61,7 @@ export function studioGear(scene,actorScene,character,equipment,streetLights=sce
   const lightPlans={
     cinema:[[.91,1.70,-1.12,0xffdfb7,22],[-.94,1.29,-1.84,0xd6e9ff,14]],
     edit:[[.86,1.09,-1.03,0xc1d6ea,1.6]],
+    model:[[1.32,1.32,-1.42,0xcde5ff,4.5]],
     mocap:[[.86,1.34,-1.35,0xee4535,.18],[-.75,1.34,-1.68,0xee4535,.18]],
     live:[[.84,.97,-1.20,0xb2e6c5,1.0]]
   };
@@ -81,10 +82,12 @@ export function studioGear(scene,actorScene,character,equipment,streetLights=sce
       if(slate.visible)slate.scale.setScalar(1);
       impeller.rotation.y=t*.25;
     }
-    const screen=key==='model'?slate:['cinema','edit','live'].includes(key)?kit.held:null;
+    const screen=key==='model'?slate:['edit','live'].includes(key)?kit.held:null;
     if(screen){
-      screenPosition.set(key==='cinema'?-.026:.02,key==='cinema'?.128:.05,.025);
-      screenTarget.copy(screenPosition);screenTarget.z+=.38;
+      const front=key==='edit' ? -1 : 1;
+      if(key==='live')screenPosition.set(0,.11,.007);
+      else screenPosition.set(.02,.05,.025*front);
+      screenTarget.copy(screenPosition);screenTarget.z+=.38*front;
       screen.localToWorld(screenPosition);screen.localToWorld(screenTarget);
       actorScene.worldToLocal(screenPosition);actorScene.worldToLocal(screenTarget);
     }
@@ -93,11 +96,12 @@ export function studioGear(scene,actorScene,character,equipment,streetLights=sce
         const mark=lightPlans[key]?.[i];
         if(mark){
           lamp.position.set(mark[0],mark[1],mark[2]);
-          lamp.target.position.set(0,key==='cinema'?1.07:1.23,0);
+          if(key==='model')lamp.target.position.set(.82,.73,-1.10);
+          else lamp.target.position.set(0,key==='cinema'?1.07:1.23,0);
           lamp.color.setHex(mark[3]);lamp.intensity=mark[4]*age;
         }else if(i===2 && screen){
           lamp.position.copy(screenPosition);lamp.target.position.copy(screenTarget);
-          lamp.color.setHex(key==='live'?0xa6bb84:0xcbdef0);lamp.intensity=(key==='live'?.015:.14)*age;
+          lamp.color.setHex(key==='live'?0xff5539:0xcbdef0);lamp.intensity=(key==='live'?.015:.14)*age;
         }else lamp.intensity=0;
       });
     }

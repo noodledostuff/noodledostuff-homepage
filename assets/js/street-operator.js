@@ -1,6 +1,6 @@
 import * as T from '../vendor/three/three.module.min.js';
 import {createOperator} from './operator.js?v=opening-10';
-import {studioGear,studioLights,loadStudioEquipment} from './studio-gear.js?v=worker-1';
+import {studioGear,studioLights,loadStudioEquipment} from './studio-gear.js?v=studio-3';
 import {cameraShot, levelUpShot, lobbyAngle, lobbyDuration} from './shots.js';
 
 const streetViews = {
@@ -81,6 +81,60 @@ export async function streetOperator(stage, world, compact = false, scene = new 
     return true;
   }
 
+  const head=new T.Vector3(),right=new T.Vector3(),up=new T.Vector3(),back=new T.Vector3();
+  const centre=new T.Vector3(),relative=new T.Vector3(),marks=Array.from({length:20},()=>new T.Vector3());
+  const stations={
+    cinema:[[-.94,.02,-1.84],[-.94,1.53,-1.84],[.91,.02,-1.12],[.91,1.88,-1.12]],
+    edit:[[.53,.68,-1.05],[1.20,1.40,-1.05]],
+    model:[[.48,.12,-1.10],[1.15,.92,-1.10]],
+    mocap:[[-.76,.03,-1.68],[-.76,1.48,-1.68],[.87,.03,-1.34],[.87,1.48,-1.34]],
+    live:[[.42,.62,-1.25],[1.22,1.15,-1.10]]
+  };
+  function frameSet(key,view,w,h,portrait){
+    const details=view==='technique',wide=view==='equipment',desk=wide && key==='live';
+    const azimuth={cinema:.19,edit:-.18,model:.50,mocap:.03,live:-.07}[key];
+    const pitch=wide && key==='live' ? .37 : wide ? .13 : details ? .18 : .07;
+    const fov=portrait ? 50 : 39, angle=azimuth+(wide ? .08 : 0);
+    back.set(Math.sin(angle)*Math.cos(pitch),Math.sin(pitch),Math.cos(angle)*Math.cos(pitch));
+    right.set(Math.cos(angle),0,-Math.sin(angle));up.crossVectors(back,right);
+    operator.head.getWorldPosition(head).sub(mark.position);
+    let count=0;
+    const point=(x,y,z)=>marks[count++].set(x,y,z);
+    if(desk){
+      for(const x of [.43,1.23])for(const z of [-1.34,-.67]){point(x,.80,z);point(x,1.11,z);}
+    }else{
+      point(head.x-.17,head.y+.20,head.z);point(head.x+.17,head.y+.20,head.z);
+      const hipX=hips.x-mark.position.x,hipZ=hips.z-mark.position.z;
+      const close=details || (wide && key==='model');
+      if(!close){point(hipX-.22,wide ? .01 : .26,hipZ);point(hipX+.22,wide ? .01 : .26,hipZ);}
+      const held=operator.root.getObjectByName(key==='model'?'Grip_model_slate':'Grip_'+key);
+      if(close && held){
+        held.getWorldPosition(relative).sub(mark.position);
+        const spread=key==='edit' || key==='model' ? .17 : .10;
+        point(relative.x-spread,relative.y-.12,relative.z);point(relative.x+spread,relative.y+.16,relative.z);
+      }
+      for(const [x,y,z] of stations[key]){
+        if(close && y<.5)continue;
+        if(details && key==='cinema' && x<0)continue;
+        point(x-.14,y,z);point(x+.14,y,z);
+      }
+    }
+    centre.set(0,0,0);
+    let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity,minZ=Infinity,maxZ=-Infinity;
+    for(let i=0;i<count;i++){
+      const p=marks[i],x=p.dot(right),y=p.dot(up),z=p.dot(back);
+      minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y);minZ=Math.min(minZ,z);maxZ=Math.max(maxZ,z);
+    }
+    centre.addScaledVector(right,(minX+maxX)/2).addScaledVector(up,(minY+maxY)/2).addScaledVector(back,(minZ+maxZ)/2);
+    const tan=Math.tan(fov*Math.PI/360),halfHeight=portrait ? .59 : .80,halfWidth=portrait ? .86 : .48;
+    let radius=desk ? .8 : 1.45;
+    for(let i=0;i<count;i++){
+      relative.copy(marks[i]).sub(centre);
+      radius=Math.max(radius,relative.dot(back)+Math.max(Math.abs(relative.dot(right))/(tan*w/h*halfWidth),Math.abs(relative.dot(up))/(tan*halfHeight)));
+    }
+    return [centre.y,radius+.09,angle,pitch,fov,centre.x,centre.z];
+  }
+
   // A transition starts at the currently displayed orbit, including an interrupted move.
   let displayed, start, framingKey, startedAt, sampledAt, velocity, incoming;
   const moveDuration=1.45;
@@ -88,23 +142,21 @@ export async function streetOperator(stage, world, compact = false, scene = new 
   function framing(camera, w, h, paused) {
     const panel = stage.dataset.open, view = stage.dataset.inspection || 'work';
     const portrait = h > w;
-    const fraction = portrait ? .5 : stage.hasAttribute('data-tree') ? .33 : panel ? .37 : .42;
+    const fraction = portrait ? .5 : inspecting ? .44 : stage.hasAttribute('data-tree') ? .33 : panel ? .37 : .42;
     let shot, aimX = 0, aimZ = 0;
     if (!panel) shot = lobbyAngle(paused ? 0 : time-lobbyStart);
     else if (panel === 'skills') {
       const base = [1.05,2.84,-.42];
       const [height,radius,angle] = levelUpShot(base,paused ? Infinity : time-upgrade,direction);
       shot = [height,radius,angle,.16,54];
-    } else if (inspecting && skill) {
+    } else if (inspecting && stations[skill]) {
       const [height,distance,angle] = cameraShot('turn',paused ? 0 : time,skill,view);
       const kit = view === 'equipment', detail = view === 'technique';
-      if(kit){
-        const pair=skill==='cinema' || skill==='mocap';
-        aimX=pair ? .03 : .84;aimZ=pair ? -1.54 : -1.08;
-        const fit=pair && portrait ? 2.32*h/(2*w*Math.tan(21*Math.PI/180)) : 0;
-        const kitHeight={cinema:1.02,edit:1.00,model:.65,mocap:1.04,live:.86}[skill];
-        shot=[kitHeight,Math.max(pair ? 3.35 : 1.68,fit),angle+.31,pair ? .11 : .25,42];
-      }else shot=[height,distance+(portrait ? .5 : 0),angle,detail ? .06 : .25,32];
+      if(kit || !detail || ['edit','mocap','cinema'].includes(skill)){
+        const fitted=frameSet(skill,view,w,h,portrait);shot=fitted.slice(0,5);aimX=fitted[5];aimZ=fitted[6];
+      }else if(detail && skill==='model'){
+        aimX=.80;aimZ=-1.08;shot=[.76,portrait ? 1.34 : 1.16,.41,.38,36];
+      }else shot=[height,distance+(portrait ? (skill==='cinema' ? .90 : .5) : 0),angle,detail ? .06 : .25,32];
     } else shot = streetViews[panel] || lobbyAngle(0);
     if (panel && !paused) {
       const sweep=time*.19;
@@ -112,7 +164,7 @@ export async function streetOperator(stage, world, compact = false, scene = new 
       shot[0]+=.035*Math.sin(sweep);shot[1]+=.096*Math.cos(sweep);
       shot[2]+=.073*Math.sin(sweep*.81);
     }
-    const target = [...shot,aimX,fraction,portrait ? (panel ? .15 : .035) : 0,aimZ];
+    const target = [...shot,aimX,fraction,portrait ? (inspecting ? .085 : panel ? .15 : .035) : 0,aimZ];
     const key = [panel,skill,view,portrait,stage.hasAttribute('data-tree'),upgrade].join('/');
     if (key !== framingKey) {
       start=displayed || target;incoming=velocity;

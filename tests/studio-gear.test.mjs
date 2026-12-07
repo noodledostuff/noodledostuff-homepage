@@ -19,14 +19,16 @@ const bytes=readFileSync(new URL('../assets/models/studio-equipment.glb',import.
 const doc=JSON.parse(bytes.toString('utf8',20,20+bytes.readUInt32LE(12)));
 function equipment(){
   const model=new T.Group();
-  for(const node of doc.nodes){
+  const groups=doc.nodes.map(node=>{
     const group=new T.Group();group.name=node.name;
-    for(const part of doc.meshes[node.mesh].primitives){
+    for(const part of doc.meshes[node.mesh]?.primitives || []){
       assert.ok(doc.accessors[part.attributes.POSITION].count>0);
       group.add(new T.Mesh(new T.BufferGeometry(),new T.MeshStandardMaterial()));
     }
-    model.add(group);
-  }
+    return group;
+  });
+  doc.nodes.forEach((node,i)=>node.children?.forEach(child=>groups[i].add(groups[child])));
+  for(const i of doc.scenes[doc.scene || 0].nodes)model.add(groups[i]);
   return model;
 }
 

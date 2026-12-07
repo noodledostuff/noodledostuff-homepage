@@ -1,3 +1,4 @@
+import {attention} from './portrait-attention.js';
 import * as T from '../vendor/three/three.module.min.js';
 import {MeshoptDecoder} from '../vendor/meshoptimizer/meshopt_decoder.module.js';
 import {sceneLoader} from './street-loader.js';
@@ -73,6 +74,17 @@ export async function createOperator(compact = false, progressive = false){
   const action=name=>mixer.clipAction(T.AnimationClip.findByName(file.animations,name)).play();
   const arrival=action('Portrait arrival');
   const idle=action('Portrait listening');
+  const attentionTracks = attention.map((angles,index) => {
+    const times = [], values = [], rotation = new T.Quaternion(), euler = new T.Euler();
+    for (let i=0; i<angles.length; i+=3) {
+      const rad = Math.PI/1800;
+      euler.set(angles[i]*rad,angles[i+1]*rad,angles[i+2]*rad,'ZYX');
+      rotation.setFromEuler(euler);
+      times.push(i/36); values.push(rotation.x,rotation.y,rotation.z,rotation.w);
+    }
+    return new T.QuaternionKeyframeTrack('mixamorig'+(index ? 'Head' : 'Neck')+'.quaternion',times,values);
+  });
+  const listening = mixer.clipAction(new T.AnimationClip('Listening gaze',-1,attentionTracks,T.AdditiveAnimationBlendMode)).play();
   const disciplines=['cinema','edit','model','mocap','live'];
   let entrance=arrival,discipline=false;
   arrival.setEffectiveWeight(0);
@@ -197,6 +209,8 @@ export async function createOperator(compact = false, progressive = false){
     idle.time=idleTime%idle.getClip().duration;
     idle.setEffectiveWeight(idleWeight);
     entrance.setEffectiveWeight(1-idleWeight);
+    listening.time=seconds%listening.getClip().duration;
+    listening.setEffectiveWeight(still ? 0 : idleWeight);
     mixer.update(0);
     // A second selection can interrupt any frame of the preceding clip.
     if(playing && elapsed<.24){

@@ -117,6 +117,9 @@ try {
     assert.notEqual(await page.locator('.skill-level').textContent(),rank);
     await page.locator('.close').click();
     await page.locator('.work-index').click();
+    await page.locator('.panel-body #vp-title').waitFor();
+    await page.locator('.close').click();
+    await page.locator('.all-work-command').click();
     const project=page.locator('.project-feature').first();
     await project.waitFor();assert.equal(await page.locator('.project-feature').count(),4);
     await project.click();await page.locator('.panel-body #project-parallel-phantasia').waitFor();
@@ -125,7 +128,8 @@ try {
     assert.equal(await page.locator('.panel-body a[href$=".pdf"]').count(),2);
     await page.locator('.close').click();
     const equipmentLoaded=page.waitForResponse(r=>r.url().includes('studio-equipment.glb') && r.ok());
-    await page.locator('.rail [data-kit="cinema"]').click();
+    if(width===390)await page.locator('.home-kit-picker').selectOption('cinema');
+    else await page.locator('.rail [data-kit="cinema"]').click();
     await equipmentLoaded;
     await page.locator('.discipline-skills').click();
     await page.locator('[data-branch="media"][aria-pressed="true"]').waitFor();

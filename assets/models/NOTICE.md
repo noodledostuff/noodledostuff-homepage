@@ -7,3 +7,9 @@ The portfolio uses `portrait-operator.glb`, with a user-supplied portrait likene
 ## Runtime libraries
 
 The bundled loader combines Three.js r160 GLTFLoader and three-vrm 2.1.0. Their MIT licenses are provided in `assets/vendor/three/LICENSE` and `assets/vendor/three-vrm/LICENSE`.
+
+Photography uses [Camera 01](https://polyhaven.com/a/Camera_01) from Poly Haven under [CC0](https://polyhaven.com/license). The handheld model uses the body and lens with resized PBR maps and an adapted grip.
+
+The conversational head and neck movement is adapted from Carnegie Mellon Graphics Lab, subject 18, take 08, captured at 120 Hz and fitted as an additive idle track. The data used in this project was obtained from [mocap.cs.cmu.edu](https://mocap.cs.cmu.edu/search.php?subjectnumber=18).
+
+The production radio incorporates Innerscene’s [handheld two-way radio with antenna and belt clip](https://www.innerscene.com/tools/library/3d-parts/handheld-two-way-radio-with-antenna-and-belt-clip-bd1e137a), released under CC0. The editing monitor uses the housing, glass, hinge and connector geometry from the [Room Monitor Kit](https://3d.freegameui.net/en/models/room-monitor-kit), also released under CC0. The displayed frame and timeline come from the portfolio.

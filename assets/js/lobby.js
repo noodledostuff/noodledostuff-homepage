@@ -57,14 +57,27 @@
     stage.dispatchEvent(new Event('posechange'));
   }
   const inspector=dialog.querySelector('.inspection');
+  const homePicker=stage.querySelector('.home-kit-picker');
+  homePicker.addEventListener('change',()=>{
+    const button=stage.querySelector('[data-kit="'+homePicker.value+'"]');
+    homePicker.value='';
+    button?.click();
+  });
   const picker=dialog.querySelector('.kit-picker');
   picker.addEventListener('change',()=>stage.querySelector('[data-kit="'+picker.value+'"]').click());
   const notes={
-    cinema:[['Camera and lighting','攝影及燈光'],['Lens choice, framing and key-light placement on set.','現場鏡頭選擇、構圖與主燈位置。'],['Cinema camera · two LED panels on stands','電影攝影機 · 兩組腳架式 LED 燈']],
+    cinema:[['Camera and lighting','攝影及燈光'],['Lens choice, framing and key-light placement on set.','現場鏡頭選擇、構圖與主燈位置。'],['Rangefinder camera · two LED panels on stands','旁軸相機 · 兩組腳架式 LED 燈']],
     edit:[['Picture review','畫面檢視'],['Check the shot on the handheld display against the edit timeline.','對照剪接時間軸，在手提顯示器上檢視鏡頭。'],['Review tablet · timeline monitor','預覽平板 · 時間軸顯示器']],
-    model:[['Surface inspection','表面檢視'],['Inspect the impeller blades and their highlights as the turntable rotates.','轉台旋轉時，觀察葉輪的輪廓和金屬反光。'],['Stylus · drawing slate · machined impeller on turntable','觸控筆 · 繪圖板 · 轉台及金屬葉輪']],
+    model:[['Surface inspection','表面檢視'],['This turntable isolates how metal reflects light. The LED stage case shows real-time rendering at production scale.','轉台用來觀察金屬反光；LED 虛擬影棚案例則展示即時渲染如何用於實際製作。'],['Stylus · drawing slate · machined impeller on turntable','觸控筆 · 繪圖板 · 轉台及金屬葉輪']],
     mocap:[['Marker tracking','標記追蹤'],['Sweep the marker cluster through the capture volume within sight of both sensors.','在兩台感應器的視野內移動標記組，檢視捕捉範圍。'],['Hand marker cluster · paired tracking sensors','手持標記組 · 雙追蹤感應器']],
-    live:[['Show calling','現場調度'],['Raise the radio to call a cue, then check the levels at the console.','舉起對講機發出提示，再查看控制台上的訊號電平。'],['Production radio · mixing desk and level display','製作對講機 · 混音台及電平顯示器']]
+    live:[['Show calling','現場調度'],['Call the next cue on the production radio.','以製作對講機發出下一個演出提示。'],['Production radio · mixing desk and level display','製作對講機 · 混音台及電平顯示器']]
+  };
+  const projects={
+    cinema:['project-angela-pang-growth','Angela Pang','彭家麗','Music video · Screen production','音樂錄像 · 影像製作'],
+    edit:['project-parallel-phantasia','Parallel Phantasia','平行幻想','Official music video · Post-production','官方音樂錄像 · 後期製作'],
+    model:['vp-title','LED virtual stage','LED 虛擬影棚','Unreal Engine · Camera tracking and nDisplay','Unreal Engine · 攝影機追蹤及 nDisplay'],
+    mocap:['mocap-title','Virtual artist production','虛擬藝人製作','Performance capture · Live virtual camera','表演捕捉 · 即時虛擬攝影機'],
+    live:['event-title','Live show systems','現場演出系統','Show control · Video, lighting and audio','演出控制 · 影像、燈光及音訊']
   };
   function inspect(view){
     const note=body.querySelector('.practice-note');
@@ -74,8 +87,15 @@
     const work=view==='work';
     stage.style.setProperty('--inspection-poster','url("'+new URL('media/main-street/'+stage.dataset.skill+'-'+view+'.webp?v=street-studio-2',asset).href+'")');
     for(const child of body.children)child.hidden=child===note ? work : !work;
-    note.replaceChildren(el('h3',view==='equipment'?tr('Production kit','製作器材'):tr(...title)),
-      el('p',tr(...(view==='equipment'?equipment:technique))));
+    if(view==='equipment'){
+      const items=el('ul',null,'equipment-list');
+      for(const item of tr(...equipment).split(' · '))items.append(el('li',item));
+      note.replaceChildren(el('h3',tr('On set','現場器材')),items);
+    }else note.replaceChildren(el('h3',tr(...title)),el('p',tr(...technique)));
+    if(!work){
+      const [record,en,zh]=projects[stage.dataset.skill];
+      note.append(link(tr(en,zh)+' →',files.missions+'#'+record));
+    }
     for(const button of inspector.children)button.setAttribute('aria-pressed',String(button.dataset.inspection===view));
     stage.dispatchEvent(new Event('recordchange'));
   }
@@ -327,19 +347,13 @@
         if(kit){
           const section=records(source).find(item=>item.getAttribute('aria-labelledby')===kit.dataset.case);
           if(!section)throw Error('Missing discipline record');
-          const cardImage={cinema:'filmmaking-camera-operator',edit:'filmmaking-mv-stage'}[record];
-          const card=cardImage && section.querySelector('img[src*="'+cardImage+'"]')?.closest('article');
-          const sourceCopy=card?.querySelector('.work-card-body') || section.querySelector('.split-copy');
-          const photo=(card || section).querySelector('img')?.cloneNode();
-          const heading=sourceCopy?.querySelector('h2,h3');
-          const intro=heading?.nextElementSibling;
-          if(photo && heading && intro){
-            const preview=el('article',null,'discipline-record');
-            photo.loading='eager';preview.append(photo,el('h3',heading.textContent),el('p',intro.textContent));
-            body.append(preview);
-          }else showRecord(card || section);
-          const fullRecord=link(tr('View full work record →','查看完整作品檔案 →'),files.missions+'#'+kit.dataset.case);
-          body.append(fullRecord);
+          const [projectId,en,zh,summary,summaryZh]=projects[kit.dataset.kit];
+          const project=source.getElementById(projectId);
+          const photo=(project?.closest('article') || section).querySelector('img')?.cloneNode();
+          const preview=el('article',null,'discipline-record');
+          if(photo){photo.loading='eager';preview.append(photo);}
+          preview.append(el('h3',tr(en,zh)),el('p',tr(summary,summaryZh)));
+          body.append(preview,link(tr('View project →','查看作品 →'),files.missions+'#'+projectId));
           body.append(action(tr('Explore skill tree','探索技能樹'),()=>navigate('skills'),'discipline-skills'));
           body.append(el('article',null,'practice-note'));
           inspector.hidden=false;inspect(nextView || 'work');
