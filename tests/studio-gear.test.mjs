@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {gunzipSync} from 'node:zlib';
+import {unpackPacket} from '../assets/js/street-packet.js';
 import * as T from '../assets/vendor/three/three.module.min.js';
 import {studioGear} from '../assets/js/studio-gear.js';
 
@@ -16,9 +18,20 @@ function characterProps(){
 }
 
 const docs=Object.fromEntries(keys.map(key=>{
-  const bytes=readFileSync(new URL('../assets/models/equipment/'+key+'.glb',import.meta.url));
+  const bytes=gunzipSync(readFileSync(new URL('../assets/models/equipment/'+key+'.glb.gz',import.meta.url)));
   return [key,JSON.parse(bytes.toString('utf8',20,20+bytes.readUInt32LE(12)))];
 }));
+test('equipment decodes to the same GLB with native gzip, the fallback decoder, or HTTP decompression',async ()=>{
+  const compressed=readFileSync(new URL('../assets/models/equipment/live.glb.gz',import.meta.url));
+  const original=gunzipSync(compressed);
+  assert.deepEqual(Buffer.from(await unpackPacket(compressed)),original);
+  const descriptor=Object.getOwnPropertyDescriptor(globalThis,'DecompressionStream');
+  try{
+    Object.defineProperty(globalThis,'DecompressionStream',{value:undefined,configurable:true});
+    assert.deepEqual(Buffer.from(await unpackPacket(compressed)),original);
+    assert.deepEqual(Buffer.from(await unpackPacket(original)),original);
+  }finally{Object.defineProperty(globalThis,'DecompressionStream',descriptor);}
+});
 function equipment(doc){
   const model=new T.Group();
   const groups=doc.nodes.map(node=>{

@@ -68,7 +68,7 @@
   const notes={
     cinema:[['Camera and lighting','攝影及燈光'],['Lens choice, framing and key-light placement on set.','現場鏡頭選擇、構圖與主燈位置。'],['Rangefinder camera · two LED panels on stands','旁軸相機 · 兩組腳架式 LED 燈']],
     edit:[['Picture review','畫面檢視'],['Check the shot on the handheld display against the edit timeline.','對照剪接時間軸，在手提顯示器上檢視鏡頭。'],['Review tablet · timeline monitor','預覽平板 · 時間軸顯示器']],
-    model:[['Surface inspection','表面檢視'],['Watch the highlight travel across the machined impeller as it turns.','葉輪在轉台上旋轉時，可觀察高光如何沿著金屬葉片移動。'],['Stylus · drawing slate · machined impeller on turntable','觸控筆 · 繪圖板 · 轉台及金屬葉輪']],
+    model:[['Camera-tracked LED wall','攝影機追蹤 LED 牆'],['The waterfront on the LED wall follows the camera’s viewing angle. The metal impeller is a physical foreground reference.','LED 牆上的海濱景觀會隨攝影機視角變化。前方的金屬葉輪提供實物參照。'],['Three LED cabinets · drawing slate and stylus · turntable and impeller','三組 LED 箱體 · 繪圖板及觸控筆 · 轉台及葉輪']],
     mocap:[['Marker tracking','標記追蹤'],['The two sightlines meet at the reflective markers on the wand. Both cameras need a clear view as the hand moves.','兩條視線交會於追蹤棒的反光標記。手部移動時，兩台攝影機都要看得見標記。'],['Hand marker cluster · paired tracking sensors','手持標記組 · 雙追蹤感應器']],
     live:[['Show calling','現場調度'],['Call the next cue on the production radio.','以製作對講機發出下一個演出提示。'],['Production radio · 32-channel desk with LED meters','製作對講機 · 32 聲道混音台及 LED 電平表']]
   };

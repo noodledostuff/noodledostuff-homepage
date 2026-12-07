@@ -94,14 +94,14 @@ export async function streetOperator(stage, world, compact = false, scene = new 
   const stations={
     cinema:[[-.94,.02,-1.84],[-.94,1.53,-1.84],[.91,.02,-1.12],[.91,1.88,-1.12]],
     edit:[[.53,.68,-1.05],[1.20,1.40,-1.05]],
-    model:[[.48,.12,-1.10],[1.15,.92,-1.10]],
+    model:[[-1.16,.44,-1.98],[1.86,1.48,-1.98],[.82,.70,-1.1]],
     mocap:[[-.76,.03,-1.68],[-.76,1.48,-1.68],[.87,.03,-1.34],[.87,1.48,-1.34]],
     live:[[-.43,.76,.17],[1.39,1.14,1.14]]
   };
   function frameSet(key,view,w,h,portrait){
     const details=view==='technique',wide=view==='equipment',desk=wide && key==='live';
-    const azimuth={cinema:details ? -.42 : .19,edit:details ? -1.35 : -.42,model:wide ? -.5 : .50,mocap:.03,live:wide ? 2.95 : -1.12}[key];
-    const pitch=details && key==='edit' ? .54 : wide && key==='live' ? .37 : wide ? .13 : details ? .18 : .07;
+    const azimuth={cinema:details ? -.42 : .19,edit:details ? -1.35 : wide ? -.44 : -1.05,model:wide ? -.33 : .18,mocap:.03,live:wide ? 2.95 : 2.16}[key];
+    const pitch=details && key==='edit' ? .54 : key==='live' ? (wide ? .37 : .26) : key==='edit' ? .25 : wide ? .13 : details ? .18 : .07;
     const fov=portrait ? 50 : 39, angle=azimuth+(wide ? .08 : 0);
     back.set(Math.sin(angle)*Math.cos(pitch),Math.sin(pitch),Math.cos(angle)*Math.cos(pitch));
     right.set(Math.cos(angle),0,-Math.sin(angle));up.crossVectors(back,right);
@@ -125,6 +125,7 @@ export async function streetOperator(stage, world, compact = false, scene = new 
       const grip=operator.root.getObjectByName('Grip_model_slate');
       grip.getWorldPosition(relative).sub(mark.position);
       point(relative.x-.13,relative.y-.08,relative.z);point(relative.x+.13,relative.y+.10,relative.z);
+      point(head.x,head.y+.24,head.z);
       point(.64,.65,-1.10);point(1.00,.88,-1.10);
     }else if(desk){
       for(const x of [-.44,1.40])for(const z of [.18,1.19]){point(x,.78,z);point(x,1.14,z);}
@@ -182,7 +183,7 @@ export async function streetOperator(stage, world, compact = false, scene = new 
       if(kit || !detail || ['edit','mocap','cinema'].includes(skill)){
         const fitted=frameSet(skill,view,w,h,portrait);shot=fitted.slice(0,5);aimX=fitted[5];aimZ=fitted[6];
       }else if(detail && skill==='model'){
-        aimX=.80;aimZ=-1.08;shot=[.76,portrait ? 1.34 : 1.16,.41,.38,36];
+        aimX=.71;aimZ=-1.22;shot=[.88,portrait ? 1.54 : 1.64,.24,.13,39];
       }else shot=[height,distance+(portrait ? (skill==='cinema' ? .90 : .5) : 0),angle,detail ? .06 : .25,32];
     } else shot = streetViews[panel] || lobbyAngle(0);
     if (panel && !paused) {
@@ -213,6 +214,7 @@ export async function streetOperator(stage, world, compact = false, scene = new 
     const ground = radius*Math.cos(pitch);
     camera.position.set(mark.position.x+x+ground*Math.sin(angle),
       mark.position.y+height+radius*Math.sin(pitch),mark.position.z+z+ground*Math.cos(angle));
+    kit.viewer.copy(camera.position);
     camera.lookAt(mark.position.x+x,mark.position.y+height,mark.position.z+z);
     camera.fov = fov;
     camera.focus = radius;

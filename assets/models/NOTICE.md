@@ -15,3 +15,7 @@ The conversational head and neck movement is adapted from Carnegie Mellon Graphi
 The production radio incorporates Innerscene’s [handheld two-way radio with antenna and belt clip](https://www.innerscene.com/tools/library/3d-parts/handheld-two-way-radio-with-antenna-and-belt-clip-bd1e137a), released under CC0. The editing monitor uses the housing, glass, hinge and connector geometry from the [Room Monitor Kit](https://3d.freegameui.net/en/models/room-monitor-kit), also released under CC0. The displayed frame and timeline come from the portfolio.
 
 The Live events scene uses Innerscene’s [32-channel console and steel stand](https://www.innerscene.com/tools/library/3d-parts/mixing-console-32-channels-on-stand-96d641e7), released under CC0. Its meter material emits light in the scene.
+
+The Real-time 3D set uses three instances of the [LED Wall Panel Module](https://3dassets.dev/assets/live-music-venue-and-festival-stage-led-wall-panel-ec4dcd40) by 3D Assets (CC0). The wall displays a tone-mapped copy of the street’s Shanghai waterfront panorama with a camera-dependent projection.
+
+The optional [fflate](https://github.com/101arrowz/fflate) 0.8.2 gzip decoder is distributed under the MIT license in `assets/vendor/fflate/LICENSE`.

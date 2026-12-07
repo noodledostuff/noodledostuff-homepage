@@ -1,11 +1,16 @@
 import * as T from '../vendor/three/three.module.min.js';
 import {MeshoptDecoder} from '../vendor/meshoptimizer/meshopt_decoder.module.js';
+import {unpackPacket} from './street-packet.js';
 import {sceneLoader} from './street-loader.js';
 
 export const disciplines=['cinema','edit','model','mocap','live'];
 export async function loadStudioEquipment(key){
   if(!disciplines.includes(key))throw Error('Unknown discipline');
-  const file=await sceneLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(new URL('../models/equipment/'+key+'.glb?v=1',import.meta.url).href);
+  const url=new URL('../models/equipment/'+key+'.glb.gz?v=2',import.meta.url);
+  const response=await fetch(url);
+  if(!response.ok)throw Error('Equipment download failed ('+response.status+')');
+  const bytes=await unpackPacket(response.body);
+  const file=await sceneLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(bytes,new URL('.',url).href);
   return file.scene;
 }
 
@@ -29,7 +34,7 @@ export function studioGear(scene,actorScene,character,streetLights=scene,rigs=st
     socket.remove(original);socket.add(held);held.visible=false;
     return held;
   }
-  const kits={},phase={value:1};
+  const kits={},phase={value:1},viewer=new T.Vector3();
   let slate,impeller,marker,sightlines;
   const cluster=new T.Vector3(),tracked=new T.Vector3();
   const sightPositions=new T.Float32BufferAttribute([-.75,1.34,-1.68,0,0,0,.86,1.34,-1.35,0,0,0],3);
@@ -64,6 +69,21 @@ export function studioGear(scene,actorScene,character,streetLights=scene,rigs=st
           #include <opaque_fragment>`);
       };
     }
+    const wall=[...surfaces].find(material=>material.name==='Tracked LED face');
+    if(wall){
+      // Keep the physical wall's image tied to the production camera, including in the road reflection.
+      const reveal=wall.onBeforeCompile;
+      wall.customProgramCacheKey=()=>'tracked-led-panorama';
+      wall.onBeforeCompile=shader=>{
+        reveal(shader);shader.uniforms.wallViewer={value:viewer};
+        shader.fragmentShader='uniform vec3 wallViewer;\n'+shader.fragmentShader.replace('#include <emissivemap_fragment>',`
+          vec3 direction=normalize(kitWorld-wallViewer);
+          vec2 wallUV=vec2(fract(.60+atan(direction.x,-direction.z)*.15915494),
+                           .50-asin(clamp(direction.y,-1.,1.))*.31830989);
+          totalEmissiveRadiance*=texture2D(emissiveMap,wallUV).rgb;
+        `);
+      };
+    }
     if(key==='mocap'){
       held.traverse(part=>{if(part.material?.name==='Retroreflective ceramic')marker=part;});
       if(marker){
@@ -82,7 +102,7 @@ export function studioGear(scene,actorScene,character,streetLights=scene,rigs=st
   const lightPlans={
     cinema:[[.91,1.70,-1.12,0xffdfb7,22],[-.94,1.29,-1.84,0xd6e9ff,14]],
     edit:[[.86,1.09,-1.03,0xc1d6ea,1.6]],
-    model:[[1.32,1.32,-1.42,0xcde5ff,4.5]],
+    model:[[.96,1.10,-1.93,0xb5d5ff,5.2],[-.52,1.08,-1.94,0xf0cc9d,3.4]],
     mocap:[[.86,1.34,-1.35,0xee4535,.18],[-.75,1.34,-1.68,0xee4535,.18]],
     live:[[.48,1.09,.90,0x78e997,.55]]
   };
@@ -134,5 +154,5 @@ export function studioGear(scene,actorScene,character,streetLights=scene,rigs=st
       });
     }
   }
-  return {mount,show};
+  return {mount,show,viewer};
 }

@@ -94,6 +94,7 @@
 .work-index strong {font:700 clamp(30px,3.6vw,56px)/1.03 var(--display);}
 .work-index em {color:var(--aqua);}
 .identity {grid-area:identity;align-self:end;text-shadow:0 2px 12px #050d17;}
+.identity small {font:600 clamp(13px,1.05vw,16px)/1.4 system-ui,sans-serif;letter-spacing:.035em;text-transform:none;}
 .identity h1 {font:700 clamp(40px,5.8vw,85px)/.97 var(--display);letter-spacing:-.025em;margin:5px 0;color:var(--ink);}
 .ticker {grid-area:ticker;display:flex;justify-content:space-between;border-top:1px solid var(--line);padding-top:6px;color:#e2eaf0;text-shadow:0 1px 4px #05111d;}
 .rooftop[data-clean] .hud,.rooftop[data-open] .hud,.rooftop[data-open] .view-tools {visibility:hidden;opacity:0;}

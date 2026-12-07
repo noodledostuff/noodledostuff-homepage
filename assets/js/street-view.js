@@ -18,11 +18,11 @@ switchView.addEventListener('click', () => {
 
 async function mount(canvas){
   try{
-    const {mountStreet}=await import('./street-runtime.js?v=discipline-11');
+    const {mountStreet}=await import('./street-runtime.js?v=discipline-12');
     await mountStreet(canvas,stage,compact,saveData);
   }catch(error){console.warn('Live street unavailable',error);}
 }
 if(window.streetThread){
-  const {connectStreetThread}=await import('./street-thread.js?v=discipline-11');
+  const {connectStreetThread}=await import('./street-thread.js?v=discipline-12');
   connectStreetThread(window.streetThread,stage,mount);
 }else mount(stage.querySelector('canvas'));
