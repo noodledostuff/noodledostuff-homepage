@@ -34,10 +34,26 @@ export function studioGear(scene,actorScene,character,streetLights=scene,rigs=st
     socket.remove(original);socket.add(held);held.visible=false;
     return held;
   }
-  const kits={},phase={value:1},viewer=new T.Vector3();
-  let slate,impeller,marker,sightlines;
+  const kits={},bounds={},phase={value:1},viewer=new T.Vector3();
+  let slate,impeller,marker,sightlines,lock;
   const cluster=new T.Vector3(),tracked=new T.Vector3();
-  const sightPositions=new T.Float32BufferAttribute([-.75,1.34,-1.68,0,0,0,.86,1.34,-1.35,0,0,0],3);
+  const sensors=[new T.Vector3(-.75,1.34,-1.68),new T.Vector3(.86,1.34,-1.35)];
+  const axis=new T.Vector3(0,1,0),direction=new T.Vector3(),ray=new T.Object3D();
+  function framingCorners(root){
+    root.updateWorldMatrix(true,true);
+    const inverse=root.matrixWorld.clone().invert(),local=new T.Matrix4();
+    const box=new T.Box3(),part=new T.Box3();
+    root.traverse(node=>{
+      if(!node.isMesh || !node.geometry.attributes.position)return;
+      if(!node.geometry.boundingBox)node.geometry.computeBoundingBox();
+      local.multiplyMatrices(inverse,node.matrixWorld);
+      box.union(part.copy(node.geometry.boundingBox).applyMatrix4(local));
+    });
+    const points=[];
+    if(!box.isEmpty())for(const x of [box.min.x,box.max.x])for(const y of [box.min.y,box.max.y])
+      for(const z of [box.min.z,box.max.z])points.push(new T.Vector3(x,y,z));
+    return {root,points};
+  }
   function mount(key,equipment){
     const set=equipment.getObjectByName('Set_'+key),held=mountGrip(key,equipment);
     scene.add(set);set.visible=false;
@@ -51,6 +67,7 @@ export function studioGear(scene,actorScene,character,streetLights=scene,rigs=st
       slate=mountGrip('model_slate',equipment);impeller=equipment.getObjectByName('Impeller');
       impeller.position.set(.82,.652,-1.1);set.add(impeller);
     }
+    bounds[key]=[framingCorners(set),framingCorners(held)];
     const surfaces=new Set();
     for(const part of [set,held,key==='model' && slate])if(part)part.traverse(node=>{if(node.material)surfaces.add(node.material);});
     for(const material of surfaces){
@@ -92,11 +109,11 @@ export function studioGear(scene,actorScene,character,streetLights=scene,rigs=st
         let tip=0;
         for(let i=1;i<vertices.count;i++)if(vertices.getY(i)>vertices.getY(tip))tip=i;
         cluster.fromBufferAttribute(vertices,tip);
-        const geometry=new T.BufferGeometry().setAttribute('position',sightPositions);
-        sightlines=new T.LineSegments(geometry,new T.LineBasicMaterial({
-          color:0x9ef1de,transparent:true,opacity:.68,depthWrite:false,toneMapped:false
-        }));
-        sightlines.frustumCulled=false;sightlines.visible=false;set.add(sightlines);
+        const ink=new T.MeshBasicMaterial({color:0x91f8dc,transparent:true,opacity:.85,depthWrite:false,toneMapped:false});
+        sightlines=new T.InstancedMesh(new T.CylinderGeometry(.0035,.0035,1,6,1,true),ink,sensors.length);
+        sightlines.name='Tracking rays';sightlines.frustumCulled=false;
+        lock=new T.Mesh(new T.RingGeometry(.029,.034,32),ink);
+        lock.name='Tracked marker';sightlines.visible=lock.visible=false;set.add(sightlines,lock);
       }
     }
   }
@@ -125,12 +142,16 @@ export function studioGear(scene,actorScene,character,streetLights=scene,rigs=st
       if(slate?.visible)slate.scale.setScalar(1);
       if(key==='model')impeller.rotation.y=t*.25;
     }
-    if(sightlines)sightlines.visible=key==='mocap' && technique;
+    if(sightlines)sightlines.visible=lock.visible=key==='mocap' && technique;
     if(sightlines?.visible){
       tracked.copy(cluster);marker.localToWorld(tracked);kits.mocap.set.worldToLocal(tracked);
-      sightPositions.setXYZ(1,tracked.x,tracked.y,tracked.z);
-      sightPositions.setXYZ(3,tracked.x,tracked.y,tracked.z);
-      sightPositions.needsUpdate=true;
+      for(let i=0;i<sensors.length;i++){
+        direction.subVectors(tracked,sensors[i]);ray.scale.y=direction.length();
+        ray.position.lerpVectors(sensors[i],tracked,.5);ray.quaternion.setFromUnitVectors(axis,direction.normalize());
+        ray.updateMatrix();sightlines.setMatrixAt(i,ray.matrix);
+      }
+      sightlines.instanceMatrix.needsUpdate=true;
+      lock.position.copy(tracked);lock.lookAt(viewer);
     }
     const screen=key==='model'?slate:['edit','live'].includes(key)?kit.held:null;
     if(screen){
@@ -155,5 +176,5 @@ export function studioGear(scene,actorScene,character,streetLights=scene,rigs=st
       });
     }
   }
-  return {mount,show,viewer};
+  return {mount,show,viewer,bounds};
 }

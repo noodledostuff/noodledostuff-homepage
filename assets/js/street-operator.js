@@ -90,7 +90,7 @@ export async function streetOperator(stage, world, compact = false, scene = new 
   }
 
   const head=new T.Vector3(),right=new T.Vector3(),up=new T.Vector3(),back=new T.Vector3();
-  const centre=new T.Vector3(),relative=new T.Vector3(),marks=Array.from({length:20},()=>new T.Vector3());
+  const centre=new T.Vector3(),relative=new T.Vector3(),marks=Array.from({length:32},()=>new T.Vector3());
   const stations={
     cinema:[[-.94,.02,-1.84],[-.94,1.53,-1.84],[.91,.02,-1.12],[.91,1.88,-1.12]],
     edit:[[.53,.68,-1.05],[1.20,1.40,-1.05]],
@@ -100,7 +100,7 @@ export async function streetOperator(stage, world, compact = false, scene = new 
   };
   function frameSet(key,view,w,h,portrait){
     const details=view==='technique',wide=view==='equipment',desk=wide && key==='live';
-    const azimuth={cinema:details ? -.42 : .19,edit:details ? -1.35 : wide ? -.44 : -1.55,model:wide ? -.28 : .18,mocap:wide ? .64 : .03,live:wide ? 2.95 : 2.16}[key];
+    const azimuth={cinema:details ? -.42 : wide ? -.34 : .19,edit:details ? -1.35 : wide ? -1.18 : -1.55,model:wide ? -.28 : .18,mocap:wide ? .64 : .03,live:wide ? 2.95 : 2.16}[key];
     const pitch=details && key==='edit' ? .54 : key==='live' ? (wide ? .63 : .26) : key==='edit' ? .25 : wide && key==='mocap' ? .34 : wide ? .13 : details ? .18 : .07;
     const fov=portrait ? 50 : 39, angle=azimuth+(wide ? .08 : 0);
     back.set(Math.sin(angle)*Math.cos(pitch),Math.sin(pitch),Math.cos(angle)*Math.cos(pitch));
@@ -109,7 +109,14 @@ export async function streetOperator(stage, world, compact = false, scene = new 
     let count=0;
     const point=(x,y,z)=>marks[count++].set(x,y,z);
     const insert=details && (key==='edit' || key==='cinema');
-    if(insert){
+    if(wide && key!=='model' && kit.bounds[key]){
+      // The wand and radio move with the hand. Fit the mounted equipment after the pose is applied.
+      for(const {root,points} of kit.bounds[key]){
+        root.updateWorldMatrix(true,false);
+        for(const corner of points)marks[count++].copy(corner).applyMatrix4(root.matrixWorld).sub(mark.position);
+      }
+      point(head.x,head.y+.12,head.z);
+    }else if(insert){
       const socket=operator.root.getObjectByName('Grip_'+key);
       socket.getWorldPosition(relative).sub(mark.position);
       point(relative.x-.19,relative.y-.12,relative.z);

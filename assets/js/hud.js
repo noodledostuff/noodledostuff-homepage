@@ -40,7 +40,7 @@
       <h1>Timothy Yu</h1>
     </section>
     <div class="view-tools">
-      <button type="button" class="eye" title="${visibilityLabel}" aria-label="${visibilityLabel}" aria-pressed="false">${icon('eye')}</button>
+      <button type="button" class="eye" title="${visibilityLabel}" aria-label="${visibilityLabel}" aria-pressed="false">${icon('eye')}<span class="hide-hud">${tr('Hide UI','隱藏介面')}</span><span class="show-hud">${tr('Show UI','顯示介面')}</span></button>
     </div>
     <footer class="ticker hud"><span>${tr('Hong Kong','香港')} <span aria-hidden="true">/</span> ${tr('Mong Kok','旺角')}</span><time data-hk-time>HKT</time></footer></div>
     <dialog id="portfolio-panel" class="game-panel" aria-labelledby="panel-title">

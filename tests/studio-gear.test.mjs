@@ -65,7 +65,7 @@ test('switching disciplines reveals one stage and its socket-mounted props, incl
     const active=scene.children.filter(n=>n.isGroup&&n.visible);
     assert.equal(active.length,1);sets.add(active[0]);
     const shader={uniforms:{},vertexShader:'#include <begin_vertex>',fragmentShader:'#include <opaque_fragment>'};
-    let material;active[0].traverse(n=>{if(n.isMesh)material=n.material;});
+    let material;active[0].traverse(n=>{if(n.material?.isMeshStandardMaterial)material=n.material;});
     material.onBeforeCompile(shader);
     assert.ok(shader.uniforms.kitPhase.value>0&&shader.uniforms.kitPhase.value<1);
     equip(key,0,0,true);
@@ -80,15 +80,15 @@ test('switching disciplines reveals one stage and its socket-mounted props, incl
       assert.equal(mesh.parent.name,'Grip_'+slot);
     }
   }
-  const lines=scene.getObjectByName('Set_mocap').children.find(n=>n.isLineSegments);
+  const lines=scene.getObjectByName('Tracking rays'),lock=scene.getObjectByName('Tracked marker');
   equip('mocap',1,0,true,true);
   assert.equal(lines.visible,true);
-  const endpoints=lines.geometry.attributes.position;
-  const at=i=>new T.Vector3().fromBufferAttribute(endpoints,i);
-  assert.ok(at(1).distanceTo(at(3))<1e-6);
+  const tip=i=>{const matrix=new T.Matrix4();lines.getMatrixAt(i,matrix);return new T.Vector3(0,.5,0).applyMatrix4(matrix);};
+  assert.ok(tip(0).distanceTo(tip(1))<1e-6);
+  assert.ok(tip(0).distanceTo(lock.position)<1e-6);
   character.position.x+=.2;
-  const previous=at(1);equip('mocap',2,0,true,true);
-  assert.ok(Math.abs(at(1).x-previous.x-.2)<1e-6);
+  const previous=tip(0);equip('mocap',2,0,true,true);
+  assert.ok(Math.abs(tip(0).x-previous.x-.2)<1e-6);
   equip('mocap',2,0,true,false);assert.equal(lines.visible,false);
   assert.equal(sets.size,5);
   assert.ok(Object.values(docs).some(doc=>doc.materials.some(m=>m.pbrMetallicRoughness.metallicRoughnessTexture)));
