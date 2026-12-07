@@ -423,7 +423,9 @@ export async function mountStreet(canvas, stage, compact = false, saveData = fal
     renderer.initTexture(texture);
     return texture;
   }));
-  const operatorReady = stage ? streetOperator(stage,world,compact,portraitScene) : Promise.resolve(null);
+  const operatorReady = stage ? streetOperator(stage,world,compact,portraitScene,()=>{
+    if(display)display.send('equipment',true);else stage.dataset.equipmentReady='';
+  }) : Promise.resolve(null);
   if(boot)operatorReady.then(operator=>{
     const textures=new Set();
     operator.scene.traverseVisible(node=>{
@@ -616,8 +618,15 @@ export async function mountStreet(canvas, stage, compact = false, saveData = fal
     if (operator) renderer.render(operator.scene,camera);
     renderer.autoClear = true;
   }
+  let lastFogTime=seconds;
   function frameShot() {
-    if (operator) return operator.framing(camera, width(), height(), !playing);
+    if (operator) {
+      // Keep the crossing visible behind the subject as the inspection camera moves in.
+      const density=stage.dataset.open==='discipline' ? .046 : .006;
+      world.fog.density=playing ? T.MathUtils.damp(world.fog.density,density,6,Math.max(0,seconds-lastFogTime)) : density;
+      lastFogTime=seconds;
+      return operator.framing(camera,width(),height(),!playing);
+    }
     const [eye, aim, fov] = views[view.selectedIndex];
     camera.position.set(...eye); camera.lookAt(...aim); camera.fov = fov;
     camera.updateProjectionMatrix(); camera.updateMatrixWorld();
@@ -775,6 +784,27 @@ export async function mountStreet(canvas, stage, compact = false, saveData = fal
   }
   waitingForFirstFrame=false;
   updatePlayback();
+  if(operator && !compact && renderer.extensions.has('KHR_parallel_shader_compile')){
+    // These zero-power fixtures change the street and skin shader variants when
+    // the first kit appears. Link those variants after the opening reaches the GPU.
+    const warmEquipment=()=>{
+      if(lost || stage.dataset.skill || hidden())return;
+      const lights=operator.rigs.flat(),previousTarget=renderer.getRenderTarget();
+      for(const lamp of lights)lamp.visible=true;
+      try{
+        renderer.setRenderTarget(mirrorTarget);
+        Promise.all([compileMaterials(renderer,world,camera),compileMaterials(renderer,operator.scene,camera)])
+          .catch(error=>console.warn('Equipment lighting warmup unavailable',error));
+      }finally{
+        renderer.setRenderTarget(previousTarget);
+        for(const lamp of lights)lamp.visible=false;
+      }
+    };
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      if(typeof requestIdleCallback==='function')requestIdleCallback(warmEquipment,{timeout:1200});
+      else setTimeout(warmEquipment,80);
+    }));
+  }
   if (!compact) {
     // Give the browser a paint before competing with the opening frame for decode time.
     requestAnimationFrame(() => requestAnimationFrame(async () => {

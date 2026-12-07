@@ -128,8 +128,7 @@ try {
     assert.equal(await page.locator('.panel-body a[href$=".pdf"]').count(),2);
     await page.locator('.close').click();
     const equipmentLoaded=page.waitForResponse(r=>r.url().includes('studio-equipment.glb') && r.ok());
-    if(width===390)await page.locator('.home-kit-picker').selectOption('cinema');
-    else await page.locator('.rail [data-kit="cinema"]').click();
+    await page.locator('.rail [data-kit="cinema"]').click();
     await equipmentLoaded;
     await page.locator('.discipline-skills').click();
     await page.locator('[data-branch="media"][aria-pressed="true"]').waitFor();

@@ -25,6 +25,7 @@ export function connectStreetThread(thread,stage,fallback){
       stage.dispatchEvent(new CustomEvent('streetframe',{detail:value}));
       stage.classList.add('scene-ready');
     }else if(type==='visible')stage.classList.toggle('scene-ready',value);
+    else if(type==='equipment')stage.dataset.equipmentReady='';
     else if(type==='materials')stage.dataset.materialsReady='';
     else if(type==='playback'){
       const playing=value==='playing';

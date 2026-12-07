@@ -23,7 +23,13 @@ function equipment(){
     const group=new T.Group();group.name=node.name;
     for(const part of doc.meshes[node.mesh]?.primitives || []){
       assert.ok(doc.accessors[part.attributes.POSITION].count>0);
-      group.add(new T.Mesh(new T.BufferGeometry(),new T.MeshStandardMaterial()));
+      const material=new T.MeshStandardMaterial();
+      material.name=doc.materials[part.material].name;
+      const geometry=new T.BufferGeometry();
+      if(material.name==='Retroreflective ceramic'){
+        geometry.setAttribute('position',new T.Float32BufferAttribute([0,0,0,.02,.12,.01],3));
+      }
+      group.add(new T.Mesh(geometry,material));
     }
     return group;
   });
@@ -57,6 +63,16 @@ test('switching disciplines reveals one stage and its socket-mounted props, incl
       assert.equal(mesh.parent.name,'Grip_'+slot);
     }
   }
+  const lines=scene.getObjectByName('Set_mocap').children.find(n=>n.isLineSegments);
+  equip('mocap',1,0,true,true);
+  assert.equal(lines.visible,true);
+  const endpoints=lines.geometry.attributes.position;
+  const at=i=>new T.Vector3().fromBufferAttribute(endpoints,i);
+  assert.ok(at(1).distanceTo(at(3))<1e-6);
+  character.position.x+=.2;
+  const previous=at(1);equip('mocap',2,0,true,true);
+  assert.ok(Math.abs(at(1).x-previous.x-.2)<1e-6);
+  equip('mocap',2,0,true,false);assert.equal(lines.visible,false);
   assert.equal(sets.size,5);
   assert.ok(doc.materials.some(m=>m.pbrMetallicRoughness.metallicRoughnessTexture));
   assert.ok(doc.materials.some(m=>m.emissiveTexture));

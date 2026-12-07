@@ -3,7 +3,7 @@ import {MeshoptDecoder} from '../vendor/meshoptimizer/meshopt_decoder.module.js'
 import {sceneLoader} from './street-loader.js';
 
 export async function loadStudioEquipment(){
-  const file=await sceneLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(new URL('../models/studio-equipment.glb?v=studio-3',import.meta.url).href);
+  const file=await sceneLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(new URL('../models/studio-equipment.glb?v=studio-4',import.meta.url).href);
   return file.scene;
 }
 
@@ -33,6 +33,10 @@ export function studioGear(scene,actorScene,character,equipment,streetLights=sce
     scene.add(set);set.visible=false;
     kits[key]={set,held:mountGrip(key)};
   }
+  // Pivot the timeline display around its stand to face the review position.
+  const monitor=kits.edit.set,stand=new T.Vector3(.86,0,-1.05);
+  monitor.rotation.y=-.65;
+  monitor.position.copy(stand).sub(stand.clone().applyQuaternion(monitor.quaternion));
   const slate=mountGrip('model_slate'),impeller=equipment.getObjectByName('Impeller');
   impeller.position.set(.82,.652,-1.1);kits.model.set.add(impeller);
   // Reveal the full-size meshes, including their reflections, with the same world-space scan.
@@ -65,9 +69,26 @@ export function studioGear(scene,actorScene,character,equipment,streetLights=sce
     mocap:[[.86,1.34,-1.35,0xee4535,.18],[-.75,1.34,-1.68,0xee4535,.18]],
     live:[[.84,.97,-1.20,0xb2e6c5,1.0]]
   };
+  // The two optical axes meet at the wrist-mounted reflective cluster.
+  let marker;
+  kits.mocap.held.traverse(part=>{if(part.material?.name==='Retroreflective ceramic')marker=part;});
+  const cluster=new T.Vector3(),sightGeometry=new T.BufferGeometry();
+  if(marker){
+    const vertices=marker.geometry.getAttribute('position');
+    let tip=0;
+    for(let i=1;i<vertices.count;i++)if(vertices.getY(i)>vertices.getY(tip))tip=i;
+    cluster.fromBufferAttribute(vertices,tip);
+  }
+  const sightPositions=new T.Float32BufferAttribute([-.75,1.34,-1.68,0,0,0,.86,1.34,-1.35,0,0,0],3);
+  sightGeometry.setAttribute('position',sightPositions);
+  const sightlines=new T.LineSegments(sightGeometry,new T.LineBasicMaterial({
+    color:0x9ef1de,transparent:true,opacity:.68,depthWrite:false,toneMapped:false
+  }));
+  sightlines.frustumCulled=false;sightlines.visible=false;kits.mocap.set.add(sightlines);
+  const tracked=new T.Vector3();
   const screenPosition=new T.Vector3(),screenTarget=new T.Vector3();
   let selected='',age=1;
-  return (key,t,dt,still)=>{
+  return (key,t,dt,still,technique=false)=>{
     if(key!==selected){
       if(kits[selected])kits[selected].set.visible=kits[selected].held.visible=false;
       selected=key;age=0;
@@ -82,12 +103,18 @@ export function studioGear(scene,actorScene,character,equipment,streetLights=sce
       if(slate.visible)slate.scale.setScalar(1);
       impeller.rotation.y=t*.25;
     }
+    sightlines.visible=!!marker && key==='mocap' && technique;
+    if(sightlines.visible){
+      tracked.copy(cluster);marker.localToWorld(tracked);kits.mocap.set.worldToLocal(tracked);
+      sightPositions.setXYZ(1,tracked.x,tracked.y,tracked.z);
+      sightPositions.setXYZ(3,tracked.x,tracked.y,tracked.z);
+      sightPositions.needsUpdate=true;
+    }
     const screen=key==='model'?slate:['edit','live'].includes(key)?kit.held:null;
     if(screen){
-      const front=key==='edit' ? -1 : 1;
       if(key==='live')screenPosition.set(0,.11,.007);
-      else screenPosition.set(.02,.05,.025*front);
-      screenTarget.copy(screenPosition);screenTarget.z+=.38*front;
+      else screenPosition.set(.02,.05,.025);
+      screenTarget.copy(screenPosition);screenTarget.z+=.38;
       screen.localToWorld(screenPosition);screen.localToWorld(screenTarget);
       actorScene.worldToLocal(screenPosition);actorScene.worldToLocal(screenTarget);
     }

@@ -9,7 +9,7 @@ const streetViews = {
   news:[1.10,3.02,1.05,.19,51], settings:[1.08,2.72,.1,.04,53]
 };
 
-export async function streetOperator(stage, world, compact = false, scene = new T.Scene()) {
+export async function streetOperator(stage, world, compact = false, scene = new T.Scene(), equipmentReady) {
   const operator = await createOperator(compact,true);
   if (stage.dataset.skill) await Promise.all([operator.restoreExpressions(),operator.restoreHair()]);
   const mark = new T.Group();
@@ -28,6 +28,7 @@ export async function streetOperator(stage, world, compact = false, scene = new 
     loadStudioEquipment().then(model => {
       equip = studioGear(mark, mark, operator.root, model, streetLights, rigs);
       stage.dispatchEvent(new Event('posechange'));
+      equipmentReady?.();
     }).catch(error => {
       console.warn('Studio equipment unavailable', error);
     }).finally(() => { loadingGear = false; });
@@ -53,6 +54,7 @@ export async function streetOperator(stage, world, compact = false, scene = new 
   });
 
   stage.addEventListener('recordchange',() => {
+    if(stage.dataset.skill && !equip && !loadingGear)loadGear();
     if (stage.dataset.skill && !operator.expressionsReady) {
       operator.restoreExpressions().then(() => stage.dispatchEvent(new Event('posechange')))
         .catch(error => console.warn('Discipline expressions unavailable',error));
@@ -72,8 +74,11 @@ export async function streetOperator(stage, world, compact = false, scene = new 
     if (lobby) idleCycle = cycle;
     if (selected && selected !== skill && !equip && !loadingGear) loadGear();
     inLobby = lobby; skill = selected; inspecting = open;
+    // Face the remote monitor for picture review and present its front across the shoulder.
+    const facing=skill==='edit' ? 2.50 : 0;
+    operator.root.rotation.y=paused ? facing : T.MathUtils.damp(operator.root.rotation.y,facing,6,dt);
     operator.pose(time,time-entry,paused);
-    equip?.(skill,time,dt,paused);
+    equip?.(skill,time,dt,paused,inspecting && stage.dataset.inspection==='technique');
     operator.hips.getWorldPosition(hips);
     shadow.position.x=hips.x-mark.position.x; shadow.position.z=hips.z-mark.position.z;
     if (time < revealAt) return false;
@@ -92,15 +97,33 @@ export async function streetOperator(stage, world, compact = false, scene = new 
   };
   function frameSet(key,view,w,h,portrait){
     const details=view==='technique',wide=view==='equipment',desk=wide && key==='live';
-    const azimuth={cinema:.19,edit:-.18,model:.50,mocap:.03,live:-.07}[key];
-    const pitch=wide && key==='live' ? .37 : wide ? .13 : details ? .18 : .07;
+    const azimuth={cinema:details ? -.42 : .19,edit:details ? -1.35 : -.42,model:wide ? -.5 : .50,mocap:.03,live:-.07}[key];
+    const pitch=details && key==='edit' ? .54 : wide && key==='live' ? .37 : wide ? .13 : details ? .18 : .07;
     const fov=portrait ? 50 : 39, angle=azimuth+(wide ? .08 : 0);
     back.set(Math.sin(angle)*Math.cos(pitch),Math.sin(pitch),Math.cos(angle)*Math.cos(pitch));
     right.set(Math.cos(angle),0,-Math.sin(angle));up.crossVectors(back,right);
     operator.head.getWorldPosition(head).sub(mark.position);
     let count=0;
     const point=(x,y,z)=>marks[count++].set(x,y,z);
-    if(desk){
+    const insert=details && (key==='edit' || key==='cinema');
+    if(insert){
+      const socket=operator.root.getObjectByName('Grip_'+key);
+      socket.getWorldPosition(relative).sub(mark.position);
+      point(relative.x-.19,relative.y-.12,relative.z);
+      point(relative.x+.19,relative.y+.15,relative.z);
+      if(key==='edit'){
+        point(head.x-.08,head.y+.10,head.z);
+        point(.54,.93,-1.05);point(1.18,1.31,-1.05);
+      }else{
+        point(head.x,head.y+.13,head.z);
+        if(!portrait){point(.69,1.54,-1.12);point(1.12,1.86,-1.12);}
+      }
+    }else if(wide && key==='model'){
+      const grip=operator.root.getObjectByName('Grip_model_slate');
+      grip.getWorldPosition(relative).sub(mark.position);
+      point(relative.x-.13,relative.y-.08,relative.z);point(relative.x+.13,relative.y+.10,relative.z);
+      point(.64,.65,-1.10);point(1.00,.88,-1.10);
+    }else if(desk){
       for(const x of [.43,1.23])for(const z of [-1.34,-.67]){point(x,.80,z);point(x,1.11,z);}
     }else{
       point(head.x-.17,head.y+.20,head.z);point(head.x+.17,head.y+.20,head.z);
@@ -127,7 +150,7 @@ export async function streetOperator(stage, world, compact = false, scene = new 
     }
     centre.addScaledVector(right,(minX+maxX)/2).addScaledVector(up,(minY+maxY)/2).addScaledVector(back,(minZ+maxZ)/2);
     const tan=Math.tan(fov*Math.PI/360),halfHeight=portrait ? .59 : .80,halfWidth=portrait ? .86 : .48;
-    let radius=desk ? .8 : 1.45;
+    let radius=insert || (wide && key==='model') ? .68 : desk ? .8 : 1.45;
     for(let i=0;i<count;i++){
       relative.copy(marks[i]).sub(centre);
       radius=Math.max(radius,relative.dot(back)+Math.max(Math.abs(relative.dot(right))/(tan*w/h*halfWidth),Math.abs(relative.dot(up))/(tan*halfHeight)));
@@ -142,7 +165,7 @@ export async function streetOperator(stage, world, compact = false, scene = new 
   function framing(camera, w, h, paused) {
     const panel = stage.dataset.open, view = stage.dataset.inspection || 'work';
     const portrait = h > w;
-    const fraction = portrait ? .5 : inspecting ? .44 : stage.hasAttribute('data-tree') ? .33 : panel ? .37 : .42;
+    const fraction = portrait ? .5 : inspecting && view==='technique' && skill==='edit' ? .50 : inspecting ? .44 : stage.hasAttribute('data-tree') ? .33 : panel ? .37 : .42;
     let shot, aimX = 0, aimZ = 0;
     if (!panel) shot = lobbyAngle(paused ? 0 : time-lobbyStart);
     else if (panel === 'skills') {
@@ -193,5 +216,5 @@ export async function streetOperator(stage, world, compact = false, scene = new 
     camera.updateMatrixWorld();
     return true;
   }
-  return {scene,pose,framing,restoreHair:operator.restoreHair,restoreExpressions:operator.restoreExpressions,portraitParser:operator.parser};
+  return {scene,rigs,pose,framing,restoreHair:operator.restoreHair,restoreExpressions:operator.restoreExpressions,portraitParser:operator.parser};
 }

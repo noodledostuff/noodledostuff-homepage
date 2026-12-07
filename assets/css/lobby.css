@@ -305,7 +305,7 @@
   [data-open=discipline] .kit-picker {width:calc(100% - 54px);font:700 23px/1.1 var(--display);border:0;background:#152735;}
   [data-open=discipline] .game-panel {max-height:43dvh;}
   [data-open=discipline] .panel-body {padding:12px 16px;}
-  [data-open=discipline] .equipment-list {display:flex;flex-wrap:wrap;gap:4px 12px;margin:6px 0;}
+  [data-open=discipline] .equipment-list {display:grid;gap:3px;margin:6px 0;padding-inline-start:16px;list-style:disc;}
   [data-open=discipline] .equipment-list li {padding:2px 0;border:0;}
   [data-open=discipline] .practice-note h3 {margin:0;}
 }
@@ -337,7 +337,7 @@
 }
 
 .home-kit-picker {display:none;}
-@media (max-width:760px) and (orientation:portrait) {
+@media (max-width:349px) and (orientation:portrait) {
   .rooftop:not([data-open]) .rail {display:block;}
   .rooftop:not([data-open]) .rail :is(.rail-title,button) {display:none;}
   .rooftop:not([data-open]) .home-kit-picker {
@@ -345,4 +345,26 @@
     color-scheme:dark;background:#15232ff2;border:1px solid #718389;border-radius:2px;
     font:600 18px/1.2 var(--display);
   }
+}
+
+/* Keep display type for titles and give the working controls a quieter weight. */
+.rooftop .inspection button,.rooftop .rail .full-label,.operations button:not(.work-index) span {
+  font:600 clamp(14px,1.1vw,17px)/1.25 system-ui,sans-serif;
+}
+.rooftop .rail .full-label small {font:inherit;color:inherit;}
+[data-open=discipline] .practice-note h3 {margin-top:0;}
+[data-open=discipline] .practice-note .record-link {justify-content:space-between;font-weight:600;}
+@media (orientation:portrait) {
+  .operations {grid-template-columns:1.2fr 1fr 1.15fr;}
+  .operations .all-work-command {background:#27423f;color:#ecfff8;}
+  .operations button:not(.work-index) span {font-size:13px;}
+  .rooftop .inspection button {font-size:14px;}
+}
+
+@media (orientation:portrait) and (min-width:350px) and (max-width:760px) {
+  .rooftop:not([data-open]) .rail {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;}
+  .rooftop:not([data-open]) .rail .rail-title {display:block;grid-column:1/-1;justify-self:start;}
+  .rooftop:not([data-open]) .rail button {display:flex;min-height:48px;border:0;background:#132330ec;}
+  .rooftop:not([data-open]) .rail .compact-label {font:600 13px/1.2 system-ui,sans-serif;}
+  .rooftop:not([data-open]) .home-kit-picker {display:none;}
 }

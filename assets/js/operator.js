@@ -86,7 +86,7 @@ export async function createOperator(compact = false, progressive = false){
   });
   const listening = mixer.clipAction(new T.AnimationClip('Listening gaze',-1,attentionTracks,T.AdditiveAnimationBlendMode)).play();
   const disciplines=['cinema','edit','model','mocap','live'];
-  let entrance=arrival,discipline=false;
+  let entrance=arrival,discipline=false,selectedSkill='';
   arrival.setEffectiveWeight(0);
   const faces=[];
   const joints=[],expressions=[],hairMultisample={value:false};
@@ -172,28 +172,68 @@ export async function createOperator(compact = false, progressive = false){
     turn.setFromUnitVectors(before,after).multiply(joint.getWorldQuaternion(world));
     joint.quaternion.copy(joint.parent.getWorldQuaternion(parentRotation).invert().multiply(turn));
   }
+  function reachJointChain(upperJoint,lowerJoint,tip,goal){
+    upperJoint.getWorldPosition(hipPos);lowerJoint.getWorldPosition(kneePos);tip.getWorldPosition(anklePos);
+    const upper=hipPos.distanceTo(kneePos),lower=kneePos.distanceTo(anklePos);
+    axis.copy(goal).sub(hipPos);
+    const reach=T.MathUtils.clamp(axis.length(),Math.abs(upper-lower)+.000001,upper+lower-.000001);
+    axis.normalize();bend.copy(kneePos).sub(hipPos);
+    bend.addScaledVector(axis,-bend.dot(axis)).normalize();
+    const along=(upper*upper-lower*lower+reach*reach)/(2*reach);
+    kneeTarget.copy(hipPos).addScaledVector(axis,along).addScaledVector(bend,Math.sqrt(Math.max(0,upper*upper-along*along)));
+    aimJoint(upperJoint,lowerJoint,kneeTarget);aimJoint(lowerJoint,tip,goal);
+  }
   function plantFeet(){
-    for(const leg of plants){
-      const {thigh,shin,foot}=leg;
-      thigh.getWorldPosition(hipPos);shin.getWorldPosition(kneePos);foot.getWorldPosition(anklePos);
-      root.localToWorld(target.copy(leg.anchor));
-      const upper=hipPos.distanceTo(kneePos),lower=kneePos.distanceTo(anklePos);
-      axis.copy(target).sub(hipPos);
-      const reach=Math.min(axis.length(),upper+lower-.000001);
-      axis.normalize();
-      bend.copy(kneePos).sub(hipPos);
-      bend.addScaledVector(axis,-bend.dot(axis)).normalize();
-      const along=(upper*upper-lower*lower+reach*reach)/(2*reach);
-      kneeTarget.copy(hipPos).addScaledVector(axis,along)
-        .addScaledVector(bend,Math.sqrt(Math.max(0,upper*upper-along*along)));
-      aimJoint(thigh,shin,kneeTarget);aimJoint(shin,foot,target);
-      const facing=root.getWorldQuaternion(world).multiply(leg.rotation);
+    for(const {thigh,shin,foot,anchor,rotation} of plants){
+      root.localToWorld(target.copy(anchor));
+      reachJointChain(thigh,shin,foot,target);
+      const facing=root.getWorldQuaternion(world).multiply(rotation);
       foot.quaternion.copy(shin.getWorldQuaternion(parentRotation).invert().multiply(facing));
     }
+  }
+  const forearm=root.getObjectByName('mixamorigRightForeArm'),hand=root.getObjectByName('mixamorigRightHand');
+  const headBone=root.getObjectByName('mixamorigHead'),handTarget=new T.Vector3(),anchor=new T.Vector3();
+  const authoredForearm=new T.Quaternion();
+  let gripAdjusted=false;
+  function aimGrip(weight){
+    if(!weight || (selectedSkill!=='live' && selectedSkill!=='mocap'))return;
+    authoredForearm.copy(forearm.quaternion);gripAdjusted=true;
+    hand.getWorldPosition(handTarget);
+    if(selectedSkill==='live'){
+      headBone.getWorldPosition(anchor);
+      handTarget.x+=weight*(anchor.x-handTarget.x)*.65;
+      handTarget.y-=weight*.042;
+      handTarget.z+=weight*.038;
+    }else{
+      handTarget.x-=weight*.19;
+      handTarget.z+=weight*.09;
+    }
+    aimJoint(forearm,hand,handTarget);
+  }
+  const supportArm=root.getObjectByName('mixamorigLeftArm'),supportElbow=root.getObjectByName('mixamorigLeftForeArm');
+  const supportHand=root.getObjectByName('mixamorigLeftHand'),palm=root.getObjectByName('mixamorigLeftHandMiddle1');
+  const supportJoints=[supportArm,supportElbow,supportHand],supportRotations=supportJoints.map(()=>new T.Quaternion());
+  const handRotation=new T.Quaternion(),lensCentre=new T.Vector3();
+  let lensGlass,supportAdjusted=false;
+  function supportLens(weight){
+    if(!weight || selectedSkill!=='cinema')return;
+    if(!lensGlass)root.getObjectByName('Kit_cinema')?.traverse(part=>{if(part.material?.name==='Camera_01_lens')lensGlass=part;});
+    if(!lensGlass)return;
+    if(!lensGlass.geometry.boundingSphere)lensGlass.geometry.computeBoundingSphere();
+    lensGlass.localToWorld(lensCentre.copy(lensGlass.geometry.boundingSphere.center));
+    lensCentre.x+=.043;lensCentre.y-=.044;lensCentre.z-=.024;
+    palm.getWorldPosition(before);
+    supportHand.getWorldPosition(anklePos);
+    target.copy(lensCentre).sub(before).multiplyScalar(weight).add(anklePos);
+    supportJoints.forEach((bone,i)=>supportRotations[i].copy(bone.quaternion));
+    supportAdjusted=true;supportHand.getWorldQuaternion(handRotation);
+    reachJointChain(supportArm,supportElbow,supportHand,target);
+    supportHand.quaternion.copy(supportElbow.getWorldQuaternion(parentRotation).invert().multiply(handRotation));
   }
   function begin(selection=false){
     entrance.setEffectiveWeight(0);
     discipline=disciplines.includes(selection);
+    selectedSkill=discipline ? selection : '';
     const clip=discipline ? 'Discipline '+selection : selection===true ? 'Portrait presentation' : 'Portrait arrival';
     entrance=action(clip);
     if(!discipline){entrance.setLoop(T.LoopOnce,1);entrance.clampWhenFinished=true;}
@@ -211,6 +251,8 @@ export async function createOperator(compact = false, progressive = false){
     entrance.setEffectiveWeight(1-idleWeight);
     listening.time=seconds%listening.getClip().duration;
     listening.setEffectiveWeight(still ? 0 : idleWeight);
+    if(supportAdjusted){supportJoints.forEach((bone,i)=>bone.quaternion.copy(supportRotations[i]));supportAdjusted=false;}
+    if(gripAdjusted){forearm.quaternion.copy(authoredForearm);gripAdjusted=false;}
     mixer.update(0);
     // A second selection can interrupt any frame of the preceding clip.
     if(playing && elapsed<.24){
@@ -220,6 +262,8 @@ export async function createOperator(compact = false, progressive = false){
         arr[i]=T.MathUtils.lerp(v,face.previous[i],previous);
       });
     }
+    const gripWeight=playing ? T.MathUtils.smoothstep(elapsed,0,.28) : 1;
+    aimGrip(gripWeight);supportLens(gripWeight);
     for (const update of faces) update();
     if(playing && (elapsed<.24 || (idleWeight>0 && idleWeight<1)))plantFeet();
   }
