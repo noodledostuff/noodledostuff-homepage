@@ -19,6 +19,17 @@
         requests.delete(url);
         response.then(r=>{
           if(!r?.ok)throw Error('Failed to fetch '+file);
+          const type=r.headers.get('Content-Type')?.split(';')[0];
+          if(r.body && typeof DecompressionStream!=='undefined' && type==='application/gzip' && !r.headers.get('Content-Encoding')){
+            // Pages serves the archive directly. Inflate it while the remaining bytes are in flight.
+            const decoded=r.body.pipeThrough(new DecompressionStream('gzip'));
+            return new Response(decoded).arrayBuffer().catch(async()=>{
+              // Some mirrors deliver plain bytes under the archive MIME type.
+              const retry=await fetch(url);
+              if(!retry.ok)throw Error('Failed to fetch '+file);
+              return retry.arrayBuffer();
+            });
+          }
           return r.arrayBuffer();
         }).then(bytes=>{
           const message=key==='layout' ? bytes : {[key]:bytes,hasGeometry:!!files.geometry};
