@@ -37,7 +37,8 @@
   if(!window.streetRenderWorker)return;
   let worker;
   try{
-    const canvas=document.createElement('canvas'),offscreen=canvas.transferControlToOffscreen();
+    const canvas=window.streetWarmCanvas || document.createElement('canvas'),offscreen=window.streetWarmCanvas ? null : canvas.transferControlToOffscreen();
+    delete window.streetWarmCanvas;
     worker=window.streetRenderWorker;
     delete window.streetRenderWorker;
     const state=stage=>({
@@ -46,11 +47,12 @@
       hidden:document.hidden,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,
       stage:stage ? {...stage.dataset} : {},
     });
-    const pending=[];
+    const pending=window.streetRenderFailure ? [{type:'error',value:window.streetRenderFailure}] : [];
+    delete window.streetRenderFailure;
     worker.onmessage=event=>pending.push(event.data);
     worker.onerror=event=>pending.push({type:'error',value:event.message});
     worker.postMessage({type:'init',canvas:offscreen,state:state(),saveData:!!navigator.connection?.saveData ||
-      matchMedia('(prefers-reduced-data: reduce)').matches},[offscreen]);
+      matchMedia('(prefers-reduced-data: reduce)').matches},offscreen ? [offscreen] : []);
     window.streetThread={worker,canvas,pending,state};
     delete window.streetPreparation;
     const imageURL=new URL(maps+'opening-images-v2.bin',models).href;
