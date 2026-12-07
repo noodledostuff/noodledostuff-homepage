@@ -340,14 +340,12 @@
   .rooftop[data-open=discipline] .kit-picker {background:transparent;}
 }
 
-.home-kit-picker {display:none;}
 @media (max-width:760px) and (orientation:portrait) {
-  .rooftop:not([data-open]) .rail {display:block;}
-  .rooftop:not([data-open]) .rail :is(.rail-title,button) {display:none;}
-  .rooftop:not([data-open]) .home-kit-picker {
-    display:block;width:100%;min-height:46px;padding:0 12px;color:#edf4f5;
-    color-scheme:dark;background:#15232ff2;border:1px solid #718389;border-radius:2px;
-    font:600 18px/1.2 var(--display);
+  .rooftop:not([data-open]) .rail {gap:3px;}
+  .rooftop:not([data-open]) .rail-title {display:none;}
+  .rooftop:not([data-open]) .rail button {
+    min-height:52px;padding:3px 2px;gap:2px;border:1px solid var(--line);
+    font:600 clamp(11px,3vw,14px)/1.1 system-ui,sans-serif;
   }
 }
 

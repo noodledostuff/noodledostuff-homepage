@@ -100,7 +100,7 @@ export async function streetOperator(stage, world, compact = false, scene = new 
   };
   function frameSet(key,view,w,h,portrait){
     const details=view==='technique',wide=view==='equipment',desk=wide && key==='live';
-    const azimuth={cinema:details ? -.42 : wide ? -.34 : .19,edit:details ? -1.15 : wide ? -.90 : portrait ? -1.23 : -1.55,model:wide ? -.28 : .18,mocap:wide ? .64 : .03,live:wide ? 2.95 : 2.16}[key];
+    const azimuth={cinema:details ? -.42 : wide ? -.34 : .19,edit:details ? -1.15 : wide ? -.90 : portrait ? -2.20 : -1.55,model:wide ? -.28 : .18,mocap:wide ? .64 : .03,live:wide ? 2.95 : 2.16}[key];
     const pitch=details && key==='edit' ? .54 : key==='live' ? (wide ? .63 : .26) : key==='edit' ? .25 : wide && key==='mocap' ? .34 : wide ? .13 : details ? .18 : .07;
     const fov=portrait ? 50 : 39, angle=azimuth+(wide ? .08 : 0);
     back.set(Math.sin(angle)*Math.cos(pitch),Math.sin(pitch),Math.cos(angle)*Math.cos(pitch));
@@ -109,13 +109,21 @@ export async function streetOperator(stage, world, compact = false, scene = new 
     let count=0;
     const point=(x,y,z)=>marks[count++].set(x,y,z);
     const insert=details && key==='edit';
-    if(key==='edit' && kit.items.edit && (insert || wide)){
+    if(key==='edit' && kit.items.edit && (insert || wide || portrait)){
       // Both display faces move relative to the camera as the operator checks the tablet.
       for(const {root,points} of kit.items.edit){
         root.updateWorldMatrix(true,false);
         for(const corner of points)marks[count++].copy(corner).applyMatrix4(root.matrixWorld).sub(mark.position);
       }
       if(insert)point(head.x,head.y+.14,head.z);
+      if(!insert && !wide){
+        // Leave room for the face, both shoulders and the tablet through the listening pose.
+        for(const x of [-.24,.24]){
+          point(head.x+x,head.y+.18,head.z);
+          point(head.x+x,head.y-.52,head.z);
+        }
+        point(hips.x-mark.position.x,.32,hips.z-mark.position.z);
+      }
     }else if(wide && key!=='model' && kit.bounds[key]){
       // The wand and radio move with the hand. Fit the mounted equipment after the pose is applied.
       for(const {root,points} of kit.bounds[key]){
@@ -262,7 +270,7 @@ export async function streetOperator(stage, world, compact = false, scene = new 
         const focused=kit && stage.dataset.equipmentItem!==undefined && frameItem(skill,Number(stage.dataset.equipmentItem),w,h);
         const fitted=focused || (skill==='edit' && detail && reviewStation(w,h)) || frameSet(skill,view,w,h,portrait);shot=fitted.slice(0,5);aimX=fitted[5];aimZ=fitted[6];
       }else if(detail && skill==='model'){
-        aimX=.71;aimZ=-1.22;shot=[.88,portrait ? 1.54 : 1.64,.24,.13,39];
+        aimX=portrait ? .86 : .71;aimZ=-1.22;shot=[portrait ? .83 : .88,portrait ? 1.62 : 1.64,.24,.13,39];
       }else shot=[height,distance+(portrait ? (skill==='cinema' ? .90 : .5) : 0),angle,detail ? .06 : .25,32];
     } else shot = streetViews[panel] || lobbyAngle(0);
     if (panel && !paused) {

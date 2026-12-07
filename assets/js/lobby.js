@@ -57,12 +57,6 @@
     stage.dispatchEvent(new Event('posechange'));
   }
   const inspector=dialog.querySelector('.inspection');
-  const homePicker=stage.querySelector('.home-kit-picker');
-  homePicker.addEventListener('change',()=>{
-    const button=stage.querySelector('[data-kit="'+homePicker.value+'"]');
-    homePicker.value='';
-    button?.click();
-  });
   const picker=dialog.querySelector('.kit-picker');
   picker.addEventListener('change',()=>stage.querySelector('[data-kit="'+picker.value+'"]').click());
   const notes={

@@ -164,9 +164,7 @@ try {
     await page.locator('.close').click();
     await page.locator('.rooftop:not([data-open])').waitFor();
     const equipmentLoaded=page.waitForResponse(r=>r.url().includes('/models/equipment/cinema.glb') && r.ok());
-    const homePicker=page.locator('.home-kit-picker');
-    if(height>width)await homePicker.selectOption('cinema');
-    else await page.locator('.rail [data-kit="cinema"]').click();
+    await page.locator('.rail [data-kit="cinema"]').click();
     await equipmentLoaded;
     await page.locator('button[data-inspection="equipment"]').click();
     await page.locator('.equipment-list [data-item="0"][aria-pressed="true"]').waitFor();
