@@ -141,5 +141,5 @@ export async function streetOperator(stage, world, compact = false, scene = new 
     camera.updateMatrixWorld();
     return true;
   }
-  return {scene,pose,framing,restoreHair:operator.restoreHair,restoreExpressions:operator.restoreExpressions,portraitParser:operator.parser};
+  return {scene,rigs,pose,framing,restoreHair:operator.restoreHair,restoreExpressions:operator.restoreExpressions,portraitParser:operator.parser};
 }

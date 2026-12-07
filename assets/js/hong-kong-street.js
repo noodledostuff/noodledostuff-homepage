@@ -775,6 +775,27 @@ export async function mountStreet(canvas, stage, compact = false, saveData = fal
   }
   waitingForFirstFrame=false;
   updatePlayback();
+  if(operator && !compact && renderer.extensions.has('KHR_parallel_shader_compile')){
+    // These zero-power fixtures change the street and skin shader variants when
+    // the first kit appears. Link those variants after the opening reaches the GPU.
+    const warmEquipment=()=>{
+      if(lost || stage.dataset.skill || hidden())return;
+      const lights=operator.rigs.flat(),previousTarget=renderer.getRenderTarget();
+      for(const lamp of lights)lamp.visible=true;
+      try{
+        renderer.setRenderTarget(mirrorTarget);
+        Promise.all([compileMaterials(renderer,world,camera),compileMaterials(renderer,operator.scene,camera)])
+          .catch(error=>console.warn('Equipment lighting warmup unavailable',error));
+      }finally{
+        renderer.setRenderTarget(previousTarget);
+        for(const lamp of lights)lamp.visible=false;
+      }
+    };
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      if(typeof requestIdleCallback==='function')requestIdleCallback(warmEquipment,{timeout:1200});
+      else setTimeout(warmEquipment,80);
+    }));
+  }
   if (!compact) {
     // Give the browser a paint before competing with the opening frame for decode time.
     requestAnimationFrame(() => requestAnimationFrame(async () => {
