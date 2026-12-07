@@ -64,27 +64,6 @@ async function nightSky(compact, progressive) {
   return sky;
 }
 
-// Use the low-roughness panes in the source window atlas as the emissive mask.
-function lightWindows(material) {
-  material.onBeforeCompile = shader => {
-    shader.vertexShader = 'varying vec3 windowWorld;\n' + shader.vertexShader.replace(
-      '#include <project_vertex>',
-      '#include <project_vertex>\nwindowWorld = (modelMatrix *\n#ifdef USE_INSTANCING\ninstanceMatrix *\n#endif\nvec4(transformed, 1.)).xyz;'
-    );
-    shader.fragmentShader = 'varying vec3 windowWorld;\n' + shader.fragmentShader.replace(
-      '#include <emissivemap_fragment>', `
-      #include <emissivemap_fragment>
-      float pane = 1. - smoothstep(.41, .69, roughnessFactor);
-      float occupancy = .5 + .25*sin(dot(windowWorld.xz, vec2(.67,.31)) + windowWorld.y*1.15)
-                            + .25*sin(dot(windowWorld.xz, vec2(.44,-.76)) - windowWorld.y*.53);
-      float lit = smoothstep(.46, .72, occupancy);
-      vec3 lamp = mix(vec3(1., .56, .24), vec3(.57, .83, 1.), smoothstep(.78, .91, occupancy));
-      totalEmissiveRadiance += lamp * diffuseColor.rgb * (4.5 * pane * lit);
-      `
-    );
-  };
-}
-
 function shopLighting(world) {
   // Positions are just outside the fish counter, diner canopy and shop signs.
   for (const [x,y,z,color,intensity,reach] of [
@@ -109,40 +88,65 @@ const surfaceNoise = `
   }
 `;
 
-// Break up the reflection lobe in metres so runoff lines continue across modular walls.
-function weatherWall(material) {
-  const tile = material.name.includes('_Tiles_');
-  material.envMapIntensity = 1.45;
+// Walls, windows and ordinary surfaces can use one PBR program. A white texel is
+// the identity for each missing texture, so it preserves the material's authored values.
+function streetSurface(material, neutralMap, wall, windows) {
+  if (wall) material.envMapIntensity = 1.45;
+  if (neutralMap) {
+    for (const name of ['map','aoMap','metalnessMap','roughnessMap','emissiveMap']) {
+      if (!material[name]) material[name] = neutralMap;
+    }
+  }
   material.onBeforeCompile = shader => {
-    shader.uniforms.glazedTile = { value: tile ? 1 : 0 };
-    shader.vertexShader = 'varying vec3 wallWorld;\n' + shader.vertexShader.replace(
-      '#include <project_vertex>',
-      '#include <project_vertex>\nwallWorld = (modelMatrix *\n#ifdef USE_INSTANCING\ninstanceMatrix *\n#endif\nvec4(transformed, 1.)).xyz;'
-    );
-    shader.fragmentShader = `varying vec3 wallWorld;
+    shader.uniforms.weatheredWall = {value:wall};
+    shader.uniforms.litWindows = {value:windows};
+    shader.uniforms.glazedTile = {value:material.name.includes('_Tiles_') ? 1 : 0};
+    shader.vertexShader = 'varying vec3 streetWorld;\n' + shader.vertexShader.replace(
+      '#include <project_vertex>', `
+      #include <project_vertex>
+      streetWorld = (modelMatrix *
+        #ifdef USE_INSTANCING
+          instanceMatrix *
+        #endif
+        vec4(transformed, 1.)).xyz;`);
+    shader.fragmentShader = `varying vec3 streetWorld;
+      uniform bool weatheredWall, litWindows;
       uniform float glazedTile;
       ${surfaceNoise}
     ` + shader.fragmentShader.replace('#include <roughnessmap_fragment>', `
       #include <roughnessmap_fragment>
-      vec2 p = vec2(dot(wallWorld.xz - vec2(193., -30.), vec2(.98, 1.07)), wallWorld.y);
-      float dampness = surfaceNoise(p * vec2(.84, .61));
-      float run = surfaceNoise(vec2(p.x * 7. + dampness * .9, p.y * .48));
-      float pixelSize = max(fwidth(p.x), fwidth(p.y));
-      float chips = mix(surfaceNoise(p * 24.), .5, smoothstep(.018, .055, pixelSize));
-      float splash = 1. - smoothstep(.09, .88 + .35*dampness, p.y);
-      float wet = smoothstep(.30, .76, .48*dampness + .52*run + .18*splash);
-      wet *= 1. - .48*smoothstep(.69, .89, chips);
-      // The rougher grout keeps a broader highlight than the glazed tile faces.
-      float glaze = glazedTile * (1. - smoothstep(.81, .98, roughnessFactor));
-      vec3 face = normalize(cross(dFdx(wallWorld), dFdy(wallWorld)));
-      float exposedWall = 1. - smoothstep(.35, .8, abs(face.y));
-      wet *= exposedWall;
-      float gloss = max(wet, exposedWall * .48*glaze);
-      diffuseColor.rgb *= mix(vec3(1.), vec3(.57, .55, .52), wet);
-      roughnessFactor = mix(roughnessFactor, mix(.23, .105, glaze) + .075*chips, gloss);
+      if (weatheredWall) {
+          vec2 p = vec2(dot(streetWorld.xz - vec2(193., -30.), vec2(.98, 1.07)), streetWorld.y);
+          float dampness = surfaceNoise(p * vec2(.84, .61));
+          float run = surfaceNoise(vec2(p.x * 7. + dampness * .9, p.y * .48));
+          float pixelSize = max(fwidth(p.x), fwidth(p.y));
+          float chips = mix(surfaceNoise(p * 24.), .5, smoothstep(.018, .055, pixelSize));
+          float splash = 1. - smoothstep(.09, .88 + .35*dampness, p.y);
+          float wet = smoothstep(.30, .76, .48*dampness + .52*run + .18*splash);
+          wet *= 1. - .48*smoothstep(.69, .89, chips);
+          // The rougher grout keeps a broader highlight than the glazed tile faces.
+          float glaze = glazedTile * (1. - smoothstep(.81, .98, roughnessFactor));
+          vec3 face = normalize(cross(dFdx(streetWorld), dFdy(streetWorld)));
+          float exposedWall = 1. - smoothstep(.35, .8, abs(face.y));
+          wet *= exposedWall;
+          float gloss = max(wet, exposedWall * .48*glaze);
+          diffuseColor.rgb *= mix(vec3(1.), vec3(.57, .55, .52), wet);
+          roughnessFactor = mix(roughnessFactor, mix(.23, .105, glaze) + .075*chips, gloss);
+      }
+    `).replace('#include <emissivemap_fragment>', `
+      #include <emissivemap_fragment>
+      if (litWindows) {
+          float pane = 1. - smoothstep(.41, .69, roughnessFactor);
+          float occupancy = .5 + .25*sin(dot(streetWorld.xz, vec2(.67,.31)) + streetWorld.y*1.15)
+          + .25*sin(dot(streetWorld.xz, vec2(.44,-.76)) - streetWorld.y*.53);
+          float lit = smoothstep(.46, .72, occupancy);
+          vec3 lamp = mix(vec3(1., .56, .24), vec3(.57, .83, 1.), smoothstep(.78, .91, occupancy));
+          totalEmissiveRadiance += lamp * diffuseColor.rgb * (4.5 * pane * lit);
+      }
     `).replace('#include <opaque_fragment>', `
-      // One non-finite wall texel can poison every roughness level of the HDR street probe.
-      if (!all(lessThanEqual(abs(outgoingLight), vec3(65504.)))) outgoingLight = diffuseColor.rgb * .08;
+      if (weatheredWall && !all(lessThanEqual(abs(outgoingLight), vec3(65504.)))) {
+        outgoingLight = diffuseColor.rgb * .08;
+      }
       #include <opaque_fragment>`);
   };
 }
@@ -510,15 +514,20 @@ export async function mountStreet(canvas, stage, compact = false, saveData = fal
     }
     materials.add(node.material);
   });
+  const neutralMap = new T.DataTexture(new Uint8Array([255,255,255,255]),1,1);
+  neutralMap.needsUpdate = true;
   for (const mat of materials) {
-    if (!compact && (mat.name === 'MI_Road_Track' || mat.name === 'MI_Road_Angle')) wetAsphalt(mat, uniforms);
-    if (!compact && /^MI_Wall_(?:Tiles_)?\d+$/.test(mat.name)) weatherWall(mat);
-    if (mat.name === 'MI_Windows_01' || mat.name === 'MI_Windows_02') lightWindows(mat);
+    const road = !compact && (mat.name === 'MI_Road_Track' || mat.name === 'MI_Road_Angle');
+    const wall = !compact && /^MI_Wall_(?:Tiles_)?\d+$/.test(mat.name);
+    const windows = mat.name === 'MI_Windows_01' || mat.name === 'MI_Windows_02';
+    const sharedMaps = !compact && !road && !mat.transparent && mat.normalMap;
+    if (road) wetAsphalt(mat, uniforms);
     if (mat.name === 'MI_Advertising_Signboard' || mat.name === 'MI_Sign_Facade') {
       mat.emissiveMap = mat.map;
       mat.emissive.set(0xffe8d5);
       mat.emissiveIntensity = 1.7;
     }
+    if (sharedMaps || wall || windows) streetSurface(mat, sharedMaps ? neutralMap : null, wall, windows);
     if (mat.map) mat.map.anisotropy = Math.min(compact ? 2 : 8, renderer.capabilities.getMaxAnisotropy());
   }
 

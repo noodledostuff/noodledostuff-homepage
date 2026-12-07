@@ -1,3 +1,4 @@
+import {startStreetWorker} from './street-worker-runtime.js';
 import pack from './street-programs.js';
 // ANGLE specializes the skinned vertex shader at its first draw for each
 // attribute format. Queue these tiny draws before the actor geometry arrives.
@@ -117,15 +118,11 @@ function warm(canvas){
 if(typeof document!=='undefined'){
   if(window.streetRequests && !window.streetRenderWorker)window.streetEarlyGPU=warm(document.createElement('canvas'));
 }else{
-  // Keep asset ports and UI state until the renderer installs its handler.
-  const pending=[];
+  // Begin fetching the renderer before context creation and shader submission occupy this worker.
+  const receive=startStreetWorker();
   self.onmessage=event=>{
-    if(event.data.type==='warm'){
-      try{self.streetEarlyGPU=warm(event.data.canvas);}
-      catch(error){self.postMessage({type:'error',value:String(error)});return;}
-      import(new URL('street-render-worker.js?v=discipline-21',self.location.href).href).then(()=>{
-        for(const message of pending)self.onmessage(message);
-      }).catch(error=>self.postMessage({type:'error',value:String(error)}));
-    }else pending.push(event);
+    if(event.data.type!=='warm')return receive(event);
+    try{self.streetEarlyGPU=warm(event.data.canvas);}
+    catch(error){self.postMessage({type:'error',value:String(error)});}
   };
 }
