@@ -1,7 +1,7 @@
 import * as T from '../vendor/three/three.module.min.js';
 import {MeshoptDecoder} from '../vendor/meshoptimizer/meshopt_decoder.module.js';
-import {unpackPacket} from './street-packet.js';
 import {sceneLoader} from './street-loader.js';
+import {unpackPacket} from './street-packet.js';
 
 export const disciplines=['cinema','edit','model','mocap','live'];
 export async function loadStudioEquipment(key){
