@@ -2,8 +2,10 @@ import * as T from '../vendor/three/three.module.min.js';
 import {MeshoptDecoder} from '../vendor/meshoptimizer/meshopt_decoder.module.js';
 import {sceneLoader} from './street-loader.js';
 
-export async function loadStudioEquipment(){
-  const file=await sceneLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(new URL('../models/studio-equipment.glb?v=studio-4',import.meta.url).href);
+export const disciplines=['cinema','edit','model','mocap','live'];
+export async function loadStudioEquipment(key){
+  if(!disciplines.includes(key))throw Error('Unknown discipline');
+  const file=await sceneLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(new URL('../models/equipment/'+key+'.glb?v=1',import.meta.url).href);
   return file.scene;
 }
 
@@ -17,9 +19,9 @@ export function studioLights(actorScene,streetLights){
   });
 }
 
-export function studioGear(scene,actorScene,character,equipment,streetLights=scene,rigs=studioLights(actorScene,streetLights)){
+export function studioGear(scene,actorScene,character,streetLights=scene,rigs=studioLights(actorScene,streetLights)){
   // Preserve the authored grips and animation tracks, replacing the preview meshes inside them.
-  function mountGrip(key){
+  function mountGrip(key,equipment){
     const socket=character.getObjectByName('Grip_'+key);
     const original=character.getObjectByName('Kit_'+key);
     const held=equipment.getObjectByName('Held_'+key);
@@ -27,84 +29,83 @@ export function studioGear(scene,actorScene,character,equipment,streetLights=sce
     socket.remove(original);socket.add(held);held.visible=false;
     return held;
   }
-  const kits={};
-  for(const key of ['cinema','edit','model','mocap','live']){
-    const set=equipment.getObjectByName('Set_'+key);
+  const kits={},phase={value:1};
+  let slate,impeller,marker,sightlines;
+  const cluster=new T.Vector3(),tracked=new T.Vector3();
+  const sightPositions=new T.Float32BufferAttribute([-.75,1.34,-1.68,0,0,0,.86,1.34,-1.35,0,0,0],3);
+  function mount(key,equipment){
+    const set=equipment.getObjectByName('Set_'+key),held=mountGrip(key,equipment);
     scene.add(set);set.visible=false;
-    kits[key]={set,held:mountGrip(key)};
+    kits[key]={set,held};
+    if(key==='edit'){
+      const stand=new T.Vector3(.86,0,-1.05);
+      set.rotation.y=-.65;
+      set.position.copy(stand).sub(stand.clone().applyQuaternion(set.quaternion));
+    }
+    if(key==='model'){
+      slate=mountGrip('model_slate',equipment);impeller=equipment.getObjectByName('Impeller');
+      impeller.position.set(.82,.652,-1.1);set.add(impeller);
+    }
+    const surfaces=new Set();
+    for(const part of [set,held,key==='model' && slate])if(part)part.traverse(node=>{if(node.material)surfaces.add(node.material);});
+    for(const material of surfaces){
+      material.onBeforeCompile=shader=>{
+        shader.uniforms.kitPhase=phase;
+        shader.vertexShader='varying vec3 kitWorld;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+          '#include <begin_vertex>\n kitWorld=(modelMatrix*vec4(transformed,1.)).xyz;');
+        shader.fragmentShader='uniform float kitPhase; varying vec3 kitWorld;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+          if(kitPhase<1.){
+            vec3 cell=floor(kitWorld*155.);
+            float noise=fract(sin(dot(cell,vec3(17.1,51.7,9.2)))*4375.1);
+            float reveal=.70*clamp(kitWorld.y/1.95,0.,1.)+.29*noise;
+            if(reveal>=kitPhase)discard;
+            outgoingLight+=vec3(.28,.86,.91)*(1.-smoothstep(0.,.085,kitPhase-reveal));
+          }
+          #include <opaque_fragment>`);
+      };
+    }
+    if(key==='mocap'){
+      held.traverse(part=>{if(part.material?.name==='Retroreflective ceramic')marker=part;});
+      if(marker){
+        const vertices=marker.geometry.getAttribute('position');
+        let tip=0;
+        for(let i=1;i<vertices.count;i++)if(vertices.getY(i)>vertices.getY(tip))tip=i;
+        cluster.fromBufferAttribute(vertices,tip);
+        const geometry=new T.BufferGeometry().setAttribute('position',sightPositions);
+        sightlines=new T.LineSegments(geometry,new T.LineBasicMaterial({
+          color:0x9ef1de,transparent:true,opacity:.68,depthWrite:false,toneMapped:false
+        }));
+        sightlines.frustumCulled=false;sightlines.visible=false;set.add(sightlines);
+      }
+    }
   }
-  // Pivot the timeline display around its stand to face the review position.
-  const monitor=kits.edit.set,stand=new T.Vector3(.86,0,-1.05);
-  monitor.rotation.y=-.65;
-  monitor.position.copy(stand).sub(stand.clone().applyQuaternion(monitor.quaternion));
-  const slate=mountGrip('model_slate'),impeller=equipment.getObjectByName('Impeller');
-  impeller.position.set(.82,.652,-1.1);kits.model.set.add(impeller);
-  // Reveal the full-size meshes, including their reflections, with the same world-space scan.
-  const phase={value:1},surfaces=new Set();
-  for(const {set,held} of Object.values(kits)){
-    for(const group of [set,held])group.traverse(part=>{if(part.material)surfaces.add(part.material);});
-  }
-  slate.traverse(part=>{if(part.material)surfaces.add(part.material);});
-  for(const material of surfaces){
-    material.onBeforeCompile=shader=>{
-      shader.uniforms.kitPhase=phase;
-      shader.vertexShader='varying vec3 kitWorld;\n'+shader.vertexShader.replace('#include <begin_vertex>',
-        '#include <begin_vertex>\n kitWorld=(modelMatrix*vec4(transformed,1.)).xyz;');
-      shader.fragmentShader='uniform float kitPhase; varying vec3 kitWorld;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
-        if(kitPhase<1.){
-          vec3 cell=floor(kitWorld*155.);
-          float noise=fract(sin(dot(cell,vec3(17.1,51.7,9.2)))*4375.1);
-          float reveal=.70*clamp(kitWorld.y/1.95,0.,1.)+.29*noise;
-          if(reveal>=kitPhase)discard;
-          outgoingLight+=vec3(.28,.86,.91)*(1.-smoothstep(0.,.085,kitPhase-reveal));
-        }
-        #include <opaque_fragment>`);
-    };
-  }
-
   const lightPlans={
     cinema:[[.91,1.70,-1.12,0xffdfb7,22],[-.94,1.29,-1.84,0xd6e9ff,14]],
     edit:[[.86,1.09,-1.03,0xc1d6ea,1.6]],
     model:[[1.32,1.32,-1.42,0xcde5ff,4.5]],
     mocap:[[.86,1.34,-1.35,0xee4535,.18],[-.75,1.34,-1.68,0xee4535,.18]],
-    live:[[.84,.97,-1.20,0xb2e6c5,1.0]]
+    live:[[.48,1.09,.90,0x78e997,.55]]
   };
-  // The two optical axes meet at the wrist-mounted reflective cluster.
-  let marker;
-  kits.mocap.held.traverse(part=>{if(part.material?.name==='Retroreflective ceramic')marker=part;});
-  const cluster=new T.Vector3(),sightGeometry=new T.BufferGeometry();
-  if(marker){
-    const vertices=marker.geometry.getAttribute('position');
-    let tip=0;
-    for(let i=1;i<vertices.count;i++)if(vertices.getY(i)>vertices.getY(tip))tip=i;
-    cluster.fromBufferAttribute(vertices,tip);
-  }
-  const sightPositions=new T.Float32BufferAttribute([-.75,1.34,-1.68,0,0,0,.86,1.34,-1.35,0,0,0],3);
-  sightGeometry.setAttribute('position',sightPositions);
-  const sightlines=new T.LineSegments(sightGeometry,new T.LineBasicMaterial({
-    color:0x9ef1de,transparent:true,opacity:.68,depthWrite:false,toneMapped:false
-  }));
-  sightlines.frustumCulled=false;sightlines.visible=false;kits.mocap.set.add(sightlines);
-  const tracked=new T.Vector3();
   const screenPosition=new T.Vector3(),screenTarget=new T.Vector3();
   let selected='',age=1;
-  return (key,t,dt,still,technique=false)=>{
+  function show(key,t,dt,still,technique=false){
+    if(!kits[key])key='';
     if(key!==selected){
       if(kits[selected])kits[selected].set.visible=kits[selected].held.visible=false;
       selected=key;age=0;
       if(key)for(const lamps of rigs)for(const lamp of lamps)lamp.visible=true;
     }
-    slate.visible=key==='model';
+    if(slate)slate.visible=key==='model';
     const kit=kits[key];
     age=still?1:Math.min(1,age+dt*1.8);
     phase.value=age;
     if(kit){
       kit.set.visible=kit.held.visible=true;kit.held.scale.setScalar(1);
-      if(slate.visible)slate.scale.setScalar(1);
-      impeller.rotation.y=t*.25;
+      if(slate?.visible)slate.scale.setScalar(1);
+      if(key==='model')impeller.rotation.y=t*.25;
     }
-    sightlines.visible=!!marker && key==='mocap' && technique;
-    if(sightlines.visible){
+    if(sightlines)sightlines.visible=key==='mocap' && technique;
+    if(sightlines?.visible){
       tracked.copy(cluster);marker.localToWorld(tracked);kits.mocap.set.worldToLocal(tracked);
       sightPositions.setXYZ(1,tracked.x,tracked.y,tracked.z);
       sightPositions.setXYZ(3,tracked.x,tracked.y,tracked.z);
@@ -132,5 +133,6 @@ export function studioGear(scene,actorScene,character,equipment,streetLights=sce
         }else lamp.intensity=0;
       });
     }
-  };
+  }
+  return {mount,show};
 }

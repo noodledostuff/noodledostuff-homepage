@@ -70,7 +70,7 @@
     edit:[['Picture review','畫面檢視'],['Check the shot on the handheld display against the edit timeline.','對照剪接時間軸，在手提顯示器上檢視鏡頭。'],['Review tablet · timeline monitor','預覽平板 · 時間軸顯示器']],
     model:[['Surface inspection','表面檢視'],['Watch the highlight travel across the machined impeller as it turns.','葉輪在轉台上旋轉時，可觀察高光如何沿著金屬葉片移動。'],['Stylus · drawing slate · machined impeller on turntable','觸控筆 · 繪圖板 · 轉台及金屬葉輪']],
     mocap:[['Marker tracking','標記追蹤'],['The two sightlines meet at the reflective markers on the wand. Both cameras need a clear view as the hand moves.','兩條視線交會於追蹤棒的反光標記。手部移動時，兩台攝影機都要看得見標記。'],['Hand marker cluster · paired tracking sensors','手持標記組 · 雙追蹤感應器']],
-    live:[['Show calling','現場調度'],['Call the next cue on the production radio.','以製作對講機發出下一個演出提示。'],['Production radio · mixing desk and level display','製作對講機 · 混音台及電平顯示器']]
+    live:[['Show calling','現場調度'],['Call the next cue on the production radio.','以製作對講機發出下一個演出提示。'],['Production radio · 32-channel desk with LED meters','製作對講機 · 32 聲道混音台及 LED 電平表']]
   };
   const projects={
     cinema:['project-angela-pang-growth','Angela Pang','彭家麗','Music video · Screen production','音樂錄像 · 影像製作'],

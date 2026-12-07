@@ -1,6 +1,6 @@
 import * as T from '../vendor/three/three.module.min.js';
 import {createOperator} from './operator.js?v=opening-11';
-import {studioGear,studioLights,loadStudioEquipment} from './studio-gear.js?v=studio-3';
+import {studioGear,studioLights,loadStudioEquipment,disciplines} from './studio-gear.js?v=studio-3';
 import {cameraShot, levelUpShot, lobbyAngle, lobbyDuration} from './shots.js';
 
 const streetViews = {
@@ -21,17 +21,17 @@ export async function streetOperator(stage, world, compact = false, scene = new 
   spill.position.copy(mark.position);world?.add(spill);
   const streetLights = world ? spill : mark;
   const rigs = studioLights(mark, streetLights);
-  let equip, loadingGear = false;
-  operator.root.traverse(node => { if (node.name.startsWith('Kit_')) node.visible = false; });
-  function loadGear() {
-    loadingGear = true;
-    loadStudioEquipment().then(model => {
-      equip = studioGear(mark, mark, operator.root, model, streetLights, rigs);
-      stage.dispatchEvent(new Event('posechange'));
-      equipmentReady?.();
-    }).catch(error => {
-      console.warn('Studio equipment unavailable', error);
-    }).finally(() => { loadingGear = false; });
+  const kit=studioGear(mark,mark,operator.root,streetLights,rigs);
+  const ready=new Set(),loading=new Set();
+  operator.root.traverse(node=>{if(node.name.startsWith('Kit_'))node.visible=false;});
+  function loadGear(key){
+    if(!disciplines.includes(key) || ready.has(key) || loading.has(key))return;
+    loading.add(key);
+    loadStudioEquipment(key).then(model=>{
+      kit.mount(key,model);ready.add(key);
+      if(stage.dataset.skill===key)stage.dispatchEvent(new Event('posechange'));
+    }).catch(error=>console.warn('Studio equipment unavailable',error))
+      .finally(()=>loading.delete(key));
   }
   scene.add(new T.HemisphereLight(0xc5d4e9, 0x766a73, .95));
   const key = new T.DirectionalLight(0xffd2ad, 1.65);
@@ -54,13 +54,14 @@ export async function streetOperator(stage, world, compact = false, scene = new 
   });
 
   stage.addEventListener('recordchange',() => {
-    if(stage.dataset.skill && !equip && !loadingGear)loadGear();
+    loadGear(stage.dataset.skill);
     if (stage.dataset.skill && !operator.expressionsReady) {
       operator.restoreExpressions().then(() => stage.dispatchEvent(new Event('posechange')))
         .catch(error => console.warn('Discipline expressions unavailable',error));
     }
   });
 
+  let lastKit='';
   let revealAt = Infinity, lobbyStart = 0, inLobby = false, idleCycle = -1;
   function pose(seconds, dt, paused) {
     time = seconds;
@@ -72,13 +73,15 @@ export async function streetOperator(stage, world, compact = false, scene = new 
       operator.begin(selected || open); entry = time; revealAt = paused ? Infinity : time+.65;
     }
     if (lobby) idleCycle = cycle;
-    if (selected && selected !== skill && !equip && !loadingGear) loadGear();
+    if(selected && selected!==skill)loadGear(selected);
     inLobby = lobby; skill = selected; inspecting = open;
     // Face the remote monitor for picture review and present its front across the shoulder.
     const facing=skill==='edit' ? 2.50 : 0;
     operator.root.rotation.y=paused ? facing : T.MathUtils.damp(operator.root.rotation.y,facing,6,dt);
     operator.pose(time,time-entry,paused);
-    equip?.(skill,time,dt,paused,inspecting && stage.dataset.inspection==='technique');
+    kit.show(skill,time,dt,paused,inspecting && stage.dataset.inspection==='technique');
+    const visibleKit=ready.has(skill) ? skill : '';
+    if(visibleKit!==lastKit){lastKit=visibleKit;equipmentReady?.(visibleKit);}
     operator.hips.getWorldPosition(hips);
     shadow.position.x=hips.x-mark.position.x; shadow.position.z=hips.z-mark.position.z;
     if (time < revealAt) return false;
@@ -93,11 +96,11 @@ export async function streetOperator(stage, world, compact = false, scene = new 
     edit:[[.53,.68,-1.05],[1.20,1.40,-1.05]],
     model:[[.48,.12,-1.10],[1.15,.92,-1.10]],
     mocap:[[-.76,.03,-1.68],[-.76,1.48,-1.68],[.87,.03,-1.34],[.87,1.48,-1.34]],
-    live:[[.42,.62,-1.25],[1.22,1.15,-1.10]]
+    live:[[-.43,.76,.17],[1.39,1.14,1.14]]
   };
   function frameSet(key,view,w,h,portrait){
     const details=view==='technique',wide=view==='equipment',desk=wide && key==='live';
-    const azimuth={cinema:details ? -.42 : .19,edit:details ? -1.35 : -.42,model:wide ? -.5 : .50,mocap:.03,live:-.07}[key];
+    const azimuth={cinema:details ? -.42 : .19,edit:details ? -1.35 : -.42,model:wide ? -.5 : .50,mocap:.03,live:wide ? 2.95 : -1.12}[key];
     const pitch=details && key==='edit' ? .54 : wide && key==='live' ? .37 : wide ? .13 : details ? .18 : .07;
     const fov=portrait ? 50 : 39, angle=azimuth+(wide ? .08 : 0);
     back.set(Math.sin(angle)*Math.cos(pitch),Math.sin(pitch),Math.cos(angle)*Math.cos(pitch));
@@ -124,7 +127,7 @@ export async function streetOperator(stage, world, compact = false, scene = new 
       point(relative.x-.13,relative.y-.08,relative.z);point(relative.x+.13,relative.y+.10,relative.z);
       point(.64,.65,-1.10);point(1.00,.88,-1.10);
     }else if(desk){
-      for(const x of [.43,1.23])for(const z of [-1.34,-.67]){point(x,.80,z);point(x,1.11,z);}
+      for(const x of [-.44,1.40])for(const z of [.18,1.19]){point(x,.78,z);point(x,1.14,z);}
     }else{
       point(head.x-.17,head.y+.20,head.z);point(head.x+.17,head.y+.20,head.z);
       const hipX=hips.x-mark.position.x,hipZ=hips.z-mark.position.z;
@@ -165,7 +168,8 @@ export async function streetOperator(stage, world, compact = false, scene = new 
   function framing(camera, w, h, paused) {
     const panel = stage.dataset.open, view = stage.dataset.inspection || 'work';
     const portrait = h > w;
-    const fraction = portrait ? .5 : inspecting && view==='technique' && skill==='edit' ? .50 : inspecting ? .44 : stage.hasAttribute('data-tree') ? .33 : panel ? .37 : .42;
+    const inspectX=view==='technique' && skill==='edit' ? .5 : .44;
+    const fraction=portrait ? .5 : inspecting ? inspectX : stage.hasAttribute('data-tree') ? .33 : panel ? .37 : .42;
     let shot, aimX = 0, aimZ = 0;
     if (!panel) shot = lobbyAngle(paused ? 0 : time-lobbyStart);
     else if (panel === 'skills') {

@@ -13,7 +13,7 @@ try {
     await page.locator('.scene-ready[data-tree]').waitFor({timeout:120000});
     assert.equal(await page.locator('[data-pause]').getAttribute('aria-pressed'),'true');
     assert.equal(await page.locator('video').count(),0);
-    assert.equal(await page.evaluate(()=>performance.getEntriesByType('resource').some(e=>e.name.includes('studio-equipment.glb'))),false);
+    assert.equal(await page.evaluate(()=>performance.getEntriesByType('resource').some(e=>e.name.includes('/models/equipment/'))),false);
     if(width===1000){
       const continuous=await page.evaluate(async()=>{
         const {streetOperator}=await import('./assets/js/street-operator.js');
@@ -127,7 +127,7 @@ try {
     await page.locator('.panel-body a[href^="mailto:"]').first().waitFor();
     assert.equal(await page.locator('.panel-body a[href$=".pdf"]').count(),2);
     await page.locator('.close').click();
-    const equipmentLoaded=page.waitForResponse(r=>r.url().includes('studio-equipment.glb') && r.ok());
+    const equipmentLoaded=page.waitForResponse(r=>r.url().includes('/models/equipment/cinema.glb') && r.ok());
     await page.locator('.rail [data-kit="cinema"]').click();
     await equipmentLoaded;
     await page.locator('.discipline-skills').click();

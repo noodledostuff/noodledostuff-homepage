@@ -423,8 +423,8 @@ export async function mountStreet(canvas, stage, compact = false, saveData = fal
     renderer.initTexture(texture);
     return texture;
   }));
-  const operatorReady = stage ? streetOperator(stage,world,compact,portraitScene,()=>{
-    if(display)display.send('equipment',true);else stage.dataset.equipmentReady='';
+  const operatorReady = stage ? streetOperator(stage,world,compact,portraitScene,key=>{
+    if(display)display.send('equipment',key);else stage.dataset.equipmentReady=key;
   }) : Promise.resolve(null);
   if(boot)operatorReady.then(operator=>{
     const textures=new Set();

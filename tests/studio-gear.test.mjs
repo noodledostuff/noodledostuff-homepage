@@ -10,14 +10,16 @@ function characterProps(){
   const root=new T.Group();
   for(const key of [...keys,'model_slate']){
     const socket=new T.Group(),prop=new T.Group();
-    socket.name='Grip_'+key;prop.name='Kit_'+key;root.add(socket);socket.add(prop);
+    prop.visible=false;socket.name='Grip_'+key;prop.name='Kit_'+key;root.add(socket);socket.add(prop);
   }
   return root;
 }
 
-const bytes=readFileSync(new URL('../assets/models/studio-equipment.glb',import.meta.url));
-const doc=JSON.parse(bytes.toString('utf8',20,20+bytes.readUInt32LE(12)));
-function equipment(){
+const docs=Object.fromEntries(keys.map(key=>{
+  const bytes=readFileSync(new URL('../assets/models/equipment/'+key+'.glb',import.meta.url));
+  return [key,JSON.parse(bytes.toString('utf8',20,20+bytes.readUInt32LE(12)))];
+}));
+function equipment(doc){
   const model=new T.Group();
   const groups=doc.nodes.map(node=>{
     const group=new T.Group();group.name=node.name;
@@ -42,14 +44,16 @@ test('switching disciplines reveals one stage and its socket-mounted props, incl
   const scene=new T.Scene(),actor=new T.Scene(),character=characterProps();
   actor.add(character);
   const street=new T.Group();
-  const equip=studioGear(scene,actor,character,equipment(),street);
+  const {mount,show:equip}=studioGear(scene,actor,character,street);
   const sets=new Set();
   for(const key of keys){
+    mount(key,equipment(docs[key]));
     equip(key,0,.04,false);
     const active=scene.children.filter(n=>n.isGroup&&n.visible);
     assert.equal(active.length,1);sets.add(active[0]);
     const shader={uniforms:{},vertexShader:'#include <begin_vertex>',fragmentShader:'#include <opaque_fragment>'};
-    active[0].children.find(n=>n.material).material.onBeforeCompile(shader);
+    let material;active[0].traverse(n=>{if(n.isMesh)material=n.material;});
+    material.onBeforeCompile(shader);
     assert.ok(shader.uniforms.kitPhase.value>0&&shader.uniforms.kitPhase.value<1);
     equip(key,0,0,true);
     assert.equal(shader.uniforms.kitPhase.value,1);
@@ -74,8 +78,8 @@ test('switching disciplines reveals one stage and its socket-mounted props, incl
   assert.ok(Math.abs(at(1).x-previous.x-.2)<1e-6);
   equip('mocap',2,0,true,false);assert.equal(lines.visible,false);
   assert.equal(sets.size,5);
-  assert.ok(doc.materials.some(m=>m.pbrMetallicRoughness.metallicRoughnessTexture));
-  assert.ok(doc.materials.some(m=>m.emissiveTexture));
+  assert.ok(Object.values(docs).some(doc=>doc.materials.some(m=>m.pbrMetallicRoughness.metallicRoughnessTexture)));
+  assert.ok(Object.values(docs).some(doc=>doc.materials.some(m=>m.emissiveTexture)));
   equip('',1,0,true);
   assert.ok([...keys,'model_slate'].every(k=>!character.getObjectByName('Kit_'+k).visible));
 });
