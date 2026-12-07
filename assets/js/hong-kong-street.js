@@ -92,12 +92,17 @@ const surfaceNoise = `
 // the identity for each missing texture, so it preserves the material's authored values.
 function streetSurface(material, neutralMap, wall, windows) {
   if (wall) material.envMapIntensity = 1.45;
+  const suppliedNormal = !!material.normalMap;
   if (neutralMap) {
+    if (!suppliedNormal) material.normalMap = neutralMap;
+    // Select the shared cutout shader. This threshold uploads as exactly zero in float32.
+    if (material.side === T.DoubleSide && material.alphaTest === 0) material.alphaTest = Number.MIN_VALUE;
     for (const name of ['map','aoMap','metalnessMap','roughnessMap','emissiveMap']) {
       if (!material[name]) material[name] = neutralMap;
     }
   }
   material.onBeforeCompile = shader => {
+    shader.uniforms.sampleNormal = {value:suppliedNormal};
     shader.uniforms.weatheredWall = {value:wall};
     shader.uniforms.litWindows = {value:windows};
     shader.uniforms.glazedTile = {value:material.name.includes('_Tiles_') ? 1 : 0};
@@ -110,7 +115,7 @@ function streetSurface(material, neutralMap, wall, windows) {
         #endif
         vec4(transformed, 1.)).xyz;`);
     shader.fragmentShader = `varying vec3 streetWorld;
-      uniform bool weatheredWall, litWindows;
+      uniform bool weatheredWall, litWindows, sampleNormal;
       uniform float glazedTile;
       ${surfaceNoise}
     ` + shader.fragmentShader.replace('#include <roughnessmap_fragment>', `
@@ -133,7 +138,10 @@ function streetSurface(material, neutralMap, wall, windows) {
           diffuseColor.rgb *= mix(vec3(1.), vec3(.57, .55, .52), wet);
           roughnessFactor = mix(roughnessFactor, mix(.23, .105, glaze) + .075*chips, gloss);
       }
-    `).replace('#include <emissivemap_fragment>', `
+    `).replace('#include <normal_fragment_maps>', `
+      if (sampleNormal) {
+        #include <normal_fragment_maps>
+      }`).replace('#include <emissivemap_fragment>', `
       #include <emissivemap_fragment>
       if (litWindows) {
           float pane = 1. - smoothstep(.41, .69, roughnessFactor);
@@ -520,7 +528,7 @@ export async function mountStreet(canvas, stage, compact = false, saveData = fal
     const road = !compact && (mat.name === 'MI_Road_Track' || mat.name === 'MI_Road_Angle');
     const wall = !compact && /^MI_Wall_(?:Tiles_)?\d+$/.test(mat.name);
     const windows = mat.name === 'MI_Windows_01' || mat.name === 'MI_Windows_02';
-    const sharedMaps = !compact && !road && !mat.transparent && mat.normalMap;
+    const sharedMaps = !compact && !road;
     if (road) wetAsphalt(mat, uniforms);
     if (mat.name === 'MI_Advertising_Signboard' || mat.name === 'MI_Sign_Facade') {
       mat.emissiveMap = mat.map;

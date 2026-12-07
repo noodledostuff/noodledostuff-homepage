@@ -90,7 +90,13 @@ export async function createOperator(compact = false, progressive = false){
   arrival.setEffectiveWeight(0);
   const faces=[];
   const joints=[],expressions=[],hairMultisample={value:false};
+  const whiteMap = new T.DataTexture(new Uint8Array([255,255,255,255]),1,1);
+  whiteMap.needsUpdate = true;
   root.traverse(node=>{
+    if (!compact && node.isSkinnedMesh && !node.material.map) {
+      const name = node.material.name;
+      if (name.startsWith('Hair strand |') || name === 'Eyewear | nose pads') node.material.map = whiteMap;
+    }
     if(node.isBone)joints.push({node,p:new T.Vector3(),q:new T.Quaternion()});
     if(node.isSkinnedMesh) {
       node.frustumCulled=false;
