@@ -128,7 +128,9 @@ try {
     assert.equal(await page.locator('.panel-body a[href$=".pdf"]').count(),2);
     await page.locator('.close').click();
     const equipmentLoaded=page.waitForResponse(r=>r.url().includes('/models/equipment/cinema.glb') && r.ok());
-    await page.locator('.rail [data-kit="cinema"]').click();
+    const homePicker=page.locator('.home-kit-picker');
+    if(await homePicker.isVisible())await homePicker.selectOption('cinema');
+    else await page.locator('.rail [data-kit="cinema"]').click();
     await equipmentLoaded;
     await page.locator('button[data-inspection="equipment"]').click();
     await page.locator('.equipment-list [data-item="0"][aria-pressed="true"]').waitFor();

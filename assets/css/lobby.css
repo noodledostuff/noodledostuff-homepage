@@ -341,7 +341,7 @@
 }
 
 .home-kit-picker {display:none;}
-@media (max-width:349px) and (orientation:portrait) {
+@media (max-width:760px) and (orientation:portrait) {
   .rooftop:not([data-open]) .rail {display:block;}
   .rooftop:not([data-open]) .rail :is(.rail-title,button) {display:none;}
   .rooftop:not([data-open]) .home-kit-picker {
@@ -365,15 +365,7 @@
   .rooftop .inspection button {font-size:14px;}
 }
 
-@media (orientation:portrait) and (min-width:350px) and (max-width:760px) {
-  .rooftop:not([data-open]) .rail {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;}
-  .rooftop:not([data-open]) .rail .rail-title {display:flex;grid-column:auto;align-items:center;justify-self:stretch;padding:0 10px;font-size:12px;}
-  .rooftop:not([data-open]) .rail button {display:flex;flex-direction:row;justify-content:flex-start;gap:5px;min-height:44px;padding:4px 6px;border:0;background:#132330ec;text-align:left;}
-  .rooftop:not([data-open]) .rail button i {width:16px;flex:none;}
-  .rooftop:not([data-open]) .rail .full-label {display:none;}
-  .rooftop:not([data-open]) .rail .compact-label {display:block;font:600 13px/1.2 system-ui,sans-serif;}
-  .rooftop:not([data-open]) .home-kit-picker {display:none;}
-}
+
 
 [data-open=discipline] .equipment-list {display:flex;flex-wrap:wrap;gap:4px;margin:8px 0 12px;}
 [data-open=discipline] .equipment-list li {padding:0;border:0;}

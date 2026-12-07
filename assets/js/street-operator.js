@@ -100,7 +100,7 @@ export async function streetOperator(stage, world, compact = false, scene = new 
   };
   function frameSet(key,view,w,h,portrait){
     const details=view==='technique',wide=view==='equipment',desk=wide && key==='live';
-    const azimuth={cinema:details ? -.42 : wide ? -.34 : .19,edit:details ? -1.35 : wide ? -1.18 : -1.55,model:wide ? -.28 : .18,mocap:wide ? .64 : .03,live:wide ? 2.95 : 2.16}[key];
+    const azimuth={cinema:details ? -.42 : wide ? -.34 : .19,edit:details ? -1.35 : wide ? -1.18 : portrait ? -.92 : -1.55,model:wide ? -.28 : .18,mocap:wide ? .64 : .03,live:wide ? 2.95 : 2.16}[key];
     const pitch=details && key==='edit' ? .54 : key==='live' ? (wide ? .63 : .26) : key==='edit' ? .25 : wide && key==='mocap' ? .34 : wide ? .13 : details ? .18 : .07;
     const fov=portrait ? 50 : 39, angle=azimuth+(wide ? .08 : 0);
     back.set(Math.sin(angle)*Math.cos(pitch),Math.sin(pitch),Math.cos(angle)*Math.cos(pitch));
@@ -108,7 +108,7 @@ export async function streetOperator(stage, world, compact = false, scene = new 
     operator.head.getWorldPosition(head).sub(mark.position);
     let count=0;
     const point=(x,y,z)=>marks[count++].set(x,y,z);
-    const insert=details && (key==='edit' || key==='cinema');
+    const insert=details && key==='edit';
     if(wide && key!=='model' && kit.bounds[key]){
       // The wand and radio move with the hand. Fit the mounted equipment after the pose is applied.
       for(const {root,points} of kit.bounds[key]){
@@ -183,8 +183,8 @@ export async function streetOperator(stage, world, compact = false, scene = new 
     }
     centre.multiplyScalar(1/item.points.length);
     const portrait=h>w,reading=(key==='edit' && index===0) || (key==='model' && index===1);
-    let angle={cinema:index ? -.34 : -.40,edit:-.65,model:.25,mocap:index ? .45 : .18,live:index ? 3.02 : .04}[key];
-    let pitch=key==='live' && index===1 ? .67 : key==='model' && index===2 ? .35 : .14;
+    let angle={cinema:index ? -.34 : -.40,edit:-.65,model:index===0 ? 2.72 : .25,mocap:index ? .45 : .18,live:index ? 3.02 : .04}[key];
+    let pitch=key==='live' && index===1 ? 1.08 : key==='model' && index===2 ? .35 : .14;
     let eyeDistance=Infinity;
     if(reading){
       operator.head.getWorldPosition(head).sub(mark.position);
@@ -193,7 +193,8 @@ export async function streetOperator(stage, world, compact = false, scene = new 
     }else back.set(Math.sin(angle)*Math.cos(pitch),Math.sin(pitch),Math.cos(angle)*Math.cos(pitch));
     right.set(Math.cos(angle),0,-Math.sin(angle));up.crossVectors(back,right);
     let fov=portrait ? 54 : 43;
-    const aspect=w/h,fitX=portrait ? .80 : .45,fitY=portrait ? .56 : .73,tan=Math.tan(fov*Math.PI/360);
+    const controlBank=key==='live' && index===1;
+    const aspect=w/h,fitX=portrait ? (controlBank ? 1.7 : .85) : (controlBank ? .65 : .45),fitY=portrait ? .56 : .73,tan=Math.tan(fov*Math.PI/360);
     let radius=.21,requiredTan=0;
     for(let i=0;i<item.points.length;i++){
       relative.copy(marks[i]).sub(centre);

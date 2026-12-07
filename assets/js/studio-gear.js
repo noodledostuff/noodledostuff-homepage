@@ -73,7 +73,13 @@ export function studioGear(scene,actorScene,character,streetLights=scene,rigs=st
     if(key==='edit')set.traverse(part=>{
       if(part.material?.name==='review face')items.edit[1]=framingCorners(part);
     });
-    if(key==='model')items.model=[stageBounds,framingCorners(slate),framingCorners(impeller)];
+    if(key==='model'){
+      const cabinet=set.getObjectByName('LED_cabinet_2');
+      items.model=[cabinet ? framingCorners(cabinet) : stageBounds,framingCorners(slate),framingCorners(impeller)];
+    }
+    if(key==='live')set.traverse(part=>{
+      if(part.material?.name==='Fader caps and pointers, white')items.live[1]=framingCorners(part);
+    });
     const surfaces=new Set();
     for(const part of [set,held,key==='model' && slate])if(part)part.traverse(node=>{if(node.material)surfaces.add(node.material);});
     for(const material of surfaces){
