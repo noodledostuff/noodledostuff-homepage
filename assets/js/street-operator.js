@@ -100,8 +100,8 @@ export async function streetOperator(stage, world, compact = false, scene = new 
   };
   function frameSet(key,view,w,h,portrait){
     const details=view==='technique',wide=view==='equipment',desk=wide && key==='live';
-    const azimuth={cinema:details ? -.42 : wide ? -.34 : .19,edit:details ? -1.15 : wide ? -.90 : portrait ? -2.20 : -1.55,model:wide ? -.28 : .18,mocap:wide ? .64 : .03,live:wide ? 2.95 : 2.16}[key];
-    const pitch=details && key==='edit' ? .54 : key==='live' ? (wide ? .63 : .26) : key==='edit' ? .25 : wide && key==='mocap' ? .34 : wide ? .13 : details ? .18 : .07;
+    const azimuth={cinema:details ? -.42 : wide ? -.34 : .19,edit:details ? -1.15 : wide ? -.90 : portrait ? -1.45 : -1.55,model:wide ? -.28 : .18,mocap:wide ? .64 : details ? -.25 : .03,live:wide ? 2.95 : 2.16}[key];
+    const pitch=details && key==='mocap' ? -.06 : details && key==='edit' ? .54 : key==='live' ? (wide ? .63 : .26) : key==='edit' ? .25 : wide && key==='mocap' ? .34 : wide ? .13 : details ? .18 : .07;
     const fov=portrait ? 50 : 39, angle=azimuth+(wide ? .08 : 0);
     back.set(Math.sin(angle)*Math.cos(pitch),Math.sin(pitch),Math.cos(angle)*Math.cos(pitch));
     right.set(Math.cos(angle),0,-Math.sin(angle));up.crossVectors(back,right);
@@ -217,7 +217,7 @@ export async function streetOperator(stage, world, compact = false, scene = new 
     }
     centre.multiplyScalar(1/item.points.length);
     const portrait=h>w,reading=(key==='edit' && index===1) || (key==='model' && index===1);
-    let angle={cinema:index ? -.34 : -.40,edit:-.65,model:index===0 ? 1.02 : .25,mocap:index ? .45 : .18,live:index ? 3.02 : .04}[key];
+    let angle={cinema:index ? -.34 : -.40,edit:index ? -.65 : -.90,model:index===0 ? 1.02 : .25,mocap:index ? .45 : .18,live:index ? 3.02 : .04}[key];
     const channelStrip=portrait && key==='live' && index===1;
     if(channelStrip){
       angle=2.60;

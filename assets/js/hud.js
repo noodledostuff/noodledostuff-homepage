@@ -11,7 +11,7 @@
     ['mocap','target','Motion capture','動作捕捉','mocap-title'],
     ['live','news','Live events','現場活動','event-title']
   ];
-  const compactSkills={cinema:tr('Film & photo','影視及攝影'), edit:tr('Editing / VFX','剪接及特效'), model:tr('Real-time 3D','即時三維'), mocap:tr('Motion capture','動作捕捉'), live:tr('Live events','現場活動')};
+  const compactSkills={cinema:tr('Film','影視'), edit:tr('Edit / VFX','剪接'), model:tr('3D','三維'), mocap:tr('Mocap','動捕'), live:tr('Live','現場')};
   const visibilityLabel = tr('Show or hide interface','顯示或隱藏介面');
   stage.innerHTML = `
     <canvas class="city-canvas" aria-hidden="true"></canvas>

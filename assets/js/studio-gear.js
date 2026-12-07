@@ -6,7 +6,7 @@ import {unpackPacket} from './street-packet.js';
 export const disciplines=['cinema','edit','model','mocap','live'];
 export async function loadStudioEquipment(key){
   if(!disciplines.includes(key))throw Error('Unknown discipline');
-  const url=new URL('../models/equipment/'+key+'.glb.gz?v='+(key==='live' ? 4 : 3),import.meta.url);
+  const url=new URL('../models/equipment/'+key+'.glb.gz?v='+(key==='live' ? 6 : key==='edit' ? 4 : 3),import.meta.url);
   const response=await fetch(url);
   if(!response.ok)throw Error('Equipment download failed ('+response.status+')');
   const bytes=await unpackPacket(response.body);
@@ -133,7 +133,7 @@ export function studioGear(scene,actorScene,character,streetLights=scene,rigs=st
     edit:[[.35,1.09,-1.10,0xc1d6ea,1.6]],
     model:[[.96,1.10,-1.93,0xb5d5ff,5.2],[-.52,1.08,-1.94,0xf0cc9d,3.4]],
     mocap:[[.86,1.34,-1.35,0xee4535,.18],[-.75,1.34,-1.68,0xee4535,.18]],
-    live:[[.48,1.09,.90,0x78e997,.55]]
+    live:[[.48,1.09,.90,0xabdec8,.28]]
   };
   const screenPosition=new T.Vector3(),screenTarget=new T.Vector3();
   let selected='',age=1;

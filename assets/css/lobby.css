@@ -345,7 +345,7 @@
   .rooftop:not([data-open]) .rail-title {display:none;}
   .rooftop:not([data-open]) .rail button {
     min-height:52px;padding:3px 2px;gap:2px;border:1px solid var(--line);
-    font:600 clamp(11px,3vw,14px)/1.1 system-ui,sans-serif;
+    font:600 clamp(12px,3.3vw,15px)/1.15 system-ui,sans-serif;
   }
 }
 
