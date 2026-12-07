@@ -100,8 +100,8 @@ export async function streetOperator(stage, world, compact = false, scene = new 
   };
   function frameSet(key,view,w,h,portrait){
     const details=view==='technique',wide=view==='equipment',desk=wide && key==='live';
-    const azimuth={cinema:details ? -.42 : .19,edit:details ? -1.35 : wide ? -.44 : -1.05,model:wide ? -.33 : .18,mocap:.03,live:wide ? 2.95 : 2.16}[key];
-    const pitch=details && key==='edit' ? .54 : key==='live' ? (wide ? .37 : .26) : key==='edit' ? .25 : wide ? .13 : details ? .18 : .07;
+    const azimuth={cinema:details ? -.42 : .19,edit:details ? -1.35 : wide ? -.44 : -1.55,model:wide ? -.28 : .18,mocap:wide ? .64 : .03,live:wide ? 2.95 : 2.16}[key];
+    const pitch=details && key==='edit' ? .54 : key==='live' ? (wide ? .63 : .26) : key==='edit' ? .25 : wide && key==='mocap' ? .34 : wide ? .13 : details ? .18 : .07;
     const fov=portrait ? 50 : 39, angle=azimuth+(wide ? .08 : 0);
     back.set(Math.sin(angle)*Math.cos(pitch),Math.sin(pitch),Math.cos(angle)*Math.cos(pitch));
     right.set(Math.cos(angle),0,-Math.sin(angle));up.crossVectors(back,right);
@@ -119,8 +119,11 @@ export async function streetOperator(stage, world, compact = false, scene = new 
         point(.54,.93,-1.05);point(1.18,1.31,-1.05);
       }else{
         point(head.x,head.y+.13,head.z);
-        if(!portrait){point(.69,1.54,-1.12);point(1.12,1.86,-1.12);}
+        point(head.x-.14,head.y-.14,head.z);
       }
+    }else if(key==='model' && portrait && !wide){
+      point(head.x-.18,head.y+.16,head.z);point(head.x+.18,head.y-.55,head.z);
+      point(.68,.69,-1.1);point(.97,.90,-1.1);
     }else if(wide && key==='model'){
       const grip=operator.root.getObjectByName('Grip_model_slate');
       grip.getWorldPosition(relative).sub(mark.position);
@@ -128,12 +131,12 @@ export async function streetOperator(stage, world, compact = false, scene = new 
       point(head.x,head.y+.24,head.z);
       point(.64,.65,-1.10);point(1.00,.88,-1.10);
     }else if(desk){
-      for(const x of [-.44,1.40])for(const z of [.18,1.19]){point(x,.78,z);point(x,1.14,z);}
+      for(const x of (portrait ? [-.15,1.14] : [-.44,1.40]))for(const z of [.24,1.12]){point(x,.78,z);point(x,1.14,z);}
     }else{
       point(head.x-.17,head.y+.20,head.z);point(head.x+.17,head.y+.20,head.z);
       const hipX=hips.x-mark.position.x,hipZ=hips.z-mark.position.z;
       const close=details || (wide && key==='model');
-      if(!close){point(hipX-.22,wide ? .01 : .26,hipZ);point(hipX+.22,wide ? .01 : .26,hipZ);}
+      if(!close){const base=wide || key==='cinema' ? 0 : .26;point(hipX-.22,base,hipZ);point(hipX+.22,base,hipZ);}
       const held=operator.root.getObjectByName(key==='model'?'Grip_model_slate':'Grip_'+key);
       if(close && held){
         held.getWorldPosition(relative).sub(mark.position);
@@ -169,7 +172,7 @@ export async function streetOperator(stage, world, compact = false, scene = new 
   function framing(camera, w, h, paused) {
     const panel = stage.dataset.open, view = stage.dataset.inspection || 'work';
     const portrait = h > w;
-    const inspectX=view==='technique' && skill==='edit' ? .5 : .44;
+    const inspectX=skill==='edit' && view==='technique' ? .50 : skill==='model' && view==='equipment' ? .48 : .44;
     const fraction=portrait ? .5 : inspecting ? inspectX : stage.hasAttribute('data-tree') ? .33 : panel ? .37 : .42;
     let shot, aimX = 0, aimZ = 0;
     if (!panel) shot = lobbyAngle(paused ? 0 : time-lobbyStart);

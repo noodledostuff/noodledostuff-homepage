@@ -1,5 +1,5 @@
 const boot=import('./street-boot.js?v=opening-11');
-const runtime=import('./street-runtime.js?v=discipline-12');
+const runtime=import('./street-runtime.js?v=discipline-13');
 
 // Only the UI state that affects a shot crosses the thread boundary.
 const display=new EventTarget(),stage=new EventTarget();

@@ -6,7 +6,7 @@ import {unpackPacket} from './street-packet.js';
 export const disciplines=['cinema','edit','model','mocap','live'];
 export async function loadStudioEquipment(key){
   if(!disciplines.includes(key))throw Error('Unknown discipline');
-  const url=new URL('../models/equipment/'+key+'.glb.gz?v=2',import.meta.url);
+  const url=new URL('../models/equipment/'+key+'.glb.gz?v=3',import.meta.url);
   const response=await fetch(url);
   if(!response.ok)throw Error('Equipment download failed ('+response.status+')');
   const bytes=await unpackPacket(response.body);
@@ -79,7 +79,8 @@ export function studioGear(scene,actorScene,character,streetLights=scene,rigs=st
         shader.fragmentShader='uniform vec3 wallViewer;\n'+shader.fragmentShader.replace('#include <emissivemap_fragment>',`
           vec3 direction=normalize(kitWorld-wallViewer);
           vec2 wallUV=vec2(fract(.60+atan(direction.x,-direction.z)*.15915494),
-                           .50-asin(clamp(direction.y,-1.,1.))*.31830989);
+                           .44-asin(clamp(direction.y,-1.,1.))*.31830989);
+          wallUV=clamp((wallUV-vec2(.25))/vec2(.6875,.5),vec2(0.),vec2(1.));
           totalEmissiveRadiance*=texture2D(emissiveMap,wallUV).rgb;
         `);
       };

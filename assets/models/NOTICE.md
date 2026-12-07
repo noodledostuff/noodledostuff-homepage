@@ -16,6 +16,6 @@ The production radio incorporates Innerscene’s [handheld two-way radio with an
 
 The Live events scene uses Innerscene’s [32-channel console and steel stand](https://www.innerscene.com/tools/library/3d-parts/mixing-console-32-channels-on-stand-96d641e7), released under CC0. Its meter material emits light in the scene.
 
-The Real-time 3D set uses three instances of the [LED Wall Panel Module](https://3dassets.dev/assets/live-music-venue-and-festival-stage-led-wall-panel-ec4dcd40) by 3D Assets (CC0). The wall displays a tone-mapped copy of the street’s Shanghai waterfront panorama with a camera-dependent projection.
+The Real-time 3D set uses three instances of the [LED Wall Panel Module](https://3dassets.dev/assets/live-music-venue-and-festival-stage-led-wall-panel-ec4dcd40) by 3D Assets (CC0). Its ground supports use the [steel base plate](https://3dassets.dev/assets/live-music-venue-and-festival-stage-ground-support-bas-c4711f51) and matching vertical tower from the same CC0 stage kit. The wall displays a tone-mapped horizon crop of the street’s Shanghai waterfront panorama with a camera-dependent projection.
 
 The optional [fflate](https://github.com/101arrowz/fflate) 0.8.2 gzip decoder is distributed under the MIT license in `assets/vendor/fflate/LICENSE`.
