@@ -43,7 +43,7 @@ try {
       const {streetOperator}=await import('./assets/js/street-operator.js');
       const {PerspectiveCamera,Scene,Vector3}=await import('./assets/vendor/three/three.module.min.js');
       const stage=document.createElement('div');
-      Object.assign(stage.dataset,{open:'discipline',skill:'edit',inspection:'equipment',equipmentItem:'0'});
+      Object.assign(stage.dataset,{open:'discipline',skill:'edit',inspection:'technique'});
       let ready=false;
       const rig=await streetOperator(stage,undefined,false,new Scene(),key=>{ready=key==='edit';});
       for(let i=0;i<180 && !ready;i++){rig.pose(1.7,0,true);await new Promise(requestAnimationFrame);}

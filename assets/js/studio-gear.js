@@ -71,7 +71,7 @@ export function studioGear(scene,actorScene,character,streetLights=scene,rigs=st
     bounds[key]=[stageBounds,handBounds];
     items[key]=[handBounds,stageBounds];
     if(key==='edit')set.traverse(part=>{
-      if(part.material?.name==='review face')items.edit[1]=framingCorners(part);
+      if(part.material?.name==='review face')items.edit=[framingCorners(part),handBounds];
     });
     if(key==='model'){
       const cabinet=set.getObjectByName('LED_cabinet_3');

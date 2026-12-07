@@ -199,11 +199,6 @@ export async function streetOperator(stage, world, compact = false, scene = new 
   }
 
   function frameItem(key,index,w,h){
-    // Picture review opens on the paired workstation. Each display also has a close-up.
-    if(key==='edit'){
-      if(index===0)return reviewStation(w,h);
-      index--;
-    }
     const item=kit.items[key]?.[index];
     if(!item?.points.length)return;
     item.root.updateWorldMatrix(true,false);
@@ -213,8 +208,13 @@ export async function streetOperator(stage, world, compact = false, scene = new 
       centre.add(marks[i]);
     }
     centre.multiplyScalar(1/item.points.length);
-    const portrait=h>w,reading=(key==='edit' && index===0) || (key==='model' && index===1);
+    const portrait=h>w,reading=(key==='edit' && index===1) || (key==='model' && index===1);
     let angle={cinema:index ? -.34 : -.40,edit:-.65,model:index===0 ? 1.02 : .25,mocap:index ? .45 : .18,live:index ? 3.02 : .04}[key];
+    const channelStrip=portrait && key==='live' && index===1;
+    if(channelStrip){
+      angle=2.60;
+      centre.z+=.045;
+    }
     let pitch=key==='live' && index===1 ? .88 : key==='model' && index===2 ? .35 : .14;
     let eyeDistance=Infinity;
     if(reading){
@@ -228,6 +228,8 @@ export async function streetOperator(stage, world, compact = false, scene = new 
     let radius=.21,requiredTan=0;
     for(let i=0;i<item.points.length;i++){
       relative.copy(marks[i]).sub(centre);
+      // Use the middle third of the fader bank to fit the portrait camera.
+      if(channelStrip)relative.x/=3;
       const z=relative.dot(back),extent=Math.max(Math.abs(relative.dot(right))/(aspect*fitX),Math.abs(relative.dot(up))/fitY);
       radius=Math.max(radius,z+extent/tan);
       if(reading)requiredTan=Math.max(requiredTan,extent/Math.max(.08,eyeDistance-z));
@@ -245,7 +247,7 @@ export async function streetOperator(stage, world, compact = false, scene = new 
   function framing(camera, w, h, paused) {
     const panel = stage.dataset.open, view = stage.dataset.inspection || 'work';
     const portrait = h > w;
-    const inspectX=skill==='edit' && view==='technique' ? .50 : skill==='model' && view==='equipment' ? .48 : .44;
+    const inspectX=skill==='model' && view==='equipment' ? .48 : .44;
     const fraction=portrait ? .5 : inspecting ? inspectX : stage.hasAttribute('data-tree') ? .33 : panel ? .37 : .42;
     let shot, aimX = 0, aimZ = 0;
     if (!panel) shot = lobbyAngle(paused ? 0 : time-lobbyStart);
