@@ -130,6 +130,19 @@ try {
     const equipmentLoaded=page.waitForResponse(r=>r.url().includes('/models/equipment/cinema.glb') && r.ok());
     await page.locator('.rail [data-kit="cinema"]').click();
     await equipmentLoaded;
+    await page.locator('button[data-inspection="equipment"]').click();
+    await page.locator('.equipment-list [data-item="0"][aria-pressed="true"]').waitFor();
+    await page.locator('.equipment-list [data-item="1"]').click();
+    await page.locator('[data-equipment-item="1"] .equipment-list [data-item="1"][aria-pressed="true"]').waitFor();
+    async function switchDiscipline(key) {
+      const button=page.locator('.rail [data-kit="'+key+'"]');
+      if(await button.isVisible())await button.click();
+      else await page.locator('.kit-picker').selectOption(key);
+      await page.locator('[data-skill="'+key+'"][data-equipment-item="0"] .equipment-list [data-item="0"][aria-pressed="true"]').waitFor();
+    }
+    await switchDiscipline('edit');
+    await switchDiscipline('cinema');
+    await page.locator('button[data-inspection="work"]').click();
     await page.locator('.discipline-skills').click();
     await page.locator('[data-branch="media"][aria-pressed="true"]').waitFor();
     await page.close();

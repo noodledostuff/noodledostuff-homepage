@@ -374,3 +374,8 @@
   .rooftop:not([data-open]) .rail .compact-label {display:block;font:600 13px/1.2 system-ui,sans-serif;}
   .rooftop:not([data-open]) .home-kit-picker {display:none;}
 }
+
+[data-open=discipline] .equipment-list {display:flex;flex-wrap:wrap;gap:4px;margin:8px 0 12px;}
+[data-open=discipline] .equipment-list li {padding:0;border:0;}
+[data-open=discipline] .equipment-list button {min-height:44px;padding:6px 11px;color:var(--ink);background:#1e3340;border:1px solid #657984;text-align:left;font:600 14px/1.2 system-ui,sans-serif;}
+[data-open=discipline] .equipment-list button[aria-pressed=true] {background:#d9eee7;color:#142421;border-color:#d9eee7;}

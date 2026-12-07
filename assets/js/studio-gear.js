@@ -34,7 +34,7 @@ export function studioGear(scene,actorScene,character,streetLights=scene,rigs=st
     socket.remove(original);socket.add(held);held.visible=false;
     return held;
   }
-  const kits={},bounds={},phase={value:1},viewer=new T.Vector3();
+  const kits={},bounds={},items={},phase={value:1},viewer=new T.Vector3();
   let slate,impeller,marker,sightlines,lock;
   const cluster=new T.Vector3(),tracked=new T.Vector3();
   const sensors=[new T.Vector3(-.75,1.34,-1.68),new T.Vector3(.86,1.34,-1.35)];
@@ -67,7 +67,13 @@ export function studioGear(scene,actorScene,character,streetLights=scene,rigs=st
       slate=mountGrip('model_slate',equipment);impeller=equipment.getObjectByName('Impeller');
       impeller.position.set(.82,.652,-1.1);set.add(impeller);
     }
-    bounds[key]=[framingCorners(set),framingCorners(held)];
+    const stageBounds=framingCorners(set),handBounds=framingCorners(held);
+    bounds[key]=[stageBounds,handBounds];
+    items[key]=[handBounds,stageBounds];
+    if(key==='edit')set.traverse(part=>{
+      if(part.material?.name==='review face')items.edit[1]=framingCorners(part);
+    });
+    if(key==='model')items.model=[stageBounds,framingCorners(slate),framingCorners(impeller)];
     const surfaces=new Set();
     for(const part of [set,held,key==='model' && slate])if(part)part.traverse(node=>{if(node.material)surfaces.add(node.material);});
     for(const material of surfaces){
@@ -176,5 +182,5 @@ export function studioGear(scene,actorScene,character,streetLights=scene,rigs=st
       });
     }
   }
-  return {mount,show,viewer,bounds};
+  return {mount,show,viewer,bounds,items};
 }

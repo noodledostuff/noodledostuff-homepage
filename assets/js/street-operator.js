@@ -172,6 +172,41 @@ export async function streetOperator(stage, world, compact = false, scene = new 
     return [centre.y,radius+.09,angle,pitch,fov,centre.x,centre.z];
   }
 
+  function frameItem(key,index,w,h){
+    const item=kit.items[key]?.[index];
+    if(!item?.points.length)return;
+    item.root.updateWorldMatrix(true,false);
+    centre.set(0,0,0);
+    for(const [i,corner] of item.points.entries()){
+      marks[i].copy(corner).applyMatrix4(item.root.matrixWorld).sub(mark.position);
+      centre.add(marks[i]);
+    }
+    centre.multiplyScalar(1/item.points.length);
+    const portrait=h>w,reading=(key==='edit' && index===0) || (key==='model' && index===1);
+    let angle={cinema:index ? -.34 : -.40,edit:-.65,model:.25,mocap:index ? .45 : .18,live:index ? 3.02 : .04}[key];
+    let pitch=key==='live' && index===1 ? .67 : key==='model' && index===2 ? .35 : .14;
+    let eyeDistance=Infinity;
+    if(reading){
+      operator.head.getWorldPosition(head).sub(mark.position);
+      back.subVectors(head,centre);eyeDistance=Math.max(.16,back.length()*.78);back.normalize();
+      angle=Math.atan2(back.x,back.z);pitch=Math.asin(T.MathUtils.clamp(back.y,-1,1));
+    }else back.set(Math.sin(angle)*Math.cos(pitch),Math.sin(pitch),Math.cos(angle)*Math.cos(pitch));
+    right.set(Math.cos(angle),0,-Math.sin(angle));up.crossVectors(back,right);
+    let fov=portrait ? 54 : 43;
+    const aspect=w/h,fitX=portrait ? .80 : .45,fitY=portrait ? .56 : .73,tan=Math.tan(fov*Math.PI/360);
+    let radius=.21,requiredTan=0;
+    for(let i=0;i<item.points.length;i++){
+      relative.copy(marks[i]).sub(centre);
+      const z=relative.dot(back),extent=Math.max(Math.abs(relative.dot(right))/(aspect*fitX),Math.abs(relative.dot(up))/fitY);
+      radius=Math.max(radius,z+extent/tan);
+      if(reading)requiredTan=Math.max(requiredTan,extent/Math.max(.08,eyeDistance-z));
+    }
+    if(reading && radius>eyeDistance){
+      radius=eyeDistance;fov=Math.max(fov,Math.min(84,Math.atan(requiredTan)*360/Math.PI));
+    }
+    return [centre.y,radius+.015,angle,pitch,fov,centre.x,centre.z];
+  }
+
   // A transition starts at the currently displayed orbit, including an interrupted move.
   let displayed, start, framingKey, startedAt, sampledAt, velocity, incoming;
   const moveDuration=1.45;
@@ -191,7 +226,8 @@ export async function streetOperator(stage, world, compact = false, scene = new 
       const [height,distance,angle] = cameraShot('turn',paused ? 0 : time,skill,view);
       const kit = view === 'equipment', detail = view === 'technique';
       if(kit || !detail || ['edit','mocap','cinema'].includes(skill)){
-        const fitted=frameSet(skill,view,w,h,portrait);shot=fitted.slice(0,5);aimX=fitted[5];aimZ=fitted[6];
+        const focused=kit && stage.dataset.equipmentItem!==undefined && frameItem(skill,Number(stage.dataset.equipmentItem),w,h);
+        const fitted=focused || frameSet(skill,view,w,h,portrait);shot=fitted.slice(0,5);aimX=fitted[5];aimZ=fitted[6];
       }else if(detail && skill==='model'){
         aimX=.71;aimZ=-1.22;shot=[.88,portrait ? 1.54 : 1.64,.24,.13,39];
       }else shot=[height,distance+(portrait ? (skill==='cinema' ? .90 : .5) : 0),angle,detail ? .06 : .25,32];
@@ -199,11 +235,12 @@ export async function streetOperator(stage, world, compact = false, scene = new 
     if (panel && !paused) {
       const sweep=time*.19;
       shot=[...shot];
-      shot[0]+=.035*Math.sin(sweep);shot[1]+=.096*Math.cos(sweep);
-      shot[2]+=.073*Math.sin(sweep*.81);
+      const drift=view==='equipment' ? Math.min(1,shot[1]*.4) : 1;
+      shot[0]+=.035*drift*Math.sin(sweep);shot[1]+=.096*drift*Math.cos(sweep);
+      shot[2]+=.073*drift*Math.sin(sweep*.81);
     }
     const target = [...shot,aimX,fraction,portrait ? (inspecting ? .085 : panel ? .15 : .035) : 0,aimZ];
-    const key = [panel,skill,view,portrait,stage.hasAttribute('data-tree'),upgrade].join('/');
+    const key = [panel,skill,view,stage.dataset.equipmentItem,portrait,stage.hasAttribute('data-tree'),upgrade].join('/');
     if (key !== framingKey) {
       start=displayed || target;incoming=velocity;
       startedAt=displayed ? time : time-moveDuration;framingKey=key;

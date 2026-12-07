@@ -89,9 +89,23 @@
     for(const child of body.children)child.hidden=child===note ? work : !work;
     if(view==='equipment'){
       const items=el('ul',null,'equipment-list');
-      for(const item of tr(...equipment).split(' · '))items.append(el('li',item));
-      note.replaceChildren(el('h3',tr('On set','現場器材')),items);
-    }else note.replaceChildren(el('h3',tr(...title)),el('p',tr(...technique)));
+      const selected=stage.dataset.equipmentItem ?? (stage.dataset.skill==='live' ? '1' : '0');
+      stage.dataset.equipmentItem=selected;
+      for(const [index,label] of tr(...equipment).split(' · ').entries()){
+        const row=el('li'),button=el('button',label);button.type='button';
+        button.dataset.item=String(index);button.setAttribute('aria-pressed',String(button.dataset.item===selected));
+        button.addEventListener('click',()=>{
+          stage.dataset.equipmentItem=button.dataset.item;
+          for(const other of items.querySelectorAll('button'))other.setAttribute('aria-pressed',String(other===button));
+          stage.dispatchEvent(new Event('recordchange'));
+        });
+        row.append(button);items.append(row);
+      }
+      note.replaceChildren(el('h3',tr('Inspect equipment','檢視器材')),items);
+    }else{
+      delete stage.dataset.equipmentItem;
+      note.replaceChildren(el('h3',tr(...title)),el('p',tr(...technique)));
+    }
     if(!work){
       const [record,en,zh]=projects[stage.dataset.skill];
       note.append(link(tr(en,zh)+' →',files.missions+'#'+record));
@@ -323,6 +337,7 @@
     if(key==='discipline' && !kit){history.replaceState(null,'','#lobby');return renderRoute();}
     if(key==='missions')picker.value='';
     if(kit){
+      if(stage.dataset.skill!==kit.dataset.kit)delete stage.dataset.equipmentItem;
       stage.dataset.skill=kit.dataset.kit;picker.value=kit.dataset.kit;
       stage.style.setProperty('--kit-poster','url("'+new URL('media/main-street/'+kit.dataset.kit+'.webp?v=street-studio-2',asset).href+'")');
       stage.querySelectorAll('[data-kit]').forEach(b=>b.classList.toggle('equipped',b===kit));
