@@ -6,7 +6,7 @@ import {unpackPacket} from './street-packet.js';
 export const disciplines=['cinema','edit','model','mocap','live'];
 export async function loadStudioEquipment(key){
   if(!disciplines.includes(key))throw Error('Unknown discipline');
-  const url=new URL('../models/equipment/'+key+'.glb.gz?v=3',import.meta.url);
+  const url=new URL('../models/equipment/'+key+'.glb.gz?v='+(key==='live' ? 4 : 3),import.meta.url);
   const response=await fetch(url);
   if(!response.ok)throw Error('Equipment download failed ('+response.status+')');
   const bytes=await unpackPacket(response.body);
@@ -74,12 +74,11 @@ export function studioGear(scene,actorScene,character,streetLights=scene,rigs=st
       if(part.material?.name==='review face')items.edit[1]=framingCorners(part);
     });
     if(key==='model'){
-      const cabinet=set.getObjectByName('LED_cabinet_2');
+      const cabinet=set.getObjectByName('LED_cabinet_3');
       items.model=[cabinet ? framingCorners(cabinet) : stageBounds,framingCorners(slate),framingCorners(impeller)];
     }
-    if(key==='live')set.traverse(part=>{
-      if(part.material?.name==='Fader caps and pointers, white')items.live[1]=framingCorners(part);
-    });
+    const faders=key==='live' && set.getObjectByName('Fader_bank_13_24');
+    if(faders)items.live[1]=framingCorners(faders);
     const surfaces=new Set();
     for(const part of [set,held,key==='model' && slate])if(part)part.traverse(node=>{if(node.material)surfaces.add(node.material);});
     for(const material of surfaces){
@@ -179,6 +178,7 @@ export function studioGear(scene,actorScene,character,streetLights=scene,rigs=st
         if(mark){
           lamp.position.set(mark[0],mark[1],mark[2]);
           if(key==='model')lamp.target.position.set(.82,.73,-1.10);
+          else if(key==='live')lamp.target.position.set(.51,.85,.43);
           else lamp.target.position.set(0,key==='cinema'?1.07:1.23,0);
           lamp.color.setHex(mark[3]);lamp.intensity=mark[4]*age;
         }else if(i===2 && screen){

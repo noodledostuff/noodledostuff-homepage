@@ -14,7 +14,7 @@ The conversational head and neck movement is adapted from Carnegie Mellon Graphi
 
 The production radio incorporates Innerscene’s [handheld two-way radio with antenna and belt clip](https://www.innerscene.com/tools/library/3d-parts/handheld-two-way-radio-with-antenna-and-belt-clip-bd1e137a), released under CC0. The editing monitor uses the housing, glass, hinge and connector geometry from the [Room Monitor Kit](https://3d.freegameui.net/en/models/room-monitor-kit), also released under CC0. The displayed frame and timeline come from the portfolio.
 
-The Live events scene uses Innerscene’s [32-channel console and steel stand](https://www.innerscene.com/tools/library/3d-parts/mixing-console-32-channels-on-stand-96d641e7), released under CC0. Its meter material emits light in the scene.
+The Live events scene uses Innerscene’s [32-channel console and steel stand](https://www.innerscene.com/tools/library/3d-parts/mixing-console-32-channels-on-stand-96d641e7), released under CC0. Its meter material emits light in the scene. The portfolio adds original channel labels and level markings to the desk surface.
 
 The Real-time 3D set uses three instances of the [LED Wall Panel Module](https://3dassets.dev/assets/live-music-venue-and-festival-stage-led-wall-panel-ec4dcd40) by 3D Assets (CC0). Its ground supports use the [steel base plate](https://3dassets.dev/assets/live-music-venue-and-festival-stage-ground-support-bas-c4711f51) and matching vertical tower from the same CC0 stage kit. The wall displays a tone-mapped horizon crop of the street’s Shanghai waterfront panorama with a camera-dependent projection.
 

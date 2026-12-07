@@ -127,9 +127,10 @@ try {
     await page.locator('.panel-body a[href^="mailto:"]').first().waitFor();
     assert.equal(await page.locator('.panel-body a[href$=".pdf"]').count(),2);
     await page.locator('.close').click();
+    await page.locator('.rooftop:not([data-open])').waitFor();
     const equipmentLoaded=page.waitForResponse(r=>r.url().includes('/models/equipment/cinema.glb') && r.ok());
     const homePicker=page.locator('.home-kit-picker');
-    if(await homePicker.isVisible())await homePicker.selectOption('cinema');
+    if(height>width)await homePicker.selectOption('cinema');
     else await page.locator('.rail [data-kit="cinema"]').click();
     await equipmentLoaded;
     await page.locator('button[data-inspection="equipment"]').click();
@@ -138,8 +139,8 @@ try {
     await page.locator('[data-equipment-item="1"] .equipment-list [data-item="1"][aria-pressed="true"]').waitFor();
     async function switchDiscipline(key) {
       const button=page.locator('.rail [data-kit="'+key+'"]');
-      if(await button.isVisible())await button.click();
-      else await page.locator('.kit-picker').selectOption(key);
+      if(height>width)await page.locator('.kit-picker').selectOption(key);
+      else await button.click();
       await page.locator('[data-skill="'+key+'"][data-equipment-item="0"] .equipment-list [data-item="0"][aria-pressed="true"]').waitFor();
     }
     await switchDiscipline('edit');

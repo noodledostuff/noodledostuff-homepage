@@ -363,6 +363,10 @@
   .operations .all-work-command {background:#27423f;color:#ecfff8;}
   .operations button:not(.work-index) span {font-size:13px;}
   .rooftop .inspection button {font-size:14px;}
+  .rooftop:not([data-open]) .view-tools {grid-area:stats;align-self:start;margin-inline-end:50px;}
+  .rooftop:not([data-clean]) .view-tools .eye {width:44px;padding:0;}
+  .rooftop:not([data-clean]) .eye .hide-hud {display:none;}
+  .rooftop[data-clean] .view-tools {margin-inline-end:0;}
 }
 
 
