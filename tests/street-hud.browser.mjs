@@ -39,6 +39,41 @@ try {
       });
       assert.ok(continuous,'An interrupted orbit must start at the displayed camera position');
     }
+    const clippedReviewDisplay=await page.evaluate(async({width,height})=>{
+      const {streetOperator}=await import('./assets/js/street-operator.js');
+      const {PerspectiveCamera,Scene,Vector3}=await import('./assets/vendor/three/three.module.min.js');
+      const stage=document.createElement('div');
+      Object.assign(stage.dataset,{open:'discipline',skill:'edit',inspection:'equipment',equipmentItem:'0'});
+      let ready=false;
+      const rig=await streetOperator(stage,undefined,false,new Scene(),key=>{ready=key==='edit';});
+      for(let i=0;i<180 && !ready;i++){rig.pose(1.7,0,true);await new Promise(requestAnimationFrame);}
+      if(!ready)return 'Review station failed to mount';
+      const tablet=rig.scene.getObjectByName('Kit_edit');
+      let monitor;
+      rig.scene.traverse(part=>{if(part.material?.name==='review face')monitor=part;});
+      if(!tablet || !monitor)return 'Missing display';
+      const camera=new PerspectiveCamera(50,width/height,.08,550),corner=new Vector3();
+      for(const time of [1.7,2,3,4,5]){
+        rig.pose(time,.1,false);rig.framing(camera,width,height,true);
+        for(const display of [tablet,monitor]){
+          let clipped=false;
+          display.traverse(part=>{
+            if(!part.isMesh)return;
+            part.geometry.computeBoundingBox();
+            const {min,max}=part.geometry.boundingBox;
+            for(const x of [min.x,max.x])for(const y of [min.y,max.y])for(const z of [min.z,max.z]){
+              part.localToWorld(corner.set(x,y,z)).project(camera);
+              const u=(corner.x+1)/2,v=(1-corner.y)/2;
+              if(u<0 || u>(height>width ? 1 : .69) || v<(height>width ? .08 : 0) ||
+                v>(height>width ? .69 : 1) || Math.abs(corner.z)>1)clipped=true;
+            }
+          });
+          if(clipped)return display.name+' clipped at '+time;
+        }
+      }
+      return '';
+    },{width,height});
+    assert.equal(clippedReviewDisplay,'','Both picture-review displays must fit the visible stage');
     if(width===1000){
       const drift=await page.evaluate(async()=>{
         const {createOperator}=await import('./assets/js/operator.js?v=opening-10');

@@ -93,14 +93,14 @@ export async function streetOperator(stage, world, compact = false, scene = new 
   const centre=new T.Vector3(),relative=new T.Vector3(),marks=Array.from({length:32},()=>new T.Vector3());
   const stations={
     cinema:[[-.94,.02,-1.84],[-.94,1.53,-1.84],[.91,.02,-1.12],[.91,1.88,-1.12]],
-    edit:[[.53,.68,-1.05],[1.20,1.40,-1.05]],
+    edit:[[.02,.68,-1.12],[.69,1.40,-1.12]],
     model:[[-1.16,.44,-1.98],[1.86,1.48,-1.98],[.82,.70,-1.1]],
     mocap:[[-.76,.03,-1.68],[-.76,1.48,-1.68],[.87,.03,-1.34],[.87,1.48,-1.34]],
     live:[[-.43,.76,.17],[1.39,1.14,1.14]]
   };
   function frameSet(key,view,w,h,portrait){
     const details=view==='technique',wide=view==='equipment',desk=wide && key==='live';
-    const azimuth={cinema:details ? -.42 : wide ? -.34 : .19,edit:details ? -1.35 : wide ? -1.18 : portrait ? -1.23 : -1.55,model:wide ? -.28 : .18,mocap:wide ? .64 : .03,live:wide ? 2.95 : 2.16}[key];
+    const azimuth={cinema:details ? -.42 : wide ? -.34 : .19,edit:details ? -1.15 : wide ? -.90 : portrait ? -1.23 : -1.55,model:wide ? -.28 : .18,mocap:wide ? .64 : .03,live:wide ? 2.95 : 2.16}[key];
     const pitch=details && key==='edit' ? .54 : key==='live' ? (wide ? .63 : .26) : key==='edit' ? .25 : wide && key==='mocap' ? .34 : wide ? .13 : details ? .18 : .07;
     const fov=portrait ? 50 : 39, angle=azimuth+(wide ? .08 : 0);
     back.set(Math.sin(angle)*Math.cos(pitch),Math.sin(pitch),Math.cos(angle)*Math.cos(pitch));
@@ -109,25 +109,20 @@ export async function streetOperator(stage, world, compact = false, scene = new 
     let count=0;
     const point=(x,y,z)=>marks[count++].set(x,y,z);
     const insert=details && key==='edit';
-    if(wide && key!=='model' && kit.bounds[key]){
+    if(key==='edit' && kit.items.edit && (insert || wide)){
+      // Both display faces move relative to the camera as the operator checks the tablet.
+      for(const {root,points} of kit.items.edit){
+        root.updateWorldMatrix(true,false);
+        for(const corner of points)marks[count++].copy(corner).applyMatrix4(root.matrixWorld).sub(mark.position);
+      }
+      if(insert)point(head.x,head.y+.14,head.z);
+    }else if(wide && key!=='model' && kit.bounds[key]){
       // The wand and radio move with the hand. Fit the mounted equipment after the pose is applied.
       for(const {root,points} of kit.bounds[key]){
         root.updateWorldMatrix(true,false);
         for(const corner of points)marks[count++].copy(corner).applyMatrix4(root.matrixWorld).sub(mark.position);
       }
       point(head.x,head.y+.12,head.z);
-    }else if(insert){
-      const socket=operator.root.getObjectByName('Grip_'+key);
-      socket.getWorldPosition(relative).sub(mark.position);
-      point(relative.x-.19,relative.y-.12,relative.z);
-      point(relative.x+.19,relative.y+.15,relative.z);
-      if(key==='edit'){
-        point(head.x-.08,head.y+.10,head.z);
-        point(.54,.93,-1.05);point(1.18,1.31,-1.05);
-      }else{
-        point(head.x,head.y+.13,head.z);
-        point(head.x-.14,head.y-.14,head.z);
-      }
     }else if(key==='model' && portrait && !wide){
       point(head.x-.18,head.y+.16,head.z);point(head.x+.18,head.y-.55,head.z);
       point(.68,.69,-1.1);point(.97,.90,-1.1);
@@ -164,7 +159,7 @@ export async function streetOperator(stage, world, compact = false, scene = new 
     }
     centre.addScaledVector(right,(minX+maxX)/2).addScaledVector(up,(minY+maxY)/2).addScaledVector(back,(minZ+maxZ)/2);
     const tan=Math.tan(fov*Math.PI/360),halfHeight=portrait ? .59 : .80,halfWidth=portrait ? .86 : .48;
-    let radius=insert || (wide && key==='model') ? .68 : desk ? .8 : 1.45;
+    let radius=insert || (wide && (key==='model' || key==='edit')) ? .68 : desk ? .8 : 1.45;
     for(let i=0;i<count;i++){
       relative.copy(marks[i]).sub(centre);
       radius=Math.max(radius,relative.dot(back)+Math.max(Math.abs(relative.dot(right))/(tan*w/h*halfWidth),Math.abs(relative.dot(up))/(tan*halfHeight)));
@@ -172,7 +167,43 @@ export async function streetOperator(stage, world, compact = false, scene = new 
     return [centre.y,radius+.09,angle,pitch,fov,centre.x,centre.z];
   }
 
+  function reviewStation(w,h){
+    const screens=kit.items.edit;
+    if(!screens)return;
+    // Use the operator's eyeline so the shoulders cannot hide the tablet.
+    operator.head.getWorldPosition(head).sub(mark.position);
+    head.y+=.10;head.z-=.085;
+    let count=0;
+    back.set(0,0,0);
+    for(const {root,points} of screens){
+      root.updateWorldMatrix(true,false);
+      for(const corner of points){
+        const ray=marks[count++].copy(corner).applyMatrix4(root.matrixWorld).sub(mark.position).sub(head);
+        back.sub(relative.copy(ray).normalize());
+      }
+    }
+    if(!count)return;
+    back.normalize();
+    const angle=Math.atan2(back.x,back.z),pitch=Math.asin(back.y);
+    right.set(Math.cos(angle),0,-Math.sin(angle));up.crossVectors(back,right);
+    const portrait=h>w,aspect=w/h;
+    let tan=.30;
+    for(let i=0;i<count;i++){
+      const ray=marks[i],depth=-ray.dot(back);
+      if(depth<=.08)return;
+      tan=Math.max(tan,Math.abs(ray.dot(right))/(depth*aspect*(portrait ? .86 : .46)),
+        Math.abs(ray.dot(up))/(depth*(portrait ? .55 : .74)));
+    }
+    centre.copy(head).addScaledVector(back,-.55);
+    return [centre.y,.55,angle,pitch,Math.atan(tan)*360/Math.PI,centre.x,centre.z];
+  }
+
   function frameItem(key,index,w,h){
+    // Picture review opens on the paired workstation. Each display also has a close-up.
+    if(key==='edit'){
+      if(index===0)return reviewStation(w,h);
+      index--;
+    }
     const item=kit.items[key]?.[index];
     if(!item?.points.length)return;
     item.root.updateWorldMatrix(true,false);
@@ -227,7 +258,7 @@ export async function streetOperator(stage, world, compact = false, scene = new 
       const kit = view === 'equipment', detail = view === 'technique';
       if(kit || !detail || ['edit','mocap','cinema'].includes(skill)){
         const focused=kit && stage.dataset.equipmentItem!==undefined && frameItem(skill,Number(stage.dataset.equipmentItem),w,h);
-        const fitted=focused || frameSet(skill,view,w,h,portrait);shot=fitted.slice(0,5);aimX=fitted[5];aimZ=fitted[6];
+        const fitted=focused || (skill==='edit' && detail && reviewStation(w,h)) || frameSet(skill,view,w,h,portrait);shot=fitted.slice(0,5);aimX=fitted[5];aimZ=fitted[6];
       }else if(detail && skill==='model'){
         aimX=.71;aimZ=-1.22;shot=[.88,portrait ? 1.54 : 1.64,.24,.13,39];
       }else shot=[height,distance+(portrait ? (skill==='cinema' ? .90 : .5) : 0),angle,detail ? .06 : .25,32];
@@ -240,7 +271,7 @@ export async function streetOperator(stage, world, compact = false, scene = new 
       shot[2]+=.073*drift*Math.sin(sweep*.81);
     }
     const techniqueInset=inspecting && view==='technique' && (skill==='cinema' || skill==='mocap');
-    const offset=techniqueInset ? .15 : inspecting ? .085 : panel ? .15 : .035;
+    const offset=techniqueInset ? .15 : inspecting && skill==='model' && view==='technique' ? .15 : inspecting ? .085 : panel ? .15 : .035;
     const target = [...shot,aimX,fraction,portrait ? offset : 0,aimZ];
     const key = [panel,skill,view,stage.dataset.equipmentItem,portrait,stage.hasAttribute('data-tree'),upgrade].join('/');
     if (key !== framingKey) {

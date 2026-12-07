@@ -12,7 +12,7 @@
         if(threaded){
           try {
             const canvas=document.createElement('canvas'),offscreen=canvas.transferControlToOffscreen();
-            const worker=new Worker(new URL('../js/street-gpu.js?v=discipline-17',models),{name:'street-render'});
+            const worker=new Worker(new URL('../js/street-gpu.js?v=discipline-19',models),{name:'street-render'});
             worker.onerror=event=>{window.streetRenderFailure=event.message || 'GPU worker failed to start';};
             worker.postMessage({type:'warm',canvas:offscreen},[offscreen]);
             window.streetWarmCanvas=canvas;
@@ -21,7 +21,7 @@
         }
         if(!window.streetRenderWorker){
           const gpu=document.createElement('script');
-          gpu.src=new URL('../js/street-gpu.js?v=discipline-17',models);
+          gpu.src=new URL('../js/street-gpu.js?v=discipline-19',models);
           gpu.fetchPriority='high';
           window.streetGPUReady=new Promise(resolve=>{gpu.onload=gpu.onerror=resolve;});
           document.head.append(gpu);
@@ -51,16 +51,16 @@
     <link rel="alternate" hreflang="zh-HK" href="https://www.noodledostuff.com/zh-hk/contact.html">
     <link rel="alternate" hreflang="en-HK" href="https://www.noodledostuff.com/contact.html">
     <link rel="alternate" hreflang="x-default" href="https://www.noodledostuff.com/contact.html">
-    <link rel="stylesheet" href="assets/css/lobby.css?v=discipline-17">
+    <link rel="stylesheet" href="assets/css/lobby.css?v=discipline-19">
     <script src="assets/js/skill-meta.js" defer></script>
     <script src="assets/js/site.js" defer></script>
-    <script src="assets/js/lobby.js?v=discipline-17" defer></script>
-    <link rel="modulepreload" fetchpriority="high" href="assets/js/street-runtime.js?v=discipline-17">
-    <script type="module" src="assets/js/street-view.js?v=discipline-17"></script>
+    <script src="assets/js/lobby.js?v=discipline-19" defer></script>
+    <link rel="modulepreload" fetchpriority="high" href="assets/js/street-runtime.js?v=discipline-19">
+    <script type="module" src="assets/js/street-view.js?v=discipline-19"></script>
   </head>
   <body class="game-page">
     <main id="main" class="rooftop" data-pose="turn" data-entry="contact" aria-label="Mong Kok Main street lobby"></main>
-    <script src="assets/js/hud.js?v=discipline-17"></script>
+    <script src="assets/js/hud.js?v=discipline-19"></script>
     <template id="record-source">
       <section class="hero hero--compact">
         <div class="hero-inner">

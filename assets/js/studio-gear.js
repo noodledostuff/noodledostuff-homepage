@@ -61,7 +61,7 @@ export function studioGear(scene,actorScene,character,streetLights=scene,rigs=st
     if(key==='edit'){
       const stand=new T.Vector3(.86,0,-1.05);
       set.rotation.y=-.65;
-      set.position.copy(stand).sub(stand.clone().applyQuaternion(set.quaternion));
+      set.position.set(.35,0,-1.12).sub(stand.clone().applyQuaternion(set.quaternion));
     }
     if(key==='model'){
       slate=mountGrip('model_slate',equipment);impeller=equipment.getObjectByName('Impeller');
@@ -130,7 +130,7 @@ export function studioGear(scene,actorScene,character,streetLights=scene,rigs=st
   }
   const lightPlans={
     cinema:[[.91,1.70,-1.12,0xffdfb7,22],[-.94,1.29,-1.84,0xd6e9ff,14]],
-    edit:[[.86,1.09,-1.03,0xc1d6ea,1.6]],
+    edit:[[.35,1.09,-1.10,0xc1d6ea,1.6]],
     model:[[.96,1.10,-1.93,0xb5d5ff,5.2],[-.52,1.08,-1.94,0xf0cc9d,3.4]],
     mocap:[[.86,1.34,-1.35,0xee4535,.18],[-.75,1.34,-1.68,0xee4535,.18]],
     live:[[.48,1.09,.90,0x78e997,.55]]

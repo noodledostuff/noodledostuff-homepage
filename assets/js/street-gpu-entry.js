@@ -123,7 +123,7 @@ if(typeof document!=='undefined'){
     if(event.data.type==='warm'){
       try{self.streetEarlyGPU=warm(event.data.canvas);}
       catch(error){self.postMessage({type:'error',value:String(error)});return;}
-      import(new URL('street-render-worker.js?v=discipline-17',self.location.href).href).then(()=>{
+      import(new URL('street-render-worker.js?v=discipline-19',self.location.href).href).then(()=>{
         for(const message of pending)self.onmessage(message);
       }).catch(error=>self.postMessage({type:'error',value:String(error)}));
     }else pending.push(event);
