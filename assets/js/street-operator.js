@@ -1,5 +1,5 @@
 import * as T from '../vendor/three/three.module.min.js';
-import {createOperator} from './operator.js?v=opening-10';
+import {createOperator} from './operator.js?v=opening-11';
 import {studioGear,studioLights,loadStudioEquipment} from './studio-gear.js?v=worker-1';
 import {cameraShot, levelUpShot, lobbyAngle, lobbyDuration} from './shots.js';
 

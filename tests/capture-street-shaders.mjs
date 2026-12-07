@@ -6,7 +6,7 @@ const {chromium} = require(process.env.PLAYWRIGHT_CORE_PATH || 'playwright-core'
 const browser = await chromium.launch({channel:'chrome'});
 try {
   const page = await browser.newPage({reducedMotion:'reduce'});
-  await page.route('**/street-programs.js*',route => route.abort());
+  await page.route('**/street-gpu.js*',route => route.abort());
   await page.addInitScript(() => {
     const sources = new Map(), ids = new Map(), attachments = new Map(), bindings = new Map();
     const stages = [], programs = new Map(), pairs=new Map(), inputLayouts=new Map();

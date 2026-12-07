@@ -1,7 +1,5 @@
-const boot=import('./street-boot.js?v=opening-10');
-const runtime=import('./street-runtime.js?v=opening-10');
-import('./street-programs.js?v=2').catch(()=>{});
-
+const boot=import('./street-boot.js?v=opening-11');
+const runtime=import('./street-runtime.js?v=opening-11');
 
 // Only the UI state that affects a shot crosses the thread boundary.
 const display=new EventTarget(),stage=new EventTarget();
@@ -41,8 +39,9 @@ self.onmessage=async ({data})=>{
     if(data.type==='init'){
       if(typeof requestAnimationFrame!=='function')throw Error('Worker animation unavailable');
       state(data.state);
-      data.canvas.width=data.canvas.height=1;
-      const gl=data.canvas.getContext('webgl2',{alpha:true,depth:true,stencil:true,antialias:false});
+      data.canvas=self.streetEarlyGPU?.canvas || data.canvas;
+      if(!self.streetEarlyGPU)data.canvas.width=data.canvas.height=1;
+      const gl=self.streetEarlyGPU?.gl || data.canvas.getContext('webgl2',{alpha:true,depth:true,stencil:true,antialias:false});
       if(!gl)throw Error('Worker WebGL2 unavailable');
       (await boot).openStreetCanvas(data.canvas,assets,gl);
       const {mountStreet}=await runtime;

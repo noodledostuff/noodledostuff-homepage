@@ -1,7 +1,7 @@
 import {streetFromLayout,preparedAsset} from './street-layout.js';
 import { streetWeather } from './street-weather.js?v=quality-3';
-import { streetOperator } from './street-operator.js?v=opening-10';
-import {packedGeometry,sceneBuffer,streetBoot,streetResponse} from './street-boot.js?v=opening-10';
+import { streetOperator } from './street-operator.js?v=opening-11';
+import {packedGeometry,sceneBuffer,streetBoot,streetResponse} from './street-boot.js?v=opening-11';
 import * as T from '../vendor/three/three.module.min.js';
 import { MeshoptDecoder } from '../vendor/meshoptimizer/meshopt_decoder.module.js';
 import { Reflector } from '../vendor/three/Reflector.js';
