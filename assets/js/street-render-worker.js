@@ -1,12 +1,5 @@
-const street=new URL('../models/hong-kong-street/',import.meta.url);
-self.streetRequests=new Map(['shanghai-opening.webp','Maps/crossing-light-opening.webp',
-  'textures/billboard-parallel-phantasia.webp','textures/billboard-angela-pang-growth.webp',
-  'Maps/rain-roofs.webp','Maps/moon-shadow.webp','Maps/junction-shadow.webp'].map(file=>{
-  const url=new URL(file,street).href;
-  return [url,fetch(url).catch(()=>null)];
-}));
-const boot=import('./street-boot.js?v=opening-9');
-const runtime=import('./street-runtime.js?v=opening-9');
+const boot=import('./street-boot.js?v=opening-10');
+const runtime=import('./street-runtime.js?v=opening-10');
 import('./street-programs.js?v=2').catch(()=>{});
 
 
@@ -24,7 +17,7 @@ display.materialsReady=()=>{if(!lastMaterials)display.send('materials',true);las
 stage.dataset={};
 stage.hasAttribute=key=>key==='data-tree' && 'tree' in stage.dataset;
 const assets={},resolve={};
-for(const key of ['layout','surfaces','portrait'])assets[key]=new Promise(done=>{resolve[key]=done;});
+for(const key of ['layout','surfaces','portrait','images'])assets[key]=new Promise(done=>{resolve[key]=done;});
 
 function state(value){
   Object.assign(display,value.viewport);

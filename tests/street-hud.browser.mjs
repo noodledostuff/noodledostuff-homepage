@@ -41,7 +41,7 @@ try {
     }
     if(width===1000){
       const drift=await page.evaluate(async()=>{
-        const {createOperator}=await import('./assets/js/operator.js?v=opening-9');
+        const {createOperator}=await import('./assets/js/operator.js?v=opening-10');
         const {Vector3}=await import('./assets/vendor/three/three.module.min.js');
         const actor=await createOperator();
         const feet=['Left','Right'].map(side=>actor.root.getObjectByName('mixamorig'+side+'Foot'));
@@ -61,7 +61,7 @@ try {
     }
     if(width===1000){
       const performances=await page.evaluate(async()=>{
-        const {createOperator}=await import('./assets/js/operator.js?v=opening-9');
+        const {createOperator}=await import('./assets/js/operator.js?v=opening-10');
         const {Vector3}=await import('./assets/vendor/three/three.module.min.js');
         const actor=await createOperator(),rows=[];
         let skin;actor.root.traverse(n=>{if(n.morphTargetDictionary?.jawOpen!==undefined)skin=n;});

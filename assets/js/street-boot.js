@@ -133,19 +133,34 @@ async function preparePrograms(gl) {
   return {take,dispose};
 }
 
-async function depthImages() {
-  const maps=new URL('../models/hong-kong-street/Maps/',import.meta.url);
-  return Promise.all(['rain-roofs','moon-shadow','junction-shadow'].map(async name=>{
-    const response=await streetResponse(new URL(name+'.webp',maps));
-    if(!response.ok)throw Error('Unavailable shadow texture');
-    return createImageBitmap(await response.blob(),{premultiplyAlpha:'none',colorSpaceConversion:'none'});
-  }));
+const imageFiles=['shanghai-opening.webp','Maps/crossing-light-opening.webp','textures/billboard-parallel-phantasia.webp',
+  'textures/billboard-angela-pang-growth.webp','Maps/rain-roofs.webp','Maps/moon-shadow.webp','Maps/junction-shadow.webp'];
+
+function openingImages(bytes){
+  const base=new URL('../models/hong-kong-street/',import.meta.url);
+  const packet=(bytes || streetResponse(new URL('Maps/opening-images-v2.bin',base)).then(r=>r.arrayBuffer())).then(buffer=>{
+    const view=new DataView(buffer);
+    let offset=imageFiles.length*4;
+    const files=new Map(imageFiles.map((name,index)=>{
+      const length=view.getUint32(index*4,true),url=new URL(name,base).href;
+      const blob=new Blob([new Uint8Array(buffer,offset,length)],{type:'image/webp'});
+      offset+=length;return [url,blob];
+    }));
+    if(offset!==buffer.byteLength)throw Error('Invalid opening image packet');
+    return files;
+  }).catch(()=>new Map());
+  async function decode(url,flip=false){
+    const files=await packet;
+    const blob=files.get(url.href) || await (await streetResponse(url)).blob();
+    return createImageBitmap(blob,{imageOrientation:flip?'flipY':'none',premultiplyAlpha:'none',colorSpaceConversion:'none'});
+  }
+  return {decode,depths:Promise.all(imageFiles.slice(4).map(name=>decode(new URL(name,base)))).catch(()=>null)};
 }
 
 export let streetBoot;
 
-export function openStreetCanvas(canvas,{layout,surfaces,portrait}={},context=null) {
-  const depths=depthImages().catch(()=>null);
+export function openStreetCanvas(canvas,{layout,surfaces,portrait,images:bytes}={},context=null) {
+  const images=openingImages(bytes);
   if(!context)canvas.width=canvas.height=1;
   const gl = context || canvas.getContext('webgl2',{alpha:true,depth:true,stencil:true,antialias:false});
   if (!gl) return;
@@ -156,7 +171,7 @@ export function openStreetCanvas(canvas,{layout,surfaces,portrait}={},context=nu
   const maxAnisotropy=filtering ? gl.getParameter(filtering.MAX_TEXTURE_MAX_ANISOTROPY_EXT) : 1;
   for(const name of ['WEBGL_clip_cull_distance','OES_texture_float_linear','EXT_color_buffer_half_float','WEBGL_multisampled_render_to_texture'])gl.getExtension(name);
   const programs=gl.getExtension('EXT_color_buffer_float') ? preparePrograms(gl).catch(()=>null) : null;
-  return streetBoot={canvas,gl,layout,surfaces,portrait,programs,depths,maxAnisotropy};
+  return streetBoot={canvas,gl,layout,surfaces,portrait,programs,images,depths:images.depths,maxAnisotropy};
 }
 if(typeof document!=='undefined' && document.querySelector('script[data-street-boot]') &&
     !globalThis.streetThread && new URL(location.href).searchParams.get('scene')!=='light' && 'DecompressionStream' in globalThis){

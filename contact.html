@@ -11,27 +11,19 @@
         const threaded=window.Worker && window.OffscreenCanvas && window.createImageBitmap &&
           HTMLCanvasElement.prototype.transferControlToOffscreen && matchMedia('(pointer:coarse)').matches;
         if(threaded){
-          try { window.streetRenderWorker=new Worker(new URL('../js/street-render-worker.js?v=1',models),{type:'module',name:'street-render'}); }
+          try { window.streetRenderWorker=new Worker(new URL('../js/street-render-worker.js?v=2',models),{type:'module',name:'street-render'}); }
           catch { /* Use the main-thread renderer if worker startup is unavailable. */ }
         }
-        window.streetRequests = new Map(['portrait-v9-start.glb.gz',
+        window.streetRequests = new Map(['portrait-v9-start.glb.gz','hong-kong-street/Maps/opening-images-v2.bin',
           'hong-kong-street/Maps/street-layout-v1.bin.gz','hong-kong-street/Maps/street-surfaces-v1.glb.gz',
           'portrait-v9-geometry.bin.gz'].map(file => {
           const url = new URL(file,models).href;
           return [url,fetch(url).catch(() => null)];
         }));
-        if(!window.streetRenderWorker)for (const file of ['shanghai-opening.webp','Maps/crossing-light-opening.webp',
-          'textures/billboard-parallel-phantasia.webp','textures/billboard-angela-pang-growth.webp']) {
-          const link = document.createElement('link');
-          link.rel = 'preload'; link.as = 'image';
-          if (!file.startsWith('Maps/')) link.crossOrigin = 'anonymous';
-          link.href = new URL('hong-kong-street/'+file,models);
-          document.head.append(link);
-        }
       }
     </script>
-    <script src="assets/js/street-preload.js"></script>
-    <script type="module" async data-street-boot src="assets/js/street-boot.js?v=opening-9"></script>
+    <script src="assets/js/street-preload.js?v=2"></script>
+    <script type="module" async data-street-boot src="assets/js/street-boot.js?v=opening-10"></script>
     <title>Contact | YU Kwan Yin Timothy</title>
     <meta name="description" content="Contact YU Kwan Yin Timothy for virtual production stages, live event technology, filmmaking, VFX, systems engineering and production software.">
     <link rel="canonical" href="https://www.noodledostuff.com/contact.html">
@@ -51,8 +43,8 @@
     <script src="assets/js/skill-meta.js" defer></script>
     <script src="assets/js/site.js" defer></script>
     <script src="assets/js/lobby.js?v=mobile-1" defer></script>
-    <link rel="modulepreload" href="assets/js/street-runtime.js?v=opening-9">
-    <script type="module" src="assets/js/street-view.js?v=opening-9"></script>
+    <link rel="modulepreload" href="assets/js/street-runtime.js?v=opening-10">
+    <script type="module" src="assets/js/street-view.js?v=opening-10"></script>
   </head>
   <body class="game-page">
     <main id="main" class="rooftop" data-pose="turn" data-entry="contact" aria-label="Mong Kok Main street lobby"></main>

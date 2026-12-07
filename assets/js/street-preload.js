@@ -53,6 +53,13 @@
       matchMedia('(prefers-reduced-data: reduce)').matches},[offscreen]);
     window.streetThread={worker,canvas,pending,state};
     delete window.streetPreparation;
+    const imageURL=new URL(maps+'opening-images-v2.bin',models).href;
+    const imageResponse=requests.get(imageURL) || fetch(imageURL);
+    requests.delete(imageURL);
+    imageResponse.then(r=>r.arrayBuffer()).then(value=>{
+      worker.postMessage({type:'asset',name:'images',value},[value]);
+    }).catch(()=>worker.postMessage({type:'asset',name:'images',value:null}));
+
     for(const [name,result] of Object.entries(preparation))result.then(value=>{
       if(!value && window.streetThread?.worker===worker)worker.postMessage({type:'asset',name,value:null});
     });

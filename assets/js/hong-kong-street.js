@@ -1,7 +1,7 @@
 import {streetFromLayout,preparedAsset} from './street-layout.js';
 import { streetWeather } from './street-weather.js?v=quality-3';
-import { streetOperator } from './street-operator.js?v=opening-9';
-import {packedGeometry,sceneBuffer,streetBoot,streetResponse} from './street-boot.js?v=opening-9';
+import { streetOperator } from './street-operator.js?v=opening-10';
+import {packedGeometry,sceneBuffer,streetBoot,streetResponse} from './street-boot.js?v=opening-10';
 import * as T from '../vendor/three/three.module.min.js';
 import { MeshoptDecoder } from '../vendor/meshoptimizer/meshopt_decoder.module.js';
 import { Reflector } from '../vendor/three/Reflector.js';
@@ -16,6 +16,9 @@ const views = [
 
 // The WebP stores log-encoded linear HDR. Decode before the sky enters either reflection pass.
 async function sceneTexture(url){
+  if(streetBoot?.images && /(?:opening|billboard-[^/]+)\.webp$/.test(url.pathname) && typeof createImageBitmap==='function'){
+    const texture=new T.Texture(await streetBoot.images.decode(url,true));texture.needsUpdate=true;return texture;
+  }
   if(typeof document!=='undefined')return new T.TextureLoader().loadAsync(url.href);
   const response=await streetResponse(url);
   if(!response.ok)throw Error('Unable to load '+url.pathname);
@@ -313,9 +316,9 @@ async function refineSurfaces(parser, baseURL, renderer) {
 }
 
 async function openingRadiance(baseURL) {
-  const response=await streetResponse(new URL('crossing-light-opening.webp',baseURL));
-  if(!response.ok)throw Error('Opening light probe unavailable');
-  const image=await createImageBitmap(await response.blob(),{colorSpaceConversion:'none',premultiplyAlpha:'none'});
+  const url=new URL('crossing-light-opening.webp',baseURL);
+  const image=streetBoot?.images ? await streetBoot.images.decode(url) :
+    await createImageBitmap(await (await streetResponse(url)).blob(),{colorSpaceConversion:'none',premultiplyAlpha:'none'});
   const canvas=typeof OffscreenCanvas==='function' ? new OffscreenCanvas(image.width,image.height) : document.createElement('canvas');
   canvas.width=image.width;canvas.height=image.height;
   const context=canvas.getContext('2d',{willReadFrequently:true});
