@@ -1,10 +1,11 @@
+import {streetFromLayout,preparedAsset} from './street-layout.js';
 import { streetWeather } from './street-weather.js?v=quality-3';
-import { streetOperator } from './street-operator.js?v=opening-8';
-import {packedGeometry,sceneBuffer,streetBoot} from './street-boot.js?v=opening-8';
+import { streetOperator } from './street-operator.js?v=opening-9';
+import {packedGeometry,sceneBuffer,streetBoot,streetResponse} from './street-boot.js?v=opening-9';
 import * as T from '../vendor/three/three.module.min.js';
 import { MeshoptDecoder } from '../vendor/meshoptimizer/meshopt_decoder.module.js';
 import { Reflector } from '../vendor/three/Reflector.js';
-import { GLTFLoader } from '../vendor/three-vrm/runtime.js';
+import {sceneLoader} from './street-loader.js';
 
 const views = [
   [[191.6, 1.72, -3], [193.3, 4.2, -39], 60],
@@ -14,10 +15,16 @@ const views = [
 ];
 
 // The WebP stores log-encoded linear HDR. Decode before the sky enters either reflection pass.
+async function sceneTexture(url){
+  if(typeof document!=='undefined')return new T.TextureLoader().loadAsync(url.href);
+  const response=await streetResponse(url);
+  if(!response.ok)throw Error('Unable to load '+url.pathname);
+  const bitmap=await createImageBitmap(await response.blob(),{imageOrientation:'flipY',colorSpaceConversion:'none',premultiplyAlpha:'none'});
+  const texture=new T.Texture(bitmap);texture.needsUpdate=true;return texture;
+}
+
 async function panoramaTexture(file) {
-  const panorama = await new T.TextureLoader().loadAsync(
-    new URL('../models/hong-kong-street/' + file, import.meta.url).href
-  );
+  const panorama=await sceneTexture(new URL('../models/hong-kong-street/'+file,import.meta.url));
   panorama.wrapS = T.RepeatWrapping;
   return panorama;
 }
@@ -275,21 +282,20 @@ async function refineSurfaces(parser, baseURL, renderer) {
         const blob = await response.blob();
         for (const [index,offset,length] of pack.textures) {
           const texture = await parser.getDependency('texture',index);
-          const url = URL.createObjectURL(blob.slice(offset,offset+length,'image/webp'));
-          try {
-            const image = new Image();
-            image.src = url;
-            await image.decode();
-            // Immutable WebGL storage must be reallocated for the larger mip chain.
-            texture.dispose();
-            texture.image = image;
-            texture.needsUpdate = true;
-            // Spread GPU uploads across frames, including when motion is paused.
-            await new Promise(requestAnimationFrame);
-            renderer.initTexture(texture);
-          } finally {
-            URL.revokeObjectURL(url);
+          const part=blob.slice(offset,offset+length,'image/webp');
+          let image;
+          if(typeof createImageBitmap==='function'){
+            image=await createImageBitmap(part,{imageOrientation:texture.flipY?'flipY':'none',colorSpaceConversion:'none',premultiplyAlpha:'none'});
+          }else{
+            const url=URL.createObjectURL(part);
+            try{image=new Image();image.src=url;await image.decode();}
+            finally{URL.revokeObjectURL(url);}
           }
+          texture.dispose();
+          texture.image=image;
+          texture.needsUpdate=true;
+          await new Promise(requestAnimationFrame);
+          renderer.initTexture(texture);
         }
       } catch (error) {
         if (!retried.has(pack)) {
@@ -307,13 +313,13 @@ async function refineSurfaces(parser, baseURL, renderer) {
 }
 
 async function openingRadiance(baseURL) {
-  const image = new Image();
-  image.src = new URL('crossing-light-opening.webp',baseURL).href;
-  await image.decode();
-  const canvas = document.createElement('canvas');
-  canvas.width = image.naturalWidth; canvas.height = image.naturalHeight;
-  const context = canvas.getContext('2d',{willReadFrequently:true});
-  context.drawImage(image,0,0);
+  const response=await streetResponse(new URL('crossing-light-opening.webp',baseURL));
+  if(!response.ok)throw Error('Opening light probe unavailable');
+  const image=await createImageBitmap(await response.blob(),{colorSpaceConversion:'none',premultiplyAlpha:'none'});
+  const canvas=typeof OffscreenCanvas==='function' ? new OffscreenCanvas(image.width,image.height) : document.createElement('canvas');
+  canvas.width=image.width;canvas.height=image.height;
+  const context=canvas.getContext('2d',{willReadFrequently:true});
+  context.drawImage(image,0,0);image.close();
   const bytes = context.getImageData(0,0,canvas.width,canvas.height).data;
   const lut = Uint16Array.from({length:256},(_,i) => T.DataUtils.toHalfFloat((2**(i*18/255)-1)/512));
   const data = new Uint16Array(bytes.length);
@@ -341,14 +347,39 @@ function decodeRadiance(buffer) {
   return data;
 }
 
-export async function mountStreet(canvas, stage, compact = false, saveData = false) {
+function compileMaterials(renderer,scene,camera) {
+  const variants=new Set(),samples=new T.Group();
+  scene.traverseVisible(node=>{
+    if(!node.isMesh)return;
+    const shape=node.geometry;
+    const key=[node.material.id,!!node.isInstancedMesh,!!node.isSkinnedMesh,!!shape.attributes.tangent,
+      !!shape.attributes.color,Object.keys(shape.morphAttributes).join(',')].join('/');
+    if(variants.has(key))return;
+    variants.add(key);
+    // compileAsync reads these meshes and the original scene's lights. They keep their parents.
+    samples.children.push(node);
+  });
+  return renderer.compileAsync(samples,camera,scene);
+}
+
+export async function mountStreet(canvas, stage, compact = false, saveData = false, display = null) {
   const boot = stage && !compact && streetBoot;
-  if (boot) {
+  if (boot && canvas!==boot.canvas) {
     for (const attr of canvas.attributes) boot.canvas.setAttribute(attr.name,attr.value);
     canvas.replaceWith(boot.canvas);
     canvas = boot.canvas;
   }
-  const renderer = new T.WebGLRenderer({canvas,context:boot?.gl,antialias:false});
+  const doc=globalThis.document;
+  const width=()=>display ? display.width : canvas.clientWidth;
+  const height=()=>display ? display.height : canvas.clientHeight;
+  const pixelDensity=()=>display ? display.density : devicePixelRatio;
+  const hidden=()=>display ? display.hidden : doc.hidden;
+  function sceneVisible(value){
+    if(display)display.send('visible',value);
+    else stage?.classList.toggle('scene-ready',value);
+  }
+  const renderer=new T.WebGLRenderer({canvas,context:boot?.gl,antialias:false});
+  if(boot)renderer.capabilities.getMaxAnisotropy=()=>boot.maxAnisotropy;
   renderer.debug.checkShaderErrors = false;
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.outputColorSpace = T.SRGBColorSpace;
@@ -358,27 +389,70 @@ export async function mountStreet(canvas, stage, compact = false, saveData = fal
 
   const world = new T.Scene();
   const camera = new T.PerspectiveCamera(60, 1, .08, 550);
-  const streetLoader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).register(packedGeometry);
+  const streetLoader = sceneLoader().setMeshoptDecoder(MeshoptDecoder).register(packedGeometry);
   const streetFile = compact ? 'crossing-compact.glb' : 'crossing.gltf';
   const streetURL = new URL('../models/hong-kong-street/Maps/' + streetFile, import.meta.url);
   const hdr = renderer.capabilities.isWebGL2 && renderer.extensions.has('EXT_color_buffer_float');
-  const packed = !compact && 'DecompressionStream' in window;
+  const packed = !compact && 'DecompressionStream' in globalThis;
   const loadStreet = () => streetLoader.loadAsync(streetURL.href);
   const billboardMaps = Promise.allSettled(['parallel-phantasia','angela-pang-growth'].map(project => {
     const url = new URL(`../models/hong-kong-street/textures/billboard-${project}.webp`, import.meta.url);
-    return new T.TextureLoader().loadAsync(url.href);
+    return sceneTexture(url);
   }));
   const portraitScene = stage ? new T.Scene() : null;
+  const targetType = hdr ? T.HalfFloatType : T.UnsignedByteType;
+  const weather=compact ? null : streetWeather(renderer,world,camera,targetType,portraitScene);
+  // Create the same HDR targets and run the post shaders while the models travel.
+  // The canvas stays covered until the street and performer have both been drawn.
+  const prime=boot?.programs?.then(prepared=>{
+    if(!prepared || !weather)return;
+    renderer.takeLinkedProgram=prepared.take;
+    const w=width(),h=height();
+    if(!w || !h)return;
+    renderer.setDrawingBufferSize(w,h,Math.min(pixelDensity(),1.5,Math.sqrt(1450000/(w*h))));
+    weather.capture(false);weather.draw(0,false);renderer.getContext().flush();
+  });
+  const depthTexturesReady=boot?.depths?.then(images=>images?.map(image=>{
+    const texture=new T.Texture(image);
+    texture.flipY=false; texture.generateMipmaps=false;
+    texture.magFilter=texture.minFilter=T.NearestFilter;
+    texture.needsUpdate=true;
+    renderer.initTexture(texture);
+    return texture;
+  }));
   const operatorReady = stage ? streetOperator(stage,world,compact,portraitScene) : Promise.resolve(null);
+  if(boot)operatorReady.then(operator=>{
+    const textures=new Set();
+    operator.scene.traverseVisible(node=>{
+      if(node.isMesh)for(const value of Object.values(node.material))if(value?.isTexture)textures.add(value);
+    });
+    for(const texture of textures)renderer.initTexture(texture);
+  }).catch(()=>{});
   operatorReady.catch(()=>{}); // Observe early failures while the street is being prepared.
-  const [sky, streetFileData, lightData, preparedPrograms] = await Promise.all([
+  const lampGlass = new T.MeshStandardMaterial({
+    name: 'Street lamp lens', color: 0xffefdc, emissive: 0xffd1a0, emissiveIntensity: 7, roughness: .28,
+  });
+  const originalStreet=()=>packed ? sceneBuffer(new URL('street-v8-start.glb.gz',streetURL))
+    .then(bytes=>streetLoader.parseAsync(bytes,new URL('.',streetURL).href)).catch(loadStreet) : loadStreet();
+  const surfaces=boot?.surfaces?.then(async data=>{
+    if(!data)throw Error('Street surface preparation failed');
+    const loader=sceneLoader().register(parser=>preparedAsset(parser,data));
+    const file=await loader.parseAsync(data.glb,new URL('.',streetURL).href);
+    await file.parser.getDependencies('material');
+    // Populate texture storage while the character and street batches are preparing.
+    for (const texture of await file.parser.getDependencies('texture')) if(texture)renderer.initTexture(texture);
+    return file;
+  });
+  const streetReady=surfaces ? Promise.all([boot.layout,surfaces,billboardMaps])
+    .then(([layout,file,maps])=>layout ? streetFromLayout(layout,file,maps,lampGlass) : originalStreet())
+    .catch(error=>{console.warn('Using original street geometry',error);return originalStreet();}) : originalStreet();
+  const [sky, streetFileData, lightData, depthTextures] = await Promise.all([
     nightSky(compact, stage),
-    packed ? sceneBuffer(new URL('street-v8-start.glb.gz',streetURL))
-      .then(bytes=>streetLoader.parseAsync(bytes,new URL('.',streetURL).href)).catch(loadStreet) : loadStreet(),
+    streetReady,
     packed && stage && hdr ? openingRadiance(streetURL).catch(()=>null) : null,
-    boot?.programs,
+    depthTexturesReady,
   ]);
-  if (preparedPrograms) renderer.takeLinkedProgram = preparedPrograms.take;
+
   const {scene:street, parser} = streetFileData;
   sky.position.set(193, 0, -30);
   world.add(sky);
@@ -401,16 +475,24 @@ export async function mountStreet(canvas, stage, compact = false, saveData = fal
   mirror.updateMatrixWorld();
   const inversePlane = mirror.matrixWorld.clone().invert();
   const mirrorTarget = mirror.getRenderTarget();
-  const targetType = hdr ? T.HalfFloatType : T.UnsignedByteType;
   mirrorTarget.texture.type = targetType;
   const uniforms = {
     roadWet: { value: 0 }, roadMirror: { value: null }, roadProjection: { value: new T.Matrix4() },
   };
   const materials = new Set();
   street.updateMatrixWorld(true);
-  const lampGlass = new T.MeshStandardMaterial({
-    name: 'Street lamp lens', color: 0xffefdc, emissive: 0xffd1a0, emissiveIntensity: 7, roughness: .28,
-  });
+  function addLamp(head) {
+    const lamp = new T.SpotLight(0xffcc93, 235, 24, 1.15, .8);
+    lamp.position.copy(head);
+
+    lamp.target.position.copy(head);
+    lamp.target.position.y -= 6;
+    // The junction light casts the foreground railings and phone booth onto the pavement.
+    lamp.castShadow = head.distanceToSquared(new T.Vector3(195, 5.8, -12)) < 9;
+    lamp.shadow.bias = -.0006;
+    world.add(lamp, lamp.target);
+  }
+  for (const position of streetFileData.lights || []) addLamp(new T.Vector3(...position));
   street.traverse(node => {
     if (!node.isMesh) return;
     node.castShadow = !node.material.transparent;
@@ -418,15 +500,8 @@ export async function mountStreet(canvas, stage, compact = false, saveData = fal
     if (node.parent.name.startsWith('SM_Lamppost') && node.material.name === 'M_Glass_Fade') {
       node.material = lampGlass;
       const head = new T.Box3().setFromObject(node).getCenter(new T.Vector3());
-      const lamp = new T.SpotLight(0xffcc93, 235, 24, 1.15, .8);
-      lamp.position.copy(head);
-      lamp.position.y -= .1;
-      lamp.target.position.copy(head);
-      lamp.target.position.y -= 6;
-      // The junction light casts the foreground railings and phone booth onto the pavement.
-      lamp.castShadow = head.distanceToSquared(new T.Vector3(195, 5.8, -12)) < 9;
-      lamp.shadow.bias = -.0006;
-      world.add(lamp, lamp.target);
+      head.y-=.1;
+      addLamp(head);
     }
     materials.add(node.material);
   });
@@ -447,7 +522,7 @@ export async function mountStreet(canvas, stage, compact = false, saveData = fal
     ['SM_Advertising_Signboard_06', 2.23, 1.36, .685, 1.839, -.105, .092],
     ['SM_Advertising_Signboard_01', 2.54, .684, .517, 1.95, -.155, .042],
   ];
-  (await billboardMaps).forEach((result,i) => {
+  if (!streetFileData.lights) (await billboardMaps).forEach((result,i) => {
     if (result.status === 'rejected') return console.warn('Street billboard unavailable',result.reason);
     const [name,...placement] = boards[i];
     mountBillboard(street,name,result.value,...placement);
@@ -477,25 +552,39 @@ export async function mountStreet(canvas, stage, compact = false, saveData = fal
   world.add(street);
   renderer.shadowMap.needsUpdate = true;
 
-  const view = document.querySelector('#view'), wet = document.querySelector('#wet');
-  const motion = document.querySelector('#motion'), pause = stage?.querySelector('[data-pause]');
+  const view = doc?.querySelector('#view'), wet = doc?.querySelector('#wet');
+  const motion = doc?.querySelector('#motion'), pause = stage?.querySelector?.('[data-pause]');
   const practicals = world.children.filter(light => light.isSpotLight || light.isPointLight);
-  const weather = compact ? null : streetWeather(renderer, world, camera, sky, practicals, targetType, portraitScene);
-  instanceStreet(street);
+  const shadowLights=[moon,...practicals.filter(light=>light.castShadow)];
+  const fixedShadows=depthTextures && shadowLights.length===2 && renderer.capabilities.maxTextureSize>=2048;
+  if(fixedShadows){
+    shadowLights.forEach((light,i)=>{
+      light.updateWorldMatrix(true,false);light.target.updateWorldMatrix(true,false);
+      light.shadow.updateMatrices(light);
+      const texture=depthTextures[i+1];
+      light.shadow.map=new T.WebGLRenderTarget(texture.image.width,texture.image.height);
+      light.shadow.map.texture=texture;
+    });
+    renderer.shadowMap.needsUpdate=false;
+  }
+  weather?.configure(sky,practicals,streetFileData.flares,depthTextures?.[0]);
+  if (!streetFileData.lights) instanceStreet(street);
+  else street.traverse(node=>{node.matrixWorldAutoUpdate=false;});
   weather?.restore();
-  const operator = await operatorReady;
-  if (fixedLight && renderer.extensions.has('KHR_parallel_shader_compile')) {
+  const [operator,preparedPrograms]=await Promise.all([operatorReady,boot?.programs,prime]);
+  if(preparedPrograms)renderer.takeLinkedProgram=preparedPrograms.take;
+  if (fixedLight && !preparedPrograms && renderer.extensions.has('KHR_parallel_shader_compile')) {
     // Queue both scenes' actual offscreen shader variants before the first draw
     // would synchronously wait on each new material's program.
     renderer.setRenderTarget(mirrorTarget);
     try {
-      await Promise.all([renderer.compileAsync(world,camera), renderer.compileAsync(operator.scene,camera)]);
+      await Promise.all([compileMaterials(renderer,world,camera),compileMaterials(renderer,operator.scene,camera)]);
       for (const program of renderer.info.programs) { program.getUniforms(); program.getAttributes(); }
     } finally {
       renderer.setRenderTarget(null);
     }
   }
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const reduced = display?.reduced || matchMedia('(prefers-reduced-motion: reduce)');
   let playing = !reduced.matches && !saveData, lost = false, seconds = 1.7, previousTime = 0, animation = 0;
   let materialsReady = false;
   let dirty = false, localMap, queued = 0, renderScale = 1, slowFrames=0, lastMirror=0;
@@ -525,7 +614,7 @@ export async function mountStreet(canvas, stage, compact = false, saveData = fal
     renderer.autoClear = true;
   }
   function frameShot() {
-    if (operator) return operator.framing(camera, canvas.clientWidth, canvas.clientHeight, !playing);
+    if (operator) return operator.framing(camera, width(), height(), !playing);
     const [eye, aim, fov] = views[view.selectedIndex];
     camera.position.set(...eye); camera.lookAt(...aim); camera.fov = fov;
     camera.updateProjectionMatrix(); camera.updateMatrixWorld();
@@ -534,9 +623,9 @@ export async function mountStreet(canvas, stage, compact = false, saveData = fal
   function drawView() {
     queued = 0;
     dirty = false;
-    const w = canvas.clientWidth, h = canvas.clientHeight;
+    const w = width(), h = height();
     if (lost || !w || !h) return;
-    const ratio = renderScale*Math.min(devicePixelRatio, compact ? 1 : 1.5, Math.sqrt((compact ? 320000 : 1450000) / (w*h)));
+    const ratio = renderScale*Math.min(pixelDensity(), compact ? 1 : 1.5, Math.sqrt((compact ? 320000 : 1450000) / (w*h)));
     if (renderer.getPixelRatio() !== ratio || canvas.width !== Math.floor(w*ratio) || canvas.height !== Math.floor(h*ratio)) {
       renderer.setDrawingBufferSize(w,h,ratio);
     }
@@ -562,15 +651,17 @@ export async function mountStreet(canvas, stage, compact = false, saveData = fal
     }
     capture();
     drawFrame();
-    if (stage && materialsReady) stage.dataset.materialsReady = '';
+    if(stage && materialsReady){
+      if(display)display.materialsReady();else stage.dataset.materialsReady='';
+    }
   }
   function queueView() {
     dirty = true;
-    if (!playing && !queued && !lost && !document.hidden) queued = requestAnimationFrame(drawView);
+    if (!playing && !queued && !lost && !hidden()) queued = requestAnimationFrame(drawView);
   }
-  const touch = matchMedia('(pointer: coarse), (max-width: 760px)').matches;
+  const touch = display ? display.touch : matchMedia('(pointer: coarse), (max-width: 760px)').matches;
   const frameInterval = 1000 / (compact || touch ? 30 : 60);
-  let nextFrame = 0;
+  let nextFrame = 0, waitingForFirstFrame=true;
   function animate(now) {
     if(now + .5 < nextFrame){
       animation=requestAnimationFrame(animate);
@@ -605,6 +696,7 @@ export async function mountStreet(canvas, stage, compact = false, saveData = fal
     cancelAnimationFrame(animation);
     cancelAnimationFrame(queued);
     queued = 0;
+    if(display)display.playback(playing,lost);
     if (motion) motion.checked = playing;
     if (pause) {
       stage.toggleAttribute('data-motion-paused',!playing);
@@ -613,7 +705,8 @@ export async function mountStreet(canvas, stage, compact = false, saveData = fal
       pause.setAttribute('aria-pressed',String(!playing));
       pause.textContent = playing ? (zh ? '暫停動態' : 'Pause motion') : (zh ? '播放動態' : 'Resume motion');
     }
-    if (!lost && playing && !document.hidden) {
+    if (waitingForFirstFrame)return;
+    if (!lost && playing && !hidden()) {
       nextFrame = previousTime = performance.now();
       animation = requestAnimationFrame(animate);
     } else if (dirty) queueView();
@@ -624,13 +717,14 @@ export async function mountStreet(canvas, stage, compact = false, saveData = fal
   motion?.addEventListener('change', () => setPlaying(motion.checked));
   pause?.addEventListener('click', () => setPlaying(!playing));
   reduced.addEventListener('change', () => setPlaying(!reduced.matches && !saveData));
-  document.addEventListener('visibilitychange', updatePlayback);
+  (display || doc).addEventListener('visibilitychange',updatePlayback);
+  display?.addEventListener('pause',()=>setPlaying(!playing));
   for (const event of ['recordchange','posechange','skilllevelup']) stage?.addEventListener(event,queueView);
   view?.addEventListener('change',queueView);
   wet?.addEventListener('change',queueView);
-  window.addEventListener('resize',queueView);
+  (display || window).addEventListener('resize',queueView);
   canvas.addEventListener('webglcontextlost',event => {
-    event.preventDefault(); lost = true; stage?.classList.remove('scene-ready'); updatePlayback();
+    event.preventDefault(); lost = true; sceneVisible(false); updatePlayback();
   });
   canvas.addEventListener('webglcontextrestored',() => {
     lost = false;
@@ -646,14 +740,37 @@ export async function mountStreet(canvas, stage, compact = false, saveData = fal
     localMap?.dispose();
     localMap = null;
     weather?.restore();
-    renderer.shadowMap.needsUpdate = true;
-    drawView(); stage?.classList.add('scene-ready'); updatePlayback();
+    renderer.shadowMap.needsUpdate = !fixedShadows;
+    drawView(); sceneVisible(true); updatePlayback();
   });
   if (stage?.dataset.skill) await operator.restoreExpressions();
   drawView();
   renderer.debug.checkShaderErrors = true;
   delete renderer.takeLinkedProgram;
   preparedPrograms?.dispose();
+  // Let the first complete draw reach the compositor before queuing another
+  // reflection, animation tick, or full-resolution texture upload on this GPU.
+  updatePlayback();
+  if(!display)sceneVisible(true);
+  const gl=renderer.getContext();
+  if(display){
+    const pixel=new Uint8Array(4);
+    gl.readPixels(gl.drawingBufferWidth>>1,gl.drawingBufferHeight>>1,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel);
+    display.send('firstFrame',Array.from(pixel));
+  }
+  const fence=gl.fenceSync?.(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
+  if (fence) {
+    gl.flush();
+    await new Promise(resolve=>{
+      function check(){
+        if(gl.isContextLost() || gl.clientWaitSync(fence,0,0)!==gl.TIMEOUT_EXPIRED)resolve();
+        else setTimeout(check,6);
+      }
+      check();
+    });
+    gl.deleteSync(fence);
+  }
+  waitingForFirstFrame=false;
   updatePlayback();
   if (!compact) {
     // Give the browser a paint before competing with the opening frame for decode time.
@@ -678,6 +795,9 @@ export async function mountStreet(canvas, stage, compact = false, saveData = fal
         console.warn('Full-resolution sky unavailable', error);
         return false;
       }));
+      if (operator) refinements.push(operator.restoreHair().catch(error=>{
+        console.warn('Full portrait geometry unavailable',error);return false;
+      }));
       if (operator) refinements.push(operator.restoreExpressions().catch(error => {
         console.warn('Additional facial expressions unavailable',error);
         return false;
@@ -691,8 +811,7 @@ export async function mountStreet(canvas, stage, compact = false, saveData = fal
       queueView();
     }));
   }
-  if (stage) stage.classList.add('scene-ready');
-  else {
+  if (!stage) {
     document.querySelector('fieldset').disabled = false;
     document.querySelector('#status').hidden = true;
   }

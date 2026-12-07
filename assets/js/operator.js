@@ -1,7 +1,8 @@
 import * as T from '../vendor/three/three.module.min.js';
 import {MeshoptDecoder} from '../vendor/meshoptimizer/meshopt_decoder.module.js';
-import {GLTFLoader} from '../vendor/three-vrm/runtime.js';
-import {packedGeometry,sceneBuffer} from './street-boot.js?v=opening-8';
+import {sceneLoader} from './street-loader.js';
+import {preparedAsset} from './street-layout.js';
+import {packedGeometry,sceneBuffer,streetBoot} from './street-boot.js?v=opening-9';
 
 // The face is driven by relative position shapes. Blend each expression once per
 // animation tick so the mirror and portrait passes share the same vertex buffer.
@@ -53,35 +54,40 @@ function liveFace(mesh) {
 }
 
 export async function createOperator(compact = false, progressive = false){
-  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).register(packedGeometry);
+  const loader = sceneLoader().setMeshoptDecoder(MeshoptDecoder).register(packedGeometry);
   const directory = new URL('../models/',import.meta.url);
   const model = compact ? 'portrait-operator-compact.glb' : 'portrait-operator.glb?v=street-studio-2';
   const original = () => loader.loadAsync(new URL(model,directory).href);
-  const file = !compact && 'DecompressionStream' in window
-    ? await sceneBuffer(new URL('portrait-v8-start.glb.gz',directory))
-      .then(bytes=>loader.parseAsync(bytes,directory.href)).catch(original)
+  async function startPortrait(){
+    const data=await streetBoot?.portrait;
+    if(!data)return sceneBuffer(new URL('portrait-v8-start.glb.gz',directory)).then(bytes=>loader.parseAsync(bytes,directory.href));
+    const prepared=sceneLoader().setMeshoptDecoder(MeshoptDecoder)
+      .register(parser=>packedGeometry(parser,data.geometry)).register(parser=>preparedAsset(parser,data));
+    return prepared.parseAsync(data.glb,directory.href);
+  }
+  const file = !compact && 'DecompressionStream' in globalThis
+    ? await startPortrait().catch(original)
     : await original();
   const root=file.scene;
   const mixer=new T.AnimationMixer(root);
   const action=name=>mixer.clipAction(T.AnimationClip.findByName(file.animations,name)).play();
-  const arrival=action('Portrait arrival'), presentation=action('Portrait presentation');
+  const arrival=action('Portrait arrival');
   const idle=action('Portrait listening');
-  const disciplines=new Map(['cinema','edit','model','mocap','live'].map(key=>{
-    const take=action('Discipline '+key);
-    take.setEffectiveWeight(0);
-    return [key,take];
-  }));
+  const disciplines=['cinema','edit','model','mocap','live'];
   let entrance=arrival,discipline=false;
-  for(const take of [arrival,presentation]){
-    take.setLoop(T.LoopOnce,1);
-    take.clampWhenFinished=true;
-    take.setEffectiveWeight(0);
-  }
+  arrival.setEffectiveWeight(0);
   const faces=[];
   const joints=[],expressions=[],hairMultisample={value:false};
   root.traverse(node=>{
     if(node.isBone)joints.push({node,p:new T.Vector3(),q:new T.Quaternion()});
-    if(node.isSkinnedMesh)node.frustumCulled=false;
+    if(node.isSkinnedMesh) {
+      node.frustumCulled=false;
+      // The opaque portrait writes depth. Sorting it only needs a depth hint;
+      // walking every posed hair vertex for a culling sphere stalls the first mirror pass.
+      if(!node.material.transparent && node.material.name!=='Eyewear | clear coated optical glass'){
+        node.boundingSphere=node.geometry.boundingSphere?.clone() || null;
+      }
+    }
     if(node.morphTargetInfluences) {
       expressions.push({node,previous:[...node.morphTargetInfluences]});
       const update = !compact && liveFace(node);
@@ -175,8 +181,10 @@ export async function createOperator(compact = false, progressive = false){
   }
   function begin(selection=false){
     entrance.setEffectiveWeight(0);
-    discipline=disciplines.has(selection);
-    entrance=disciplines.get(selection) || (selection===true ? presentation : arrival);
+    discipline=disciplines.includes(selection);
+    const clip=discipline ? 'Discipline '+selection : selection===true ? 'Portrait presentation' : 'Portrait arrival';
+    entrance=action(clip);
+    if(!discipline){entrance.setLoop(T.LoopOnce,1);entrance.clampWhenFinished=true;}
     for(const {node,previous} of expressions)previous.splice(0,previous.length,...node.morphTargetInfluences);
     for(const {node,p,q} of joints){p.copy(node.position);q.copy(node.quaternion);}
   }
@@ -213,9 +221,41 @@ export async function createOperator(compact = false, progressive = false){
       const bytes = new Uint8Array(source,packed.byteOffset,packed.byteLength);
       MeshoptDecoder.decodeGltfBuffer(new Uint8Array(destination),packed.count,packed.byteStride,bytes,packed.mode,packed.filter);
     }
+    if(file.animations.length<parser.json.animations.length){
+      const remaining=parser.json.animations.flatMap((clip,i)=>clip.name.startsWith('Discipline ') ? [parser.getDependency('animation',i)] : []);
+      file.animations.push(...await Promise.all(remaining));
+    }
     for (const update of faces) update(true);
     expressionsReady = true;
     return true;
+  }
+  let hairRequest;
+  async function loadHair(){
+    const {parser}=file, detail=parser.json.extras?.hairDetail;
+    if(!detail)return true;
+    const url=new URL(parser.json.buffers[detail.buffer].uri,directory);
+    parser.cache.add('buffer:'+detail.buffer,Promise.resolve(await sceneBuffer(url)));
+    const fitted=new Map();
+    root.traverse(node=>{
+      const part=parser.associations.get(node);
+      if(node.isMesh && part?.meshes!==undefined)fitted.set(part.meshes+'/'+(part.primitives || 0),node);
+    });
+    for(const [index,primitives] of detail.meshes) {
+      parser.json.meshes[index].primitives=primitives;
+      const full=await parser.loadMesh(index);
+      const meshes=full.isMesh ? [full] : full.children;
+      meshes.forEach((mesh,i)=>{
+        const existing=fitted.get(index+'/'+i);
+        if(!existing)throw Error('Missing hair surface '+index+'/'+i);
+        const old=existing.geometry;
+        existing.geometry=mesh.geometry;
+        old.dispose();
+      });
+    }
+    return true;
+  }
+  function restoreHair(){
+    return hairRequest ||= loadHair().catch(error=>{hairRequest=null;throw error;});
   }
   function restoreExpressions() {
     return expressionRequest ||= loadExpressions().catch(error => {
@@ -223,7 +263,7 @@ export async function createOperator(compact = false, progressive = false){
       throw error;
     });
   }
-  if (!progressive) await restoreExpressions();
+  if (!progressive) await Promise.all([restoreExpressions(),restoreHair()]);
   pose(0,Infinity,true);
   for(const side of ['Left','Right']){
     const bone=suffix=>root.getObjectByName('mixamorig'+side+suffix);
@@ -233,5 +273,5 @@ export async function createOperator(compact = false, progressive = false){
       rotation:root.getWorldQuaternion(new T.Quaternion()).invert().multiply(foot.getWorldQuaternion(new T.Quaternion()))});
   }
   begin();
-  return {root,begin,pose,restoreExpressions,get expressionsReady(){return expressionsReady;},parser:file.parser,get duration(){return entrance.getClip().duration;},head:root.getObjectByName('mixamorigHead'),wrist:root.getObjectByName('mixamorigRightHand'),hips:root.getObjectByName('mixamorigHips')};
+  return {root,begin,pose,restoreHair,restoreExpressions,get expressionsReady(){return expressionsReady;},parser:file.parser,get duration(){return entrance.getClip().duration;},head:root.getObjectByName('mixamorigHead'),wrist:root.getObjectByName('mixamorigRightHand'),hips:root.getObjectByName('mixamorigHips')};
 }

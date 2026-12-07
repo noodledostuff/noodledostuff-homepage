@@ -99,7 +99,8 @@ function rainMesh(uniforms) {
   return mesh;
 }
 
-export function streetWeather(renderer, world, camera, sky, practicals, type, foreground) {
+export function streetWeather(renderer, world, camera, type, foreground) {
+  let sky,roofMap;
   const target = (depthBuffer = false) => new T.WebGLRenderTarget(1, 1, { type, depthBuffer });
   const frame = target(true), atmosphere = target(), bright = target(), blur = target(), rain = target(!!foreground);
   if (foreground && renderer.capabilities.isWebGL2) rain.samples = Math.min(2, renderer.capabilities.maxSamples);
@@ -136,7 +137,7 @@ export function streetWeather(renderer, world, camera, sky, practicals, type, fo
   const uniforms = {
     sceneDepth: { value: frame.depthTexture || fallback.texture },
     size: { value: new T.Vector2() }, seconds: { value: 0 },
-    roofDepth: { value: roof.texture },
+    roofDepth: { value: roofMap || roof.texture },
     roofProjection: { value: new T.Matrix4().multiplyMatrices(above.projectionMatrix, above.matrixWorldInverse) },
     lightPosition: { value: Array.from({length: 5}, () => new T.Vector3()) },
     lightPower: { value: Array.from({length: 5}, () => new T.Color()) },
@@ -269,17 +270,22 @@ export function streetWeather(renderer, world, camera, sky, practicals, type, fo
     renderer.setRenderTarget(dest);
     renderer.render(screen, ortho);
   }
-  const flareSites = [];
-  world.traverse(node => {
-    if (node.isMesh && (node.material.name === 'Street lamp lens' || node.material.name === 'MI_Advertising_Signboard')) {
-      flareSites.push(new T.Box3().setFromObject(node).getCenter(new T.Vector3()));
-    }
-  });
-  const projectedSites = flareSites.map(() => new T.Vector3()), visible = [];
-  const nearest = [...practicals];
+  const flareSites=[],projectedSites=[],visible=[],nearest=[];
   return {
-    restore() { drawDepth(roof,above); },
-    capture() {
+    configure(background,lights,positions,depth) {
+      sky=background;roofMap=depth;
+      uniforms.roofDepth.value=depth || roof.texture;
+      nearest.push(...lights);
+      if(positions)flareSites.push(...positions.map(p=>new T.Vector3(...p)));
+      else world.traverse(node=>{
+        if(node.isMesh && ['Street lamp lens','MI_Advertising_Signboard'].includes(node.material.name)){
+          flareSites.push(new T.Box3().setFromObject(node).getCenter(new T.Vector3()));
+        }
+      });
+      projectedSites.push(...flareSites.map(()=>new T.Vector3()));
+    },
+    restore() { if(!roofMap)drawDepth(roof,above); },
+    capture(drawStreet=true) {
       fog.uniforms.focusDistance.value = foreground ? camera.focus : 0;
       const size = renderer.getDrawingBufferSize(uniforms.size.value);
       for (const t of [frame, atmosphere, rain, fallback]) t?.setSize(size.x,size.y);
@@ -305,7 +311,8 @@ export function streetWeather(renderer, world, camera, sky, practicals, type, fo
       });
       if (fallback) drawDepth(fallback,camera);
       renderer.setRenderTarget(frame);
-      renderer.render(world,camera);
+      if(drawStreet)renderer.render(world,camera);
+      else renderer.clear();
       pass(atmosphere,fog);
       const cutoff = bloom.uniforms.threshold.value;
       bloom.uniforms.image.value = atmosphere.texture;
@@ -318,7 +325,7 @@ export function streetWeather(renderer, world, camera, sky, practicals, type, fo
       bloom.uniforms.threshold.value = cutoff;
       renderer.setRenderTarget(null);
     },
-    draw(seconds) {
+    draw(seconds,drawPerformer=true) {
       uniforms.seconds.value = seconds;
       renderer.setRenderTarget(rain);
       if (foreground) {
@@ -327,7 +334,7 @@ export function streetWeather(renderer, world, camera, sky, practicals, type, fo
           renderer.setClearAlpha(0); renderer.clear(); renderer.setClearAlpha(1);
         }
         renderer.autoClear = false;
-        renderer.render(foreground,camera);
+        if(drawPerformer)renderer.render(foreground,camera);
       }
       renderer.render(rainfall,camera);
       renderer.autoClear = true;

@@ -1,9 +1,9 @@
 import * as T from '../vendor/three/three.module.min.js';
 import {MeshoptDecoder} from '../vendor/meshoptimizer/meshopt_decoder.module.js';
-import {GLTFLoader} from '../vendor/three-vrm/runtime.js';
+import {sceneLoader} from './street-loader.js';
 
 export async function loadStudioEquipment(){
-  const file=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(new URL('../models/studio-equipment.glb?v=live-2',import.meta.url).href);
+  const file=await sceneLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(new URL('../models/studio-equipment.glb?v=live-2',import.meta.url).href);
   return file.scene;
 }
 
@@ -12,7 +12,7 @@ export function studioLights(actorScene,streetLights){
   return [...new Set([actorScene,streetLights])].map(parent=>{
     return [0,1,2].map(()=>{
       const lamp=new T.SpotLight(0xffffff,0,6,.98,.76,2);
-      parent.add(lamp,lamp.target);return lamp;
+      lamp.visible=false;parent.add(lamp,lamp.target);return lamp;
     });
   });
 }
@@ -70,6 +70,7 @@ export function studioGear(scene,actorScene,character,equipment,streetLights=sce
     if(key!==selected){
       if(kits[selected])kits[selected].set.visible=kits[selected].held.visible=false;
       selected=key;age=0;
+      if(key)for(const lamps of rigs)for(const lamp of lamps)lamp.visible=true;
     }
     slate.visible=key==='model';
     const kit=kits[key];

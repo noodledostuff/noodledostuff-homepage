@@ -64,7 +64,8 @@ test('the opening street resolves to the same geometry and full-detail images as
 
 test('the runtime portrait retains the triangle count, expressions, performances and original images',()=>{
   function portrait({doc,body}) {
-    const meshes = doc.nodes.filter(n=>n.mesh!==undefined).map(n=>doc.meshes[n.mesh]);
+    // The socket placeholders are replaced by the separately loaded studio kit.
+    const meshes = doc.nodes.filter(n=>n.mesh!==undefined).map(n=>doc.meshes[n.mesh]).filter(m=>!m.name?.startsWith('Equipment '));
     const primitives = meshes.flatMap(m=>m.primitives);
     const images = doc.images.map(i=>{
       const view = doc.bufferViews[i.bufferView];
@@ -84,13 +85,16 @@ test('the runtime portrait retains the triangle count, expressions, performances
     };
   }
   const original = glb(readFileSync(new URL('portrait-operator.glb',models)));
-  const packed = glb(gunzipSync(readFileSync(new URL('portrait-v8-start.glb.gz',models))));
-  checkGeometryBuffer(packed.doc,models);
-  assert.deepEqual(portrait(packed),portrait(original));
+  for (const version of [8,9]) {
+    const packed=glb(gunzipSync(readFileSync(new URL('portrait-v'+version+'-start.glb.gz',models))));
+    checkGeometryBuffer(packed.doc,models);
+    for(const [mesh,primitives] of packed.doc.extras.hairDetail?.meshes || [])packed.doc.meshes[mesh].primitives=primitives;
+    assert.deepEqual(portrait(packed),portrait(original));
+  }
 });
 
 test('every expression used by the opening performances is available at the first draw',()=>{
-  const {doc} = glb(gunzipSync(readFileSync(new URL('portrait-v8-start.glb.gz',models))));
+  const {doc} = glb(gunzipSync(readFileSync(new URL('portrait-v9-start.glb.gz',models))));
   const {buffer,views} = doc.extras.deferredExpressions;
   const detail = gunzipSync(readFileSync(new URL(doc.buffers[buffer].uri,models)));
   assert.equal(detail.length,doc.buffers[buffer].byteLength);
@@ -117,4 +121,41 @@ test('every expression used by the opening performances is available at the firs
       }
     }
   }
+});
+
+test('full portrait hair restores the original compressed attribute and index streams',()=>{
+  const open=version=>glb(gunzipSync(readFileSync(new URL('portrait-v'+version+'-start.glb.gz',models)))).doc;
+  const before=open(8),after=open(9);
+  function compressedViews(doc){
+    const cache=new Map();
+    return index=>{
+      const accessor=doc.accessors[index],view=doc.bufferViews[accessor.bufferView];
+      const data=view.extensions?.EXT_meshopt_compression || view,uri=doc.buffers[data.buffer].uri;
+      if(!cache.has(uri))cache.set(uri,gunzipSync(readFileSync(new URL(uri,models))));
+      return digest(range(cache.get(uri),data.byteOffset||0,data.byteLength));
+    };
+  }
+  const original=compressedViews(before),restored=compressedViews(after);
+  for(const [index,primitives] of after.extras.hairDetail.meshes){
+    assert.deepEqual(primitives,before.meshes[index].primitives);
+    for(const part of primitives)for(const id of [part.indices,...Object.values(part.attributes)]){
+      assert.deepEqual(after.accessors[id],before.accessors[id]);
+      assert.equal(restored(id),original(id));
+    }
+  }
+});
+
+test('worker street batches preserve the placed triangles in the original crossing',()=>{
+  const packet=gunzipSync(readFileSync(new URL('street-layout-v1.bin.gz',maps)));
+  const layout=JSON.parse(packet.toString('utf8',4,4+packet.readUInt32LE(0)));
+  const {doc}=glb(gunzipSync(readFileSync(new URL('street-v8-start.glb.gz',maps))));
+  const expected=doc.nodes.reduce((total,node)=>total+(doc.meshes[node.mesh]?.primitives || [])
+    .reduce((sum,part)=>sum+doc.accessors[part.indices].count,0),0);
+  const actual=layout.nodes.reduce((total,node)=>{
+    if(node.m < -1)return total; // The two portfolio billboards are added by the runtime.
+    const ids=node.parts ? node.parts.map(([id])=>id) : [node.g];
+    const copies=node.instances ? node.instances[2] : 1;
+    return total+copies*ids.reduce((sum,id)=>sum+layout.geometry[id].i[2],0);
+  },0);
+  assert.equal(actual,expected);
 });

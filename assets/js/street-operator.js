@@ -1,6 +1,6 @@
 import * as T from '../vendor/three/three.module.min.js';
-import {createOperator} from './operator.js?v=opening-8';
-import {studioGear,studioLights,loadStudioEquipment} from './studio-gear.js?v=live-2';
+import {createOperator} from './operator.js?v=opening-9';
+import {studioGear,studioLights,loadStudioEquipment} from './studio-gear.js?v=worker-1';
 import {cameraShot, levelUpShot, lobbyAngle, lobbyDuration} from './shots.js';
 
 const streetViews = {
@@ -11,7 +11,7 @@ const streetViews = {
 
 export async function streetOperator(stage, world, compact = false, scene = new T.Scene()) {
   const operator = await createOperator(compact,true);
-  if (stage.dataset.skill) await operator.restoreExpressions();
+  if (stage.dataset.skill) await Promise.all([operator.restoreExpressions(),operator.restoreHair()]);
   const mark = new T.Group();
   // On the near side of the Main street crossing, with the avenue behind the performer.
   mark.position.set(191.72, -.100, -5.5);
@@ -95,7 +95,7 @@ export async function streetOperator(stage, world, compact = false, scene = new 
       const base = [1.05,2.84,-.42];
       const [height,radius,angle] = levelUpShot(base,paused ? Infinity : time-upgrade,direction);
       shot = [height,radius,angle,.16,54];
-    } else if (inspecting) {
+    } else if (inspecting && skill) {
       const [height,distance,angle] = cameraShot('turn',paused ? 0 : time,skill,view);
       const kit = view === 'equipment', detail = view === 'technique';
       if(kit){
@@ -105,7 +105,7 @@ export async function streetOperator(stage, world, compact = false, scene = new 
         const kitHeight={cinema:1.02,edit:1.00,model:.65,mocap:1.04,live:.86}[skill];
         shot=[kitHeight,Math.max(pair ? 3.35 : 1.68,fit),angle+.31,pair ? .11 : .25,42];
       }else shot=[height,distance+(portrait ? .5 : 0),angle,detail ? .06 : .25,32];
-    } else shot = streetViews[panel];
+    } else shot = streetViews[panel] || lobbyAngle(0);
     if (panel && !paused) {
       const sweep=time*.19;
       shot=[...shot];
@@ -141,5 +141,5 @@ export async function streetOperator(stage, world, compact = false, scene = new 
     camera.updateMatrixWorld();
     return true;
   }
-  return {scene,pose,framing,restoreExpressions:operator.restoreExpressions,portraitParser:operator.parser};
+  return {scene,pose,framing,restoreHair:operator.restoreHair,restoreExpressions:operator.restoreExpressions,portraitParser:operator.parser};
 }

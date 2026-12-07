@@ -41,7 +41,7 @@ try {
     }
     if(width===1000){
       const drift=await page.evaluate(async()=>{
-        const {createOperator}=await import('./assets/js/operator.js?v=opening-8');
+        const {createOperator}=await import('./assets/js/operator.js?v=opening-9');
         const {Vector3}=await import('./assets/vendor/three/three.module.min.js');
         const actor=await createOperator();
         const feet=['Left','Right'].map(side=>actor.root.getObjectByName('mixamorig'+side+'Foot'));
@@ -61,7 +61,7 @@ try {
     }
     if(width===1000){
       const performances=await page.evaluate(async()=>{
-        const {createOperator}=await import('./assets/js/operator.js?v=opening-8');
+        const {createOperator}=await import('./assets/js/operator.js?v=opening-9');
         const {Vector3}=await import('./assets/vendor/three/three.module.min.js');
         const actor=await createOperator(),rows=[];
         let skin;actor.root.traverse(n=>{if(n.morphTargetDictionary?.jawOpen!==undefined)skin=n;});
@@ -135,27 +135,13 @@ try {
   const requests=[], errors=[];
   mobile.on('request',req=>requests.push(req.url()));
   mobile.on('pageerror',error=>errors.push(error.message));
-  // Count presented WebGL frames, including the first animation tick after shader compilation.
-  await mobile.addInitScript(() => {
-    let drawn=false;
-    window.framesPresented=0;
-    const draw=WebGL2RenderingContext.prototype.drawElements;
-    WebGL2RenderingContext.prototype.drawElements=function(...args){
-      drawn=true;return draw.apply(this,args);
-    };
-    function tick(){
-      if(drawn)window.framesPresented++;
-      drawn=false;requestAnimationFrame(tick);
-    }
-    requestAnimationFrame(tick);
-  });
   let allowDetail;
   const holdDetail = new Promise(resolve => { allowDetail = resolve; });
   await mobile.route(/\/(?:(?:materials|surface)-[a-f0-9]+|portrait-detail)\.bin$/,async route => { await holdDetail; await route.continue(); });
   await mobile.goto(base,{waitUntil:'domcontentloaded'});
-  await mobile.waitForFunction(()=>window.framesPresented>=4,null,{timeout:120000});
-  assert.ok(requests.some(u=>u.includes('street-v8-start.glb.gz')));
-  assert.ok(requests.some(u=>u.includes('portrait-v8-start.glb.gz')));
+  await mobile.locator('.scene-ready').waitFor({timeout:120000});
+  assert.ok(requests.some(u=>u.includes('street-layout-v1.bin.gz')));
+  assert.ok(requests.some(u=>u.includes('portrait-v9-start.glb.gz')));
   assert.ok(!requests.some(u=>/compact\.glb|\.mp4/i.test(u)));
   assert.equal(await mobile.locator('[data-materials-ready]').count(),0);
   allowDetail();
@@ -165,11 +151,14 @@ try {
   await mobile.locator('[data-pause]').click();
   await mobile.locator('[data-motion-paused]').waitFor();
   await mobile.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(resolve)))));
-  const stopped=await mobile.evaluate(()=>window.framesPresented);
+  const frame=()=>mobile.locator('.city-canvas').screenshot();
+  const stopped=await frame();
   await mobile.waitForTimeout(250);
-  assert.equal(await mobile.evaluate(()=>window.framesPresented),stopped);
+  assert.deepEqual(await frame(),stopped);
   await mobile.locator('[data-pause]').click();
-  await mobile.waitForFunction(n=>window.framesPresented>n+1,stopped);
+  await mobile.locator('[data-pause][aria-pressed="false"]').waitFor();
+  await mobile.waitForTimeout(350);
+  assert.notDeepEqual(await frame(),stopped);
   const compactStreet = mobile.waitForResponse(r=>r.url().includes('crossing-compact.glb') && r.ok());
   await mobile.locator('[data-switch-scene]').click();
   await compactStreet;
