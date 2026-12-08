@@ -180,7 +180,16 @@ export async function streetOperator(stage, world, compact = false, scene = new 
     if(!screens)return;
     // Use the operator's eyeline so the shoulders cannot hide the tablet.
     operator.head.getWorldPosition(head).sub(mark.position);
-    head.y+=.10;head.z-=.085;
+    // Put the lens just in front of the moving head, along the sightline to the tablet.
+    // The operator turns relative to the street while the tablet follows the wrist.
+    const tablet=screens[1];
+    tablet.root.updateWorldMatrix(true,false);
+    centre.set(0,0,0);
+    for(const corner of tablet.points)centre.add(corner);
+    centre.multiplyScalar(1/tablet.points.length).applyMatrix4(tablet.root.matrixWorld).sub(mark.position);
+    relative.subVectors(centre,head).setY(0).normalize();
+    head.addScaledVector(relative,.16);
+    head.y+=.12;
     let count=0;
     back.set(0,0,0);
     for(const {root,points} of screens){
@@ -279,7 +288,8 @@ export async function streetOperator(stage, world, compact = false, scene = new 
     if (panel && !paused) {
       const sweep=time*.19;
       shot=[...shot];
-      const drift=view==='equipment' ? Math.min(1,shot[1]*.4) : 1;
+      const eyeLevel=skill==='edit' && view==='technique';
+      const drift=eyeLevel ? .12 : view==='equipment' ? Math.min(1,shot[1]*.4) : 1;
       shot[0]+=.035*drift*Math.sin(sweep);shot[1]+=.096*drift*Math.cos(sweep);
       shot[2]+=.073*drift*Math.sin(sweep*.81);
     }
