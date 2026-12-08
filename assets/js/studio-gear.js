@@ -6,7 +6,7 @@ import {unpackPacket} from './street-packet.js';
 export const disciplines=['cinema','edit','model','mocap','live'];
 export async function loadStudioEquipment(key){
   if(!disciplines.includes(key))throw Error('Unknown discipline');
-  const revision={cinema:5,edit:4,model:3,mocap:4,live:7}[key];
+  const revision={cinema:5,edit:4,model:3,mocap:4,live:8}[key];
   const url=new URL('../models/equipment/'+key+'.glb.gz?v='+revision,import.meta.url);
   const response=await fetch(url);
   if(!response.ok)throw Error('Equipment download failed ('+response.status+')');

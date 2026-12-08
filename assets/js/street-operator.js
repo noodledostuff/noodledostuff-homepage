@@ -100,7 +100,7 @@ export async function streetOperator(stage, world, compact = false, scene = new 
   };
   function frameSet(key,view,w,h,portrait){
     const details=view==='technique',wide=view==='equipment',desk=wide && key==='live';
-    const azimuth={cinema:details ? -.42 : wide ? -.34 : .19,edit:details ? -1.15 : wide ? -.90 : portrait ? -1.45 : -1.55,model:wide ? -.28 : .18,mocap:wide ? .64 : details ? .16 : .03,live:wide ? 2.95 : 2.16}[key];
+    const azimuth={cinema:details ? .06 : wide ? -.34 : .19,edit:details ? -1.15 : wide ? -.90 : portrait ? -1.45 : -1.55,model:wide ? -.28 : .18,mocap:wide ? .64 : details ? .16 : .03,live:wide ? 2.95 : 2.16}[key];
     const pitch=details && key==='mocap' ? .56 : details && key==='edit' ? .54 : key==='live' ? (wide ? .63 : .26) : key==='edit' ? .25 : wide && key==='mocap' ? .34 : wide ? .13 : details ? .18 : .07;
     const fov=portrait ? 50 : 39, angle=azimuth+(wide ? .08 : 0);
     back.set(Math.sin(angle)*Math.cos(pitch),Math.sin(pitch),Math.cos(angle)*Math.cos(pitch));
@@ -146,7 +146,7 @@ export async function streetOperator(stage, world, compact = false, scene = new 
       point(head.x-.17,head.y+.20,head.z);point(head.x+.17,head.y+.20,head.z);
       const hipX=hips.x-mark.position.x,hipZ=hips.z-mark.position.z;
       const close=details || (wide && key==='model');
-      if(!close){const base=wide || key==='cinema' ? 0 : .26;point(hipX-.22,base,hipZ);point(hipX+.22,base,hipZ);}
+      if(!close || key==='cinema'){const base=wide || key==='cinema' ? 0 : .26;point(hipX-.22,base,hipZ);point(hipX+.22,base,hipZ);}
       const held=operator.root.getObjectByName(key==='model'?'Grip_model_slate':'Grip_'+key);
       if(close && held){
         held.getWorldPosition(relative).sub(mark.position);
@@ -227,7 +227,8 @@ export async function streetOperator(stage, world, compact = false, scene = new 
     centre.multiplyScalar(1/item.points.length);
     const portrait=h>w,reading=(key==='edit' && index===1) || (key==='model' && index===1);
     let angle={cinema:index ? -.34 : -.40,edit:index ? -.65 : -.90,model:index===0 ? 1.02 : .25,mocap:index ? .45 : .18,live:index ? 3.02 : .04}[key];
-    const channelStrip=portrait && key==='live' && index===1;
+    const faders=key==='live' && index===1;
+    const channelStrip=portrait && faders;
     if(channelStrip){
       angle=2.60;
       centre.z+=.045;
@@ -242,11 +243,20 @@ export async function streetOperator(stage, world, compact = false, scene = new 
     right.set(Math.cos(angle),0,-Math.sin(angle));up.crossVectors(back,right);
     let fov=portrait ? 54 : 43;
     const aspect=w/h,fitX=portrait ? .84 : .46,fitY=portrait ? .56 : .73,tan=Math.tan(fov*Math.PI/360);
+    let count=item.points.length;
+    if(key==='mocap' && index===0 && !portrait){
+      // Keep the performer's face beside the handheld wand in the uncovered part of the image.
+      operator.head.getWorldPosition(head).sub(mark.position);
+      head.y+=.08;
+      centre.lerp(head,.5);
+      for(const x of [-.13,.13])for(const y of [-.14,.18]){
+        marks[count++].copy(head).addScaledVector(right,x).addScaledVector(up,y);
+      }
+    }
     let radius=.21,requiredTan=0;
-    for(let i=0;i<item.points.length;i++){
+    for(let i=0;i<count;i++){
       relative.copy(marks[i]).sub(centre);
-      // Use the middle third of the fader bank to fit the portrait camera.
-      if(channelStrip)relative.x/=3;
+      if(faders)relative.x*=portrait ? 1/3 : .58;
       const z=relative.dot(back),extent=Math.max(Math.abs(relative.dot(right))/(aspect*fitX),Math.abs(relative.dot(up))/fitY);
       radius=Math.max(radius,z+extent/tan);
       if(reading)requiredTan=Math.max(requiredTan,extent/Math.max(.08,eyeDistance-z));
