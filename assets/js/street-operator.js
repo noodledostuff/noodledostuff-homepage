@@ -294,8 +294,7 @@ export async function streetOperator(stage, world, compact = false, scene = new 
     const measured=fitPanel && record>header && record<=h;
     const frameHeight=measured ? Math.min(.72,Math.max(.2,(record-header-40)/h)) : .59;
     const inspectX=skill==='model' && view==='equipment' ? .48 : skill==='cinema' && view==='technique' ? .40 : .44;
-    const phoneRail=portrait && w<=760 && !panel && !('clean' in stage.dataset);
-    const fraction=portrait ? (phoneRail ? .34 : .5) : inspecting ? inspectX : stage.hasAttribute('data-tree') ? .33 : panel ? .37 : .42;
+    const fraction=portrait ? .5 : inspecting ? inspectX : stage.hasAttribute('data-tree') ? .33 : panel ? .37 : .42;
     let shot, aimX = 0, aimZ = 0;
     if (!panel){
       const elapsed=paused ? 0 : time-lobbyStart;
@@ -330,7 +329,7 @@ export async function streetOperator(stage, world, compact = false, scene = new 
     const techniqueInset=inspecting && view==='technique' && (skill==='cinema' || skill==='mocap');
     const offset=measured ? .5-(header+record)/(2*h) : techniqueInset ? .15 : inspecting && skill==='model' && view==='technique' ? .15 : inspecting ? .085 : panel ? .15 : .035;
     const target = [...shot,aimX,fraction,portrait ? offset : 0,aimZ];
-    const key = [openingGeometry,panel,skill,view,stage.dataset.equipmentItem,portrait,phoneRail,stage.hasAttribute('data-tree'),upgrade].join('/');
+    const key = [openingGeometry,panel,skill,view,stage.dataset.equipmentItem,portrait,stage.hasAttribute('data-tree'),upgrade].join('/');
     if (key !== framingKey) {
       start=displayed || target;incoming=velocity;
       startedAt=displayed ? time : time-moveDuration;framingKey=key;

@@ -5,13 +5,14 @@
   const tr = (en, tc) => zh ? tc : en;
   const icon = name => `<svg aria-hidden="true"><use href="${asset}lobby-icons.svg#${name}"></use></svg>`;
   const skills=[
-    ['cinema','frame','Cinematography / Photography','電影及攝影','film-title'],
+    ['cinema','frame','Film & photography','電影及攝影','film-title'],
     ['edit','review','Editing / VFX','剪接及特效','film-title'],
     ['model','layer','Real-time 3D','即時三維製作','vp-title'],
     ['mocap','target','Motion capture','動作捕捉','mocap-title'],
     ['live','news','Live events','現場活動','event-title']
   ];
   const compactSkills={cinema:tr('Film & photo','電影及攝影'), edit:tr('Editing / VFX','剪接及特效'), model:tr('Real-time 3D','即時三維'), mocap:tr('Motion capture','動作捕捉'), live:tr('Live events','現場活動')};
+  const phoneSkills={cinema:tr('Film','攝影'), edit:tr('Editing','剪接'), model:tr('3D','三維'), mocap:tr('Mocap','動捕'), live:tr('Live','現場')};
   const visibilityLabel = tr('Show or hide interface','顯示或隱藏介面');
   stage.innerHTML = `
     <canvas class="city-canvas" aria-hidden="true"></canvas>
@@ -25,7 +26,7 @@
     <div class="resources hud">
       <button type="button" data-panel="settings" aria-label="${tr('Settings and language','設定及語言')}" title="${tr('Settings and language','設定及語言')}">${icon('settings')}</button>
     </div>
-    <nav class="rail hud" aria-label="${tr('Production disciplines','製作範疇')}"><small class="rail-title">${tr('Disciplines','製作範疇')}</small>${skills.map(([id,symbol,en,tc,record])=>`<button type="button" data-kit="${id}" data-panel="discipline" data-record="${id}" data-case="${record}" aria-haspopup="dialog" aria-controls="portfolio-panel" aria-expanded="false" aria-label="${tr(en,tc)}"><i>${icon(symbol)}</i><span class="full-label">${tr(en,tc).replace('Cinematography / Photography','Cinematography<br><small>Photography</small>')}</span><span class="compact-label">${compactSkills[id]}</span></button>`).join('')}</nav>
+    <nav class="rail hud" aria-label="${tr('Production disciplines','製作範疇')}"><small class="rail-title">${tr('Disciplines','製作範疇')}</small>${skills.map(([id,symbol,en,tc,record])=>`<button type="button" data-kit="${id}" data-panel="discipline" data-record="${id}" data-case="${record}" aria-haspopup="dialog" aria-controls="portfolio-panel" aria-expanded="false" aria-label="${tr(en,tc)}"><i>${icon(symbol)}</i><span class="full-label">${tr(en,tc)}</span><span class="compact-label">${compactSkills[id]}</span><span class="phone-label">${phoneSkills[id]}</span></button>`).join('')}</nav>
     <nav class="operations hud" aria-label="${tr('Explore portfolio','瀏覽作品集')}">
       <button class="work-index" type="button" data-panel="missions" data-record="vp-title">
         <span><small>${tr('Selected work','精選作品')}</small><strong>${tr('LED virtual stage','LED 虛擬影棚')}</strong></span>

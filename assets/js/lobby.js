@@ -375,11 +375,13 @@
           const [projectId,en,zh,summary,summaryZh]=projects[kit.dataset.kit];
           const project=source.getElementById(projectId);
           const photo=(project?.closest('article') || section).querySelector('img')?.cloneNode();
-          const preview=el('article',null,'discipline-record');
-          if(photo){photo.loading='eager';preview.append(photo);}
-          preview.append(el('h3',tr(en,zh)),el('p',tr(summary,summaryZh)));
-          body.append(preview,link(tr('View project →','查看作品 →'),files.missions+'#'+projectId));
-          body.append(action(tr('Explore skill tree','探索技能樹'),()=>navigate('skills'),'discipline-skills'));
+          const preview=link('',files.missions+'#'+projectId);
+          preview.className='discipline-record';
+          if(photo){photo.loading='eager';photo.alt='';preview.append(photo);}
+          const caption=el('div',null,'record-caption');
+          caption.append(el('h3',tr(en,zh)),el('p',tr(summary,summaryZh)));
+          preview.append(caption,el('span',tr('View project →','查看作品 →'),'project-cta'));
+          body.append(preview,action(tr('Explore skill tree','探索技能樹'),()=>navigate('skills'),'discipline-skills'));
           body.append(el('article',null,'practice-note'));
           inspector.hidden=false;inspect(nextView || 'work');
           return;
