@@ -100,7 +100,7 @@ export async function streetOperator(stage, world, compact = false, scene = new 
   };
   function frameSet(key,view,w,h,portrait,frameHeight){
     const details=view==='technique',wide=view==='equipment',desk=wide && key==='live';
-    const azimuth={cinema:details ? -.86 : wide ? -.34 : .19,edit:details ? -1.15 : wide ? -.90 : portrait ? -1.45 : -1.55,model:wide ? -.28 : .18,mocap:wide ? .64 : details ? .16 : .03,live:details ? -1.43 : wide ? 2.95 : 2.16}[key];
+    const azimuth={cinema:details ? -.86 : wide ? -.34 : .19,edit:details ? -1.15 : wide ? -.90 : portrait ? -2.12 : -2.04,model:wide ? -.28 : .18,mocap:wide ? .64 : details ? .16 : .03,live:details ? -1.43 : wide ? 2.95 : 2.16}[key];
     const pitch=details && key==='mocap' ? .56 : details && key==='edit' ? .54 : key==='live' ? (wide ? .63 : details ? .42 : .26) : key==='edit' ? .25 : wide && key==='mocap' ? .34 : wide ? .13 : details ? .18 : .07;
     const fov=portrait ? 50 : 39, angle=azimuth+(wide ? .08 : 0);
     back.set(Math.sin(angle)*Math.cos(pitch),Math.sin(pitch),Math.cos(angle)*Math.cos(pitch));
@@ -133,13 +133,17 @@ export async function streetOperator(stage, world, compact = false, scene = new 
       }
     }else if(details && key==='live' && kit.items.live){
       // Fit the operator, radio and working section of the console together.
-      point(head.x,head.y+.22,head.z);point(head.x,head.y-.32,head.z);
-      for(const [i,{root,points}] of kit.items.live.entries()){
+      for(const side of [-.31,.31]){
+        marks[count++].copy(head).addScaledVector(right,side).y+=.23;
+        marks[count++].copy(head).addScaledVector(right,side).y-=.56;
+      }
+      for(let i=0;i<2;i++){
+        const {root,points}=kit.items.live[i];
         root.updateWorldMatrix(true,false);
         const middle=(points[0].x+points[points.length-1].x)/2;
         for(const corner of points){
           relative.copy(corner);
-          if(i===1)relative.x=middle+(relative.x-middle)*.56;
+          if(i===1)relative.x=middle+(relative.x-middle)*.42;
           marks[count++].copy(relative).applyMatrix4(root.matrixWorld).sub(mark.position);
         }
       }

@@ -37,6 +37,7 @@ export function studioGear(scene,actorScene,character,streetLights=scene,rigs=st
   }
   const kits={},bounds={},items={},phase={value:1},viewer=new T.Vector3();
   let slate,impeller,marker,sightlines,lock,backlight,meter;
+  const performerHead=character.getObjectByName('mixamorigHead');
   const luminance={value:false};
   const tracked=new T.Vector3();
   const sensors=[new T.Vector3(-.75,1.34,-1.68),new T.Vector3(.86,1.34,-1.35)];
@@ -160,7 +161,7 @@ export function studioGear(scene,actorScene,character,streetLights=scene,rigs=st
     mocap:[[.86,1.34,-1.35,0xee4535,.18],[-.75,1.34,-1.68,0xee4535,.18]],
     live:[[.48,1.09,.90,0xabdec8,.28]]
   };
-  const screenPosition=new T.Vector3(),screenTarget=new T.Vector3();
+  const screenPosition=new T.Vector3(),screenTarget=new T.Vector3(),rimTarget=new T.Vector3();
   let selected='',age=1;
   function show(key,t,dt,still,technique=false,demo){
     if(!kits[key])key='';
@@ -178,7 +179,12 @@ export function studioGear(scene,actorScene,character,streetLights=scene,rigs=st
       if(slate?.visible)slate.scale.setScalar(1);
       if(key==='model')impeller.rotation.y=t*.25;
     }
-    const keyOff=key==='cinema' && technique && demo==='off';
+    const rimStudy=key==='cinema' && technique;
+    const keyOff=rimStudy && demo==='off';
+    if(rimStudy && performerHead){
+      performerHead.getWorldPosition(rimTarget);
+      actorScene.worldToLocal(rimTarget);rimTarget.y-=.13;
+    }
     const standby=key==='live' && technique && demo!=='go';
     luminance.value=key==='edit' && technique && demo==='luma';
     if(key==='cinema' && backlight){
@@ -215,10 +221,13 @@ export function studioGear(scene,actorScene,character,streetLights=scene,rigs=st
         const mark=lightPlans[key]?.[i];
         if(mark){
           lamp.position.set(mark[0],mark[1],mark[2]);
-          if(key==='model')lamp.target.position.set(.82,.73,-1.10);
+          if(rimStudy && performerHead && i===0)lamp.target.position.copy(rimTarget);
+          else if(key==='model')lamp.target.position.set(.82,.73,-1.10);
           else if(key==='live')lamp.target.position.set(.51,.85,.43);
           else lamp.target.position.set(0,key==='cinema'?1.07:1.23,0);
-          lamp.color.setHex(mark[3]);lamp.intensity=i===0 && (keyOff || standby) ? 0 : mark[4]*age;
+          lamp.color.setHex(mark[3]);
+          const power=rimStudy ? (i===0 ? 44 : 7) : mark[4];
+          lamp.intensity=i===0 && (keyOff || standby) ? 0 : power*age;
         }else if(i===2 && screen){
           lamp.position.copy(screenPosition);lamp.target.position.copy(screenTarget);
           lamp.color.setHex(key==='live'?0xa8dfe5:0xcbdef0);lamp.intensity=(key==='live'?.015:.14)*age;

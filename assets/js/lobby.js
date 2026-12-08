@@ -84,9 +84,9 @@
   const projects={
     cinema:['project-angela-pang-growth','Angela Pang','彭家麗','Music video · Screen production','音樂錄像 · 影像製作'],
     edit:['project-parallel-phantasia','Parallel Phantasia','平行幻想','Official music video · Post-production','官方音樂錄像 · 後期製作'],
-    model:['vp-title','LED virtual stage','LED 虛擬影棚','Unreal Engine · Camera tracking and nDisplay','Unreal Engine · 攝影機追蹤及 nDisplay'],
-    mocap:['mocap-title','Virtual artist production','虛擬藝人製作','Performance capture · Live virtual camera','表演捕捉 · 即時虛擬攝影機'],
-    live:['event-title','Live show systems','現場演出系統','Show control · Video, lighting and audio','演出控制 · 影像、燈光及音訊']
+    model:['vp-title','LED virtual stage','LED 虛擬影棚','I built the LED wall and calibrated tracked cameras for nDisplay.','我搭建 LED 牆，並為 nDisplay 校準攝影機追蹤。'],
+    mocap:['mocap-title','Virtual artist production','虛擬藝人製作','I synced live motion capture with characters rendered in Unreal Engine.','我把現場動作捕捉與 Unreal Engine 的即時角色渲染同步。'],
+    live:['event-title','Live show systems','現場演出系統','I routed video, lighting cues and Dante audio from the control room.','我在控制室統籌視訊、燈光提示及 Dante 音訊訊號。']
   };
   const demonstrations={
     cinema:{label:['Warm backlight','暖色背光'],initial:'on',options:[['off','Off','關'],['on','On','開']]},
@@ -406,7 +406,14 @@
           const photo=(project?.closest('article') || section).querySelector('img')?.cloneNode();
           const preview=link('',files.missions+'#'+projectId);
           preview.className='discipline-record';
-          if(photo){photo.loading='eager';photo.alt='';preview.append(photo);}
+          if(photo){
+            photo.loading='eager';photo.alt='';
+            // Use the source that covers the rendered card at the visitor's pixel density.
+            photo.sizes=kit.dataset.kit==='mocap'
+              ? '(orientation:portrait) 132vw, min(37vw, 600px)'
+              : '(orientation:portrait) calc(100vw - 20px), clamp(295px, 29vw, 490px)';
+            const frame=el('div',null,'record-image');frame.append(photo);preview.append(frame);
+          }
           const caption=el('div',null,'record-caption');
           caption.append(el('h3',tr(en,zh)),el('p',tr(summary,summaryZh)));
           preview.append(caption,el('span',tr('View project →','查看作品 →'),'project-cta'));
