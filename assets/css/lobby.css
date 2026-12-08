@@ -342,7 +342,7 @@
 
 @media (max-width:760px) and (orientation:portrait) {
   .rooftop:not([data-open]) .hud-grid {
-    grid-template-columns:minmax(0,1fr) clamp(110px,32vw,152px);
+    grid-template-columns:minmax(0,1fr) clamp(118px,35vw,160px);
     grid-template-rows:auto minmax(0,1fr) auto auto;
     grid-template-areas:"creator stats" "identity rail" "operations operations" "ticker ticker";
   }

@@ -1,6 +1,6 @@
 export function startStreetWorker(){
   const boot=import(new URL('street-boot.js?v=roof-1',self.location.href).href);
-  const runtime=import(new URL('street-runtime.js?v=discipline-29-gpu1',self.location.href).href);
+  const runtime=import(new URL('street-runtime.js?v=discipline-32-gpu1',self.location.href).href);
 
   // Only the UI state that affects a shot crosses the thread boundary.
   const display=new EventTarget(),stage=new EventTarget();

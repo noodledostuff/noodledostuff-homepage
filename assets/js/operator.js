@@ -218,23 +218,35 @@ export async function createOperator(compact = false, progressive = false){
   }
   const supportArm=root.getObjectByName('mixamorigLeftArm'),supportElbow=root.getObjectByName('mixamorigLeftForeArm');
   const supportHand=root.getObjectByName('mixamorigLeftHand'),palm=root.getObjectByName('mixamorigLeftHandMiddle1');
-  const supportJoints=[supportArm,supportElbow,supportHand],supportRotations=supportJoints.map(()=>new T.Quaternion());
-  const handRotation=new T.Quaternion(),lensCentre=new T.Vector3();
-  let lensGlass,supportAdjusted=false;
+  const gripFingers=['Thumb','Index','Middle','Ring','Pinky'].map(name=>({
+    name,bones:[1,2,3].map(i=>root.getObjectByName('mixamorigLeftHand'+name+i))
+  })).filter(finger=>finger.bones.every(Boolean));
+  const supportJoints=[supportArm,supportElbow,supportHand,...gripFingers.flatMap(finger=>finger.bones.slice(0,2))];
+  const supportRotations=supportJoints.map(()=>new T.Quaternion());
+  const handRotation=new T.Quaternion(),supportPoint=new T.Vector3();
+  let lensSupport,supportAdjusted=false;
   function supportLens(weight){
     if(!weight || selectedSkill!=='cinema')return;
-    if(!lensGlass)root.getObjectByName('Kit_cinema')?.traverse(part=>{if(part.material?.name==='Camera_01_lens')lensGlass=part;});
-    if(!lensGlass)return;
-    if(!lensGlass.geometry.boundingSphere)lensGlass.geometry.computeBoundingSphere();
-    lensGlass.localToWorld(lensCentre.copy(lensGlass.geometry.boundingSphere.center));
-    lensCentre.x+=.043;lensCentre.y-=.044;lensCentre.z-=.024;
+    lensSupport??=root.getObjectByName('Lens_support');
+    if(!lensSupport)return;
+    // This contact point follows the barrel through the photographer's full performance.
+    lensSupport.getWorldPosition(supportPoint);
     palm.getWorldPosition(before);
     supportHand.getWorldPosition(anklePos);
-    target.copy(lensCentre).sub(before).multiplyScalar(weight).add(anklePos);
+    target.copy(supportPoint).sub(before).multiplyScalar(weight).add(anklePos);
     supportJoints.forEach((bone,i)=>supportRotations[i].copy(bone.quaternion));
     supportAdjusted=true;supportHand.getWorldQuaternion(handRotation);
     reachJointChain(supportArm,supportElbow,supportHand,target);
     supportHand.quaternion.copy(supportElbow.getWorldQuaternion(parentRotation).invert().multiply(handRotation));
+    for(const {name,bones} of gripFingers){
+      const guides=lensSupport.userData.fingerTargets?.[name];
+      if(!guides)continue;
+      for(let i=0;i<2;i++){
+        lensSupport.parent.localToWorld(target.fromArray(guides[i]));
+        bones[i+1].getWorldPosition(handTarget).lerp(target,weight);
+        aimJoint(bones[i],bones[i+1],handTarget);
+      }
+    }
   }
   function begin(selection=false){
     entrance.setEffectiveWeight(0);

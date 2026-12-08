@@ -6,7 +6,8 @@ import {unpackPacket} from './street-packet.js';
 export const disciplines=['cinema','edit','model','mocap','live'];
 export async function loadStudioEquipment(key){
   if(!disciplines.includes(key))throw Error('Unknown discipline');
-  const url=new URL('../models/equipment/'+key+'.glb.gz?v='+(key==='live' ? 6 : (key==='edit' || key==='mocap') ? 4 : 3),import.meta.url);
+  const revision={cinema:5,edit:4,model:3,mocap:4,live:7}[key];
+  const url=new URL('../models/equipment/'+key+'.glb.gz?v='+revision,import.meta.url);
   const response=await fetch(url);
   if(!response.ok)throw Error('Equipment download failed ('+response.status+')');
   const bytes=await unpackPacket(response.body);
@@ -44,7 +45,7 @@ export function studioGear(scene,actorScene,character,streetLights=scene,rigs=st
     const inverse=root.matrixWorld.clone().invert(),local=new T.Matrix4();
     const box=new T.Box3(),part=new T.Box3();
     root.traverse(node=>{
-      if(!node.isMesh || !node.geometry.attributes.position)return;
+      if(!node.isMesh || node.userData.groundShadow || !node.geometry.attributes.position)return;
       if(!node.geometry.boundingBox)node.geometry.computeBoundingBox();
       local.multiplyMatrices(inverse,node.matrixWorld);
       box.union(part.copy(node.geometry.boundingBox).applyMatrix4(local));
@@ -127,7 +128,7 @@ export function studioGear(scene,actorScene,character,streetLights=scene,rigs=st
   const lightPlans={
     cinema:[[.91,1.70,-1.12,0xffdfb7,22],[-.94,1.29,-1.84,0xd6e9ff,14]],
     edit:[[.35,1.09,-1.10,0xc1d6ea,1.6]],
-    model:[[.96,1.10,-1.93,0xb5d5ff,5.2],[-.52,1.08,-1.94,0xf0cc9d,3.4]],
+    model:[[.96,1.10,-1.93,0x8cd9ff,6.6],[-.52,1.08,-1.94,0xf4a1c8,4.0]],
     mocap:[[.86,1.34,-1.35,0xee4535,.18],[-.75,1.34,-1.68,0xee4535,.18]],
     live:[[.48,1.09,.90,0xabdec8,.28]]
   };
