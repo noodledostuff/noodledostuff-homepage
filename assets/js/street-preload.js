@@ -5,7 +5,7 @@
   function prepare(script,files,name){
     let worker;
     return new Promise((resolve,reject)=>{
-      worker=new Worker(new URL('street-worker.js?v=1',scripts),{name:script});
+      worker=new Worker(new URL('street-worker.js?v=stream-2',scripts),{name:script});
       if(window.streetRenderWorker){
         const {port1,port2}=new MessageChannel();
         worker.postMessage({port:port1},[port1]);
@@ -41,7 +41,7 @@
   }
   const maps='hong-kong-street/Maps/';
   const preparation=window.streetPreparation={
-    layout:prepare('layout',{layout:maps+'street-layout-v1.bin.gz'},'layout'),
+    layout:prepare('layout',{layout:maps+(window.streetEntry?'street-entry-v1.bin.gz':'street-layout-v1.bin.gz')},'layout'),
     surfaces:prepare('asset',{glb:maps+'street-surfaces-v1.glb.gz'},'surfaces'),
     portrait:prepare('asset',{glb:'portrait-v9-start.glb.gz',geometry:'portrait-v9-geometry.bin.gz'},'portrait')
   };

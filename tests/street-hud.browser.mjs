@@ -140,7 +140,8 @@ try {
   await mobile.route(/\/(?:(?:materials|surface)-[a-f0-9]+|portrait-detail)\.bin$/,async route => { await holdDetail; await route.continue(); });
   await mobile.goto(base,{waitUntil:'domcontentloaded'});
   await mobile.locator('.scene-ready').waitFor({timeout:120000});
-  assert.ok(requests.some(u=>u.includes('street-layout-v1.bin.gz')));
+  assert.ok(requests.some(u=>u.includes('street-entry-v1.bin.gz')));
+  assert.ok(!requests.some(u=>u.includes('street-layout-v1.bin.gz')));
   assert.ok(requests.some(u=>u.includes('portrait-v9-start.glb.gz')));
   assert.ok(!requests.some(u=>/compact\.glb|\.mp4/i.test(u)));
   assert.equal(await mobile.locator('[data-materials-ready]').count(),0);

@@ -85,12 +85,17 @@ export async function streetOperator(stage, world, compact = false, scene = new 
   let displayed, start, framingKey, startedAt, sampledAt, velocity, incoming;
   const moveDuration=1.45;
   const delta=(a,b,i)=>i===2 ? Math.atan2(Math.sin(a-b),Math.cos(a-b)) : a-b;
-  function framing(camera, w, h, paused) {
-    const panel = stage.dataset.open, view = stage.dataset.inspection || 'work';
+  function framing(camera, w, h, paused, openingGeometry=false) {
+    const panel = openingGeometry ? null : stage.dataset.open, view = stage.dataset.inspection || 'work';
     const portrait = h > w;
     const fraction = portrait ? .5 : stage.hasAttribute('data-tree') ? .33 : panel ? .37 : .42;
     let shot, aimX = 0, aimZ = 0;
-    if (!panel) shot = lobbyAngle(paused ? 0 : time-lobbyStart);
+    if (!panel){
+      const elapsed=paused ? 0 : time-lobbyStart;
+      // If the rest of the street is in flight, drift within the covered opening orbit.
+      const phase=openingGeometry && elapsed>2.75 ? 2.75+2.75*Math.sin((elapsed-2.75)/2.75) : elapsed;
+      shot=lobbyAngle(phase);
+    }
     else if (panel === 'skills') {
       const base = [1.05,2.84,-.42];
       const [height,radius,angle] = levelUpShot(base,paused ? Infinity : time-upgrade,direction);
@@ -113,7 +118,7 @@ export async function streetOperator(stage, world, compact = false, scene = new 
       shot[2]+=.073*Math.sin(sweep*.81);
     }
     const target = [...shot,aimX,fraction,portrait ? (panel ? .15 : .035) : 0,aimZ];
-    const key = [panel,skill,view,portrait,stage.hasAttribute('data-tree'),upgrade].join('/');
+    const key = [openingGeometry,panel,skill,view,portrait,stage.hasAttribute('data-tree'),upgrade].join('/');
     if (key !== framingKey) {
       start=displayed || target;incoming=velocity;
       startedAt=displayed ? time : time-moveDuration;framingKey=key;
