@@ -1,4 +1,4 @@
-import {streetFromLayout,preparedAsset} from './street-layout.js';
+import {streetFromLayout,preparedAsset,finishStreet} from './street-layout.js';
 import { streetWeather } from './street-weather.js?v=quality-3';
 import { streetOperator } from './street-operator.js?v=opening-11';
 import {packedGeometry,sceneBuffer,streetBoot,streetResponse} from './street-boot.js?v=roof-1';
@@ -472,6 +472,7 @@ export async function mountStreet(canvas, stage, compact = false, saveData = fal
     roofDepthReady,softwareShadows,
   ]);
 
+  let openingGeometry=!!streetFileData.continuation;
   const {scene:street, parser} = streetFileData;
   sky.position.set(193, 0, -30);
   world.add(sky);
@@ -644,7 +645,7 @@ export async function mountStreet(canvas, stage, compact = false, saveData = fal
       const density=stage.dataset.open==='discipline' ? .046 : .006;
       world.fog.density=playing ? T.MathUtils.damp(world.fog.density,density,6,Math.max(0,seconds-lastFogTime)) : density;
       lastFogTime=seconds;
-      return operator.framing(camera,width(),height(),!playing);
+      return operator.framing(camera,width(),height(),!playing,openingGeometry);
     }
     const [eye, aim, fov] = views[view.selectedIndex];
     camera.position.set(...eye); camera.lookAt(...aim); camera.fov = fov;
@@ -827,7 +828,36 @@ export async function mountStreet(canvas, stage, compact = false, saveData = fal
   if (!compact) {
     // Give the browser a paint before competing with the opening frame for decode time.
     requestAnimationFrame(() => requestAnimationFrame(async () => {
-      const refinements = [refineSurfaces(parser,streetURL,renderer)];
+      const refinements=[];
+      if(openingGeometry){
+        async function install(layout){
+          await streetFileData.installGeometry(layout,playing && !hidden());
+          streetFileData.entryPacket=null;
+          openingGeometry=false;
+          // The opening meshes contain every caster needed by both static shadow maps.
+          if(!playing)queueView();
+          return true;
+        }
+        try{
+          const tail=new URL(streetFileData.continuation,streetURL);
+          await install(await finishStreet(streetFileData.entryPacket,tail));
+        }catch(error){
+          console.warn('Street continuation unavailable',error);
+          const full=new URL('street-layout-v1.bin.gz',streetURL);
+          async function recover(){
+            let delay=1000;
+            for(;;){
+              try{return await install(await finishStreet(null,full));}
+              catch{
+                await new Promise(resolve=>setTimeout(resolve,delay));
+                delay=Math.min(30000,delay*2);
+              }
+            }
+          }
+          refinements.push(recover());
+        }
+      }
+      refinements.push(refineSurfaces(parser,streetURL,renderer));
       if (fixedLight) refinements.push(sceneBuffer(new URL('crossing-radiance.gz',streetURL)).then(buffer => {
         const radiance = decodeRadiance(buffer);
         if (!radiance) throw new Error('Invalid crossing probe dimensions');

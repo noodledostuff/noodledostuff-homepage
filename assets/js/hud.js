@@ -44,7 +44,7 @@
     </div>
     <footer class="ticker hud"><span>${tr('Hong Kong','香港')} <span aria-hidden="true">/</span> ${tr('Mong Kok','旺角')}</span><time data-hk-time>HKT</time></footer></div>
     <dialog id="portfolio-panel" class="game-panel" aria-labelledby="panel-title">
-      <div class="panel-head"><h2 id="panel-title" tabindex="-1"></h2><select class="kit-picker" aria-label="${tr('Production discipline','製作範疇')}"><option value="" disabled>${tr('Disciplines','製作範疇')}</option>${skills.map(([id,,en,tc])=>`<option value="${id}">${tr(en,tc)}</option>`).join('')}</select><button type="button" class="close" aria-label="${tr('Return to lobby','返回大廳')}">×</button></div>
+      <div class="panel-head"><h2 id="panel-title" tabindex="-1"></h2><select class="kit-picker" aria-label="${tr('Production discipline','製作範疇')}"><option value="" disabled>${tr('Disciplines','製作範疇')}</option>${skills.map(([id])=>`<option value="${id}">${compactSkills[id]}</option>`).join('')}</select><button type="button" class="close" aria-label="${tr('Return to lobby','返回大廳')}">×</button></div>
       <nav class="skill-map" hidden aria-label="${tr('Skill tree branches','技能樹分支')}"></nav>
       <nav class="inspection" hidden aria-label="${tr('Discipline view','製作範疇檢視')}">
         ${[['work','frame','Work','作品'],['technique','target','Technique','手法'],['equipment','layer','Equipment','器材']].map(([key,symbol,en,tc])=>`<button type="button" data-inspection="${key}" aria-pressed="false">${icon(symbol)}${tr(en,tc)}</button>`).join('')}

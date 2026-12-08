@@ -12,7 +12,7 @@
         if(threaded){
           try {
             const canvas=document.createElement('canvas'),offscreen=canvas.transferControlToOffscreen();
-            const worker=new Worker(new URL('../js/street-gpu.js?v=discipline-34-gpu1',models),{name:'street-render'});
+            const worker=new Worker(new URL('../js/street-gpu.js?v=discipline-35-stream1',models),{name:'street-render'});
             worker.onerror=event=>{window.streetRenderFailure=event.message || 'GPU worker failed to start';};
             worker.postMessage({type:'warm',canvas:offscreen},[offscreen]);
             window.streetWarmCanvas=canvas;
@@ -21,7 +21,7 @@
         }
         if(!window.streetRenderWorker){
           const gpu=document.createElement('script');
-          gpu.src=new URL('../js/street-gpu.js?v=discipline-34-gpu1',models);
+          gpu.src=new URL('../js/street-gpu.js?v=discipline-35-stream1',models);
           gpu.fetchPriority='high';
           window.streetGPUReady=new Promise(resolve=>{gpu.onload=gpu.onerror=resolve;});
           document.head.append(gpu);
@@ -34,7 +34,7 @@
         }));
       }
     </script>
-    <script src="../assets/js/street-preload.js?v=roof-1"></script>
+    <script src="../assets/js/street-preload.js?v=stream-2"></script>
     <script type="module" async data-street-boot src="../assets/js/street-boot.js?v=roof-1"></script>
     <title>技能 | YU Kwan Yin Timothy</title>
     <meta name="description" content="YU Kwan Yin Timothy 的實務技能地圖，涵蓋虛擬製作、動作捕捉、後期製作、現場活動、軟件、基建及 AI 工具。">
@@ -51,16 +51,16 @@
     <link rel="alternate" hreflang="en-HK" href="https://www.noodledostuff.com/skillset.html">
     <link rel="alternate" hreflang="zh-HK" href="https://www.noodledostuff.com/zh-hk/skillset.html">
     <link rel="alternate" hreflang="x-default" href="https://www.noodledostuff.com/skillset.html">
-    <link rel="stylesheet" href="../assets/css/lobby.css?v=discipline-34">
+    <link rel="stylesheet" href="../assets/css/lobby.css?v=discipline-35">
     <script src="../assets/js/skill-meta.js" defer></script>
     <script src="../assets/js/site.js" defer></script>
-    <script src="../assets/js/lobby.js?v=discipline-34" defer></script>
-    <link rel="modulepreload" fetchpriority="high" href="../assets/js/street-runtime.js?v=discipline-34-gpu1">
-    <script type="module" src="../assets/js/street-view.js?v=discipline-34-gpu1"></script>
+    <script src="../assets/js/lobby.js?v=discipline-35" defer></script>
+    <link rel="modulepreload" fetchpriority="high" href="../assets/js/street-runtime.js?v=discipline-35-stream1">
+    <script type="module" src="../assets/js/street-view.js?v=discipline-35-stream1"></script>
   </head>
   <body class="game-page">
     <main id="main" class="rooftop" data-pose="turn" data-entry="skills" aria-label="旺角街景大廳"></main>
-    <script src="../assets/js/hud.js?v=discipline-34"></script>
+    <script src="../assets/js/hud.js?v=discipline-35"></script>
     <template id="record-source"><section class="section" id="catalogue" aria-labelledby="skillset-title" data-skillset data-all-label="項技能">
         <div class="section-inner">
           <div class="section-heading">

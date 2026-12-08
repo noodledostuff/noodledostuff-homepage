@@ -145,6 +145,21 @@ test('full portrait hair restores the original compressed attribute and index st
   }
 });
 
+test('streamed street reconstructs every original vertex, index and instance',async()=>{
+  const {prepareLayout}=await import('../assets/js/street-layout-worker.js');
+  const packet=name=>Uint8Array.from(readFileSync(new URL(name,maps))).buffer;
+  const source=packet('street-layout-v1.bin.gz'),opening=packet('street-entry-v1.bin.gz');
+  assert.ok(opening.byteLength<source.byteLength);
+  const [entry]=await prepareLayout({data:opening});
+  const [complete]=await prepareLayout({data:{entry:entry.entryPacket,tail:packet(entry.continuation)}});
+  const [original]=await prepareLayout({data:source});
+  assert.deepEqual(complete,original);
+  // The GPU keeps existing buffers when a batch already contains every triangle.
+  for(const [id,batch] of entry.geometry.entries()){
+    if(batch.i.array.length===original.geometry[id].i.array.length)assert.deepEqual(batch,original.geometry[id]);
+  }
+});
+
 test('worker street batches preserve the placed triangles in the original crossing',()=>{
   const packet=gunzipSync(readFileSync(new URL('street-layout-v1.bin.gz',maps)));
   const layout=JSON.parse(packet.toString('utf8',4,4+packet.readUInt32LE(0)));

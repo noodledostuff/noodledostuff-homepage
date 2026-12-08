@@ -1,23 +1,51 @@
 import {unpackPacket} from './street-packet.js';
 import {MeshoptDecoder} from '../vendor/meshoptimizer/meshopt_decoder.module.js';
 
-function decodeLayout(bytes) {
+function packet(bytes) {
   const length = new DataView(bytes).getUint32(0,true);
   const layout = JSON.parse(new TextDecoder().decode(new Uint8Array(bytes,4,length)));
   const body = 4 + length;
   function unpack([offset,length,count,type,size,normalized,mode]) {
     const src = new Uint8Array(bytes,body+offset,length);
-    const array = new self[type](count*size);
+    const array = new globalThis[type](count*size);
     const out = new Uint8Array(array.buffer), stride = array.BYTES_PER_ELEMENT*size;
     if (mode === 1) MeshoptDecoder.decodeVertexBuffer(out,count,stride,src);
     else if (mode === 2) MeshoptDecoder.decodeIndexSequence(out,count,stride,src);
     else out.set(src);
     return {array,size,normalized:!!normalized};
   }
-  const shapes = layout.geometry.map(g=>({
-    a:Object.fromEntries(Object.entries(g.a).map(([k,v])=>[k,unpack(v)])),
-    i:unpack(g.i),s:g.s,
-  }));
+  return {layout,unpack};
+}
+
+function extendShape(shape,patch,unpack){
+  const mask=unpack(patch.mask).array;
+  for(const [key,view] of Object.entries(patch.a)){
+    const attr=shape.a[key],rest=unpack(view).array,first=attr.array,step=attr.size;
+    if(!rest.length)continue;
+    if(!first.length){attr.array=rest;continue;}
+    const joined=new first.constructor(first.length+rest.length);
+    let a=0,b=0;
+    for(let vertex=0,dst=0;dst<joined.length;vertex++){
+      if(mask[vertex>>3]&(1<<(vertex&7)))for(let k=0;k<step;k++)joined[dst++]=first[a++];
+      else for(let k=0;k<step;k++)joined[dst++]=rest[b++];
+    }
+    if(a!==first.length || b!==rest.length)throw Error('Street vertex mask does not match');
+    attr.array=joined;
+  }
+  shape.i=unpack(patch.i);
+}
+
+function decodeLayout(bytes,remaining) {
+  const {layout,unpack}=packet(bytes);
+  const tail=remaining && packet(remaining);
+  if(tail && tail.layout.geometry.length!==layout.geometry.length)throw Error('Street layout mismatch');
+  const shapes=layout.geometry.map((g,index)=>{
+    const shape={a:Object.fromEntries(Object.entries(g.a).map(([k,v])=>[k,unpack(v)])),
+      i:unpack(g.i),s:g.s};
+    const patch=tail?.layout.geometry[index];
+    if(patch)extendShape(shape,patch,tail.unpack);
+    return shape;
+  });
   const geometry=[], retained=new Map();
   for (const node of layout.nodes) {
     if (node.parts) {
@@ -94,9 +122,14 @@ function join(parts,shapes,sphere) {
 
 export async function prepareLayout({data}){
   await MeshoptDecoder.ready;
-  const layout=decodeLayout(await unpackPacket(data));
+  const encoded=data.entry || data;
+  const [base,remaining]=await Promise.all([unpackPacket(encoded),data.tail && unpackPacket(data.tail)]);
+  const layout=decodeLayout(base,remaining);
   const transfer=[];
   for(const g of layout.geometry)for(const v of [g.i,...Object.values(g.a)])transfer.push(v.array.buffer);
   for(const n of layout.nodes)if(n.instances)transfer.push(n.instances.array.buffer);
+  if(layout.continuation && !remaining){
+    layout.entryPacket=encoded;transfer.push(encoded);
+  }else delete layout.continuation;
   return [layout,transfer];
 }

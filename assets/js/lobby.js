@@ -58,6 +58,21 @@
   }
   const inspector=dialog.querySelector('.inspection');
   const picker=dialog.querySelector('.kit-picker');
+  // The phone camera can use the strip between the selector and the current record.
+  const panelHead=dialog.querySelector('.panel-head');
+  function measureInspection(){
+    if(stage.dataset.open!=='discipline' || stage.clientWidth>=stage.clientHeight)return;
+    const bounds=stage.getBoundingClientRect(),top=Math.round(panelHead.getBoundingClientRect().bottom-bounds.top);
+    const bottom=Math.round(body.getBoundingClientRect().top-bounds.top);
+    if(bottom<=top || (Number(stage.dataset.shotTop)===top && Number(stage.dataset.shotBottom)===bottom))return;
+    stage.dataset.shotTop=String(top);
+    stage.dataset.shotBottom=String(bottom);
+    stage.dispatchEvent(new Event('posechange'));
+  }
+  if(typeof ResizeObserver!=='undefined'){
+    const observer=new ResizeObserver(measureInspection);
+    for(const element of [stage,panelHead,body])observer.observe(element);
+  }
   picker.addEventListener('change',()=>stage.querySelector('[data-kit="'+picker.value+'"]').click());
   const notes={
     cinema:[['Camera and lighting','攝影及燈光'],['Lens choice, framing and key-light placement on set.','現場鏡頭選擇、構圖與主燈位置。'],['Rangefinder camera · two LED panels on stands','旁軸相機 · 兩組腳架式 LED 燈']],
