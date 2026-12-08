@@ -291,7 +291,7 @@
 .equipment-list li {padding:9px 0;border-top:1px solid #a8c4c32b;}
 .practice-note .record-link {background:none;border:0;border-top:1px solid #8ca9aa70;padding:12px 0 0;color:var(--aqua);border-radius:0;}
 @media (orientation:landscape) and (min-height:511px) {
-  [data-open=discipline] .game-panel {inset:auto var(--edge) max(8vh,34px) auto;width:clamp(295px,29vw,490px);max-height:80dvh;}
+  [data-open=discipline] .game-panel {inset:clamp(68px,12vh,116px) var(--edge) auto auto;width:clamp(295px,29vw,490px);max-height:calc(100dvh - clamp(68px,12vh,116px) - 18px);}
   [data-open=discipline] .rail {max-width:unset;grid-area:auto;position:absolute;inset:auto auto max(5vh,24px) var(--edge);grid-template-columns:repeat(5,auto);gap:2px;}
   [data-open=discipline] .rail-title {grid-column:1/-1;}
   [data-open=discipline] .rail button {padding:6px 10px;min-height:52px;flex-direction:column;justify-content:center;gap:4px;font-size:15px;}
@@ -334,8 +334,8 @@
 @media (orientation:portrait) {
   .rooftop[data-open=discipline] .game-panel[open] {inset:max(10px,env(safe-area-inset-top)) 10px max(10px,env(safe-area-inset-bottom));display:grid;grid-template-rows:auto 1fr auto auto;height:auto;max-height:none;background:none;border:0;pointer-events:none;}
   .rooftop[data-open=discipline] .panel-head {grid-row:1;padding:6px 8px;background:#0c1926f2;border:1px solid #bfd9df66;border-left:3px solid var(--aqua);pointer-events:auto;}
-  .rooftop[data-open=discipline] .inspection {grid-row:3;background:#122330;border-top:2px solid var(--aqua);pointer-events:auto;}
-  .rooftop[data-open=discipline] .panel-body {grid-row:4;max-height:32dvh;background:#0c1926f7;border:1px solid #bfd9df66;pointer-events:auto;}
+  .rooftop[data-open=discipline] .inspection {grid-row:4;background:#122330;border-top:2px solid var(--aqua);pointer-events:auto;}
+  .rooftop[data-open=discipline] .panel-body {grid-row:3;max-height:32dvh;background:#0c1926f7;border:1px solid #bfd9df66;pointer-events:auto;}
   [data-open=discipline] .panel-body>.record-link {width:auto;min-height:44px;padding:8px 16px;}
   .rooftop[data-open=discipline] .kit-picker {background:transparent;}
 }

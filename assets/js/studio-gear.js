@@ -6,7 +6,7 @@ import {unpackPacket} from './street-packet.js';
 export const disciplines=['cinema','edit','model','mocap','live'];
 export async function loadStudioEquipment(key){
   if(!disciplines.includes(key))throw Error('Unknown discipline');
-  const url=new URL('../models/equipment/'+key+'.glb.gz?v='+(key==='live' ? 6 : key==='edit' ? 4 : 3),import.meta.url);
+  const url=new URL('../models/equipment/'+key+'.glb.gz?v='+(key==='live' ? 6 : (key==='edit' || key==='mocap') ? 4 : 3),import.meta.url);
   const response=await fetch(url);
   if(!response.ok)throw Error('Equipment download failed ('+response.status+')');
   const bytes=await unpackPacket(response.body);
@@ -36,7 +36,7 @@ export function studioGear(scene,actorScene,character,streetLights=scene,rigs=st
   }
   const kits={},bounds={},items={},phase={value:1},viewer=new T.Vector3();
   let slate,impeller,marker,sightlines,lock;
-  const cluster=new T.Vector3(),tracked=new T.Vector3();
+  const tracked=new T.Vector3();
   const sensors=[new T.Vector3(-.75,1.34,-1.68),new T.Vector3(.86,1.34,-1.35)];
   const axis=new T.Vector3(0,1,0),direction=new T.Vector3(),ray=new T.Object3D();
   function framingCorners(root){
@@ -114,16 +114,12 @@ export function studioGear(scene,actorScene,character,streetLights=scene,rigs=st
       };
     }
     if(key==='mocap'){
-      held.traverse(part=>{if(part.material?.name==='Retroreflective ceramic')marker=part;});
+      marker=held.getObjectByName('Tracked_marker');
       if(marker){
-        const vertices=marker.geometry.getAttribute('position');
-        let tip=0;
-        for(let i=1;i<vertices.count;i++)if(vertices.getY(i)>vertices.getY(tip))tip=i;
-        cluster.fromBufferAttribute(vertices,tip);
         const ink=new T.MeshBasicMaterial({color:0x91f8dc,transparent:true,opacity:.85,depthWrite:false,toneMapped:false});
-        sightlines=new T.InstancedMesh(new T.CylinderGeometry(.0035,.0035,1,6,1,true),ink,sensors.length);
+        sightlines=new T.InstancedMesh(new T.CylinderGeometry(.005,.005,1,6,1,true),ink,sensors.length);
         sightlines.name='Tracking rays';sightlines.frustumCulled=false;
-        lock=new T.Mesh(new T.RingGeometry(.029,.034,32),ink);
+        lock=new T.Mesh(new T.RingGeometry(.019,.024,32),ink);
         lock.name='Tracked marker';sightlines.visible=lock.visible=false;set.add(sightlines,lock);
       }
     }
@@ -155,7 +151,7 @@ export function studioGear(scene,actorScene,character,streetLights=scene,rigs=st
     }
     if(sightlines)sightlines.visible=lock.visible=key==='mocap' && technique;
     if(sightlines?.visible){
-      tracked.copy(cluster);marker.localToWorld(tracked);kits.mocap.set.worldToLocal(tracked);
+      marker.getWorldPosition(tracked);kits.mocap.set.worldToLocal(tracked);
       for(let i=0;i<sensors.length;i++){
         direction.subVectors(tracked,sensors[i]);ray.scale.y=direction.length();
         ray.position.lerpVectors(sensors[i],tracked,.5);ray.quaternion.setFromUnitVectors(axis,direction.normalize());
