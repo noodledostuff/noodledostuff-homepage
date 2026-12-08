@@ -18,7 +18,7 @@ switchView.addEventListener('click', () => {
 
 async function mount(canvas){
   try{
-    const {mountStreet}=await import('./street-runtime.js?v=discipline-36-stream1');
+    const {mountStreet}=await import('./street-runtime.js?v=discipline-37-stream1');
     await mountStreet(canvas,stage,compact,saveData);
   }catch(error){console.warn('Live street unavailable',error);}
 }

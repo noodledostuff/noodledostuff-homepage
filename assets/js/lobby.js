@@ -75,11 +75,11 @@
   }
   picker.addEventListener('change',()=>stage.querySelector('[data-kit="'+picker.value+'"]').click());
   const notes={
-    cinema:[['Camera and lighting','攝影及燈光'],['Lens choice, framing and key-light placement on set.','現場鏡頭選擇、構圖與主燈位置。'],['Rangefinder camera · two LED panels on stands','旁軸相機 · 兩組腳架式 LED 燈']],
+    cinema:[['Lighting the silhouette','勾勒人物輪廓'],['The warm panel behind the photographer separates hair and shoulders from the night street. Toggle it to compare.','攝影師身後的暖光勾勒髮絲與肩膀，令人物從夜街背景中突出。開關燈光即可比較。'],['Rangefinder camera · two LED panels on stands','旁軸相機 · 兩組腳架式 LED 燈']],
     edit:[['Picture review','畫面檢視'],['Check the shot on the handheld display against the edit timeline.','對照剪接時間軸，在手提顯示器上檢視鏡頭。'],['Timeline monitor · Review tablet','時間軸顯示器 · 預覽平板']],
     model:[['Camera-tracked LED wall','攝影機追蹤 LED 牆'],['The waterfront on the LED wall follows the camera’s viewing angle. The metal impeller is a physical foreground reference.','LED 牆上的海濱景觀會隨攝影機視角變化。前方的金屬葉輪提供實物參照。'],['LED cabinet · drawing slate and stylus · turntable and impeller','LED 箱體 · 繪圖板及觸控筆 · 轉台及葉輪']],
     mocap:[['Marker tracking','標記追蹤'],['The two sightlines meet at the reflective markers on the wand. Both cameras need a clear view as the hand moves.','兩條視線交會於追蹤棒的反光標記。手部移動時，兩台攝影機都要看得見標記。'],['Hand marker cluster · paired tracking sensors','手持標記組 · 雙追蹤感應器']],
-    live:[['Show calling','現場調度'],['Call the next cue on the production radio.','以製作對講機發出下一個演出提示。'],['Production radio · Console faders','製作對講機 · 混音台推桿']]
+    live:[['Show calling','現場調度'],['Call the mix cue over the radio, then check the green signal meters on the desk.','透過對講機發出混音提示，再查看控制台上的綠色訊號錶。'],['Production radio · Console faders','製作對講機 · 混音台推桿']]
   };
   const projects={
     cinema:['project-angela-pang-growth','Angela Pang','彭家麗','Music video · Screen production','音樂錄像 · 影像製作'],
@@ -91,6 +91,7 @@
   function inspect(view){
     const note=body.querySelector('.practice-note');
     if(!note)return;
+    delete stage.dataset.demo;
     stage.dataset.inspection=view;
     const [title,technique,equipment]=notes[stage.dataset.skill];
     const work=view==='work';
@@ -114,6 +115,25 @@
     }else{
       delete stage.dataset.equipmentItem;
       note.replaceChildren(el('h3',tr(...title)),el('p',tr(...technique)));
+    }
+    if(view==='technique' && ['cinema','live'].includes(stage.dataset.skill)){
+      const light=stage.dataset.skill==='cinema';
+      const control=el('button',null,'technique-control');
+      control.type='button';
+      const label=el('span',light ? tr('Warm backlight','暖色背光') : tr('Mix cue','混音提示'));
+      const state=el('span');
+      const update=active=>{
+        stage.dataset.demo=light ? (active ? 'on' : 'off') : (active ? 'go' : 'standby');
+        state.textContent=light ? (active ? tr('On','開') : tr('Off','關')) : (active ? tr('Go','執行') : tr('Standby','預備'));
+        control.setAttribute('aria-pressed',String(active));
+      };
+      update(light);
+      control.append(label,state);
+      control.addEventListener('click',()=>{
+        update(control.getAttribute('aria-pressed')!=='true');
+        stage.dispatchEvent(new Event('recordchange'));
+      });
+      note.append(control);
     }
     if(!work){
       const [record,en,zh]=projects[stage.dataset.skill];
@@ -331,7 +351,7 @@
       if(exit)await exit;
       if(id!==revision)return;
     }
-    inspector.hidden=true;delete stage.dataset.inspection;
+    inspector.hidden=true;delete stage.dataset.inspection;delete stage.dataset.demo;
     dialog.querySelector('.skill-map').hidden=true;
     stage.toggleAttribute('data-tree',key==='skills' && record!=='catalogue');
     dialog.dispatchEvent(new Event('panelchange'));

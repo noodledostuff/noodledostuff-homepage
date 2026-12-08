@@ -12,7 +12,7 @@ Photography uses [Camera 01](https://polyhaven.com/a/Camera_01) from Poly Haven 
 
 The conversational head and neck movement is adapted from Carnegie Mellon Graphics Lab, subject 18, take 08, captured at 120 Hz and fitted as an additive idle track. The data used in this project was obtained from [mocap.cs.cmu.edu](https://mocap.cs.cmu.edu/search.php?subjectnumber=18).
 
-The production radio incorporates Innerscene’s [handheld two-way radio with antenna and belt clip](https://www.innerscene.com/tools/library/3d-parts/handheld-two-way-radio-with-antenna-and-belt-clip-bd1e137a), released under CC0. The editing monitor uses the housing, glass, hinge and connector geometry from the [Room Monitor Kit](https://3d.freegameui.net/en/models/room-monitor-kit), also released under CC0. The displayed frame and timeline come from the portfolio.
+The production radio uses Mint’s [Walkie-Talkie](https://mint.gg/free-3d-models/walkie-talkie), released under CC0. Its body, speaker grille and keypad use the source mesh and PBR textures. The handheld display adds a masked backlight. The editing monitor uses the housing, glass, hinge and connector geometry from the [Room Monitor Kit](https://3d.freegameui.net/en/models/room-monitor-kit), also released under CC0. The displayed frame and timeline come from the portfolio.
 
 The Live events scene uses Innerscene’s [32-channel console and steel stand](https://www.innerscene.com/tools/library/3d-parts/mixing-console-32-channels-on-stand-96d641e7), released under CC0. Its meter material emits light in the scene. The portfolio adds original channel labels and level markings to the desk surface.
 

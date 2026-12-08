@@ -6,7 +6,7 @@ import {unpackPacket} from './street-packet.js';
 export const disciplines=['cinema','edit','model','mocap','live'];
 export async function loadStudioEquipment(key){
   if(!disciplines.includes(key))throw Error('Unknown discipline');
-  const revision={cinema:5,edit:4,model:3,mocap:4,live:8}[key];
+  const revision={cinema:6,edit:4,model:3,mocap:4,live:9}[key];
   const url=new URL('../models/equipment/'+key+'.glb.gz?v='+revision,import.meta.url);
   const response=await fetch(url);
   if(!response.ok)throw Error('Equipment download failed ('+response.status+')');
@@ -36,7 +36,7 @@ export function studioGear(scene,actorScene,character,streetLights=scene,rigs=st
     return held;
   }
   const kits={},bounds={},items={},phase={value:1},viewer=new T.Vector3();
-  let slate,impeller,marker,sightlines,lock;
+  let slate,impeller,marker,sightlines,lock,backlight,meter;
   const tracked=new T.Vector3();
   const sensors=[new T.Vector3(-.75,1.34,-1.68),new T.Vector3(.86,1.34,-1.35)];
   const axis=new T.Vector3(0,1,0),direction=new T.Vector3(),ray=new T.Object3D();
@@ -98,6 +98,8 @@ export function studioGear(scene,actorScene,character,streetLights=scene,rigs=st
           #include <opaque_fragment>`);
       };
     }
+    if(key==='cinema')backlight=[...surfaces].find(m=>m.name==='Warm backlight diffuser');
+    if(key==='live')meter=[...surfaces].find(m=>m.name==='LEDs and meters, green');
     const wall=[...surfaces].find(material=>material.name==='Tracked LED face');
     if(wall){
       // Keep the physical wall's image tied to the production camera, including in the road reflection.
@@ -134,7 +136,7 @@ export function studioGear(scene,actorScene,character,streetLights=scene,rigs=st
   };
   const screenPosition=new T.Vector3(),screenTarget=new T.Vector3();
   let selected='',age=1;
-  function show(key,t,dt,still,technique=false){
+  function show(key,t,dt,still,technique=false,demo){
     if(!kits[key])key='';
     if(key!==selected){
       if(kits[selected])kits[selected].set.visible=kits[selected].held.visible=false;
@@ -150,6 +152,10 @@ export function studioGear(scene,actorScene,character,streetLights=scene,rigs=st
       if(slate?.visible)slate.scale.setScalar(1);
       if(key==='model')impeller.rotation.y=t*.25;
     }
+    const keyOff=key==='cinema' && technique && demo==='off';
+    const standby=key==='live' && technique && demo!=='go';
+    if(key==='cinema' && backlight)backlight.emissiveIntensity=keyOff ? 0 : 1;
+    if(key==='live' && meter)meter.emissiveIntensity=standby ? 0 : 1;
     if(sightlines)sightlines.visible=lock.visible=key==='mocap' && technique;
     if(sightlines?.visible){
       marker.getWorldPosition(tracked);kits.mocap.set.worldToLocal(tracked);
@@ -163,7 +169,7 @@ export function studioGear(scene,actorScene,character,streetLights=scene,rigs=st
     }
     const screen=key==='model'?slate:['edit','live'].includes(key)?kit.held:null;
     if(screen){
-      if(key==='live')screenPosition.set(0,.11,.007);
+      if(key==='live')screenPosition.set(.012,.047,.018);
       else screenPosition.set(.02,.05,.025);
       screenTarget.copy(screenPosition);screenTarget.z+=.38;
       screen.localToWorld(screenPosition);screen.localToWorld(screenTarget);
@@ -177,10 +183,10 @@ export function studioGear(scene,actorScene,character,streetLights=scene,rigs=st
           if(key==='model')lamp.target.position.set(.82,.73,-1.10);
           else if(key==='live')lamp.target.position.set(.51,.85,.43);
           else lamp.target.position.set(0,key==='cinema'?1.07:1.23,0);
-          lamp.color.setHex(mark[3]);lamp.intensity=mark[4]*age;
+          lamp.color.setHex(mark[3]);lamp.intensity=i===0 && (keyOff || standby) ? 0 : mark[4]*age;
         }else if(i===2 && screen){
           lamp.position.copy(screenPosition);lamp.target.position.copy(screenTarget);
-          lamp.color.setHex(key==='live'?0xff5539:0xcbdef0);lamp.intensity=(key==='live'?.015:.14)*age;
+          lamp.color.setHex(key==='live'?0xa8dfe5:0xcbdef0);lamp.intensity=(key==='live'?.015:.14)*age;
         }else lamp.intensity=0;
       });
     }

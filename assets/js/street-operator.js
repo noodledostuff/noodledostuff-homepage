@@ -79,7 +79,7 @@ export async function streetOperator(stage, world, compact = false, scene = new 
     const facing=skill==='edit' ? 2.50 : 0;
     operator.root.rotation.y=paused ? facing : T.MathUtils.damp(operator.root.rotation.y,facing,6,dt);
     operator.pose(time,time-entry,paused);
-    kit.show(skill,time,dt,paused,inspecting && stage.dataset.inspection==='technique');
+    kit.show(skill,time,dt,paused,inspecting && stage.dataset.inspection==='technique',stage.dataset.demo);
     const visibleKit=ready.has(skill) ? skill : '';
     if(visibleKit!==lastKit){lastKit=visibleKit;equipmentReady?.(visibleKit);}
     operator.hips.getWorldPosition(hips);
@@ -100,7 +100,7 @@ export async function streetOperator(stage, world, compact = false, scene = new 
   };
   function frameSet(key,view,w,h,portrait,frameHeight){
     const details=view==='technique',wide=view==='equipment',desk=wide && key==='live';
-    const azimuth={cinema:details ? .06 : wide ? -.34 : .19,edit:details ? -1.15 : wide ? -.90 : portrait ? -1.45 : -1.55,model:wide ? -.28 : .18,mocap:wide ? .64 : details ? .16 : .03,live:details ? -1.43 : wide ? 2.95 : 2.16}[key];
+    const azimuth={cinema:details ? -.86 : wide ? -.34 : .19,edit:details ? -1.15 : wide ? -.90 : portrait ? -1.45 : -1.55,model:wide ? -.28 : .18,mocap:wide ? .64 : details ? .16 : .03,live:details ? -1.43 : wide ? 2.95 : 2.16}[key];
     const pitch=details && key==='mocap' ? .56 : details && key==='edit' ? .54 : key==='live' ? (wide ? .63 : details ? .42 : .26) : key==='edit' ? .25 : wide && key==='mocap' ? .34 : wide ? .13 : details ? .18 : .07;
     const fov=portrait ? 50 : 39, angle=azimuth+(wide ? .08 : 0);
     back.set(Math.sin(angle)*Math.cos(pitch),Math.sin(pitch),Math.cos(angle)*Math.cos(pitch));
@@ -123,6 +123,13 @@ export async function streetOperator(stage, world, compact = false, scene = new 
           marks[count++].copy(head).addScaledVector(right,side).y-=.52;
         }
         point(hips.x-mark.position.x,.32,hips.z-mark.position.z);
+      }
+    }else if(details && key==='cinema'){
+      // The camera sees the warm diffuser and the shoulder it lights in one shot.
+      point(.70,1.54,-1.29);point(1.11,1.88,-.95);
+      for(const side of [-.27,.27]){
+        marks[count++].copy(head).addScaledVector(right,side).y+=.19;
+        marks[count++].copy(head).addScaledVector(right,side).y-=.49;
       }
     }else if(details && key==='live' && kit.items.live){
       // Fit the operator, radio and working section of the console together.
@@ -250,7 +257,11 @@ export async function streetOperator(stage, world, compact = false, scene = new 
     }
     let pitch=key==='live' && index===1 ? .88 : key==='model' && index===2 ? .35 : .14;
     let eyeDistance=Infinity;
-    if(reading){
+    if(key==='live' && index===0){
+      // Follow the front of the handheld radio as the wrist turns.
+      back.set(.18,.08,1).transformDirection(item.root.matrixWorld);
+      angle=Math.atan2(back.x,back.z);pitch=Math.asin(T.MathUtils.clamp(back.y,-1,1));
+    }else if(reading){
       operator.head.getWorldPosition(head).sub(mark.position);
       back.subVectors(head,centre);eyeDistance=Math.max(.16,back.length()*.78);back.normalize();
       angle=Math.atan2(back.x,back.z);pitch=Math.asin(T.MathUtils.clamp(back.y,-1,1));
@@ -289,7 +300,7 @@ export async function streetOperator(stage, world, compact = false, scene = new 
   function framing(camera, w, h, paused, openingGeometry=false) {
     const panel = openingGeometry ? null : stage.dataset.open, view = stage.dataset.inspection || 'work';
     const portrait = h > w;
-    const fitPanel=portrait && panel==='discipline' && ((view==='technique' && (skill==='edit' || skill==='live')) || (view==='work' && skill==='model'));
+    const fitPanel=portrait && panel==='discipline' && ((view==='technique' && ['cinema','edit','live'].includes(skill)) || (view==='work' && skill==='model'));
     const header=Number(stage.dataset.shotTop),record=Number(stage.dataset.shotBottom);
     const measured=fitPanel && record>header && record<=h;
     const frameHeight=measured ? Math.min(.72,Math.max(.2,(record-header-40)/h)) : .59;
@@ -309,8 +320,10 @@ export async function streetOperator(stage, world, compact = false, scene = new 
     } else if (inspecting && stations[skill]) {
       const [height,distance,angle] = cameraShot('turn',paused ? 0 : time,skill,view);
       const kit = view === 'equipment', detail = view === 'technique';
-      if(kit || !detail || ['edit','mocap','cinema'].includes(skill) || (portrait && skill==='live')){
-        const focused=kit && stage.dataset.equipmentItem!==undefined && frameItem(skill,Number(stage.dataset.equipmentItem),w,h);
+      if(kit || !detail || ['edit','mocap','cinema'].includes(skill) || (skill==='live' && (portrait || stage.dataset.demo==='go'))){
+        const recall=skill==='live' && detail && stage.dataset.demo==='go';
+        const item=recall ? 1 : kit ? Number(stage.dataset.equipmentItem) : NaN;
+        const focused=Number.isFinite(item) && frameItem(skill,item,w,h);
         const fitted=focused || (skill==='edit' && detail && reviewStation(w,h,measured ? frameHeight : .55)) || frameSet(skill,view,w,h,portrait,frameHeight);shot=fitted.slice(0,5);aimX=fitted[5];aimZ=fitted[6];
       }else if(detail && skill==='model'){
         aimX=portrait ? .86 : .71;aimZ=-1.22;shot=[portrait ? .83 : .88,portrait ? 1.62 : 1.64,.24,.13,39];
@@ -329,7 +342,7 @@ export async function streetOperator(stage, world, compact = false, scene = new 
     const techniqueInset=inspecting && view==='technique' && (skill==='cinema' || skill==='mocap');
     const offset=measured ? .5-(header+record)/(2*h) : techniqueInset ? .15 : inspecting && skill==='model' && view==='technique' ? .15 : inspecting ? .085 : panel ? .15 : .035;
     const target = [...shot,aimX,fraction,portrait ? offset : 0,aimZ];
-    const key = [openingGeometry,panel,skill,view,stage.dataset.equipmentItem,portrait,stage.hasAttribute('data-tree'),upgrade].join('/');
+    const key = [openingGeometry,panel,skill,view,stage.dataset.equipmentItem,stage.dataset.demo==='go',portrait,stage.hasAttribute('data-tree'),upgrade].join('/');
     if (key !== framingKey) {
       start=displayed || target;incoming=velocity;
       startedAt=displayed ? time : time-moveDuration;framingKey=key;
