@@ -394,9 +394,10 @@
 [data-open=discipline] .practice-note h3 {margin-top:0;}
 [data-open=discipline] .practice-note .record-link {justify-content:space-between;font-weight:600;}
 @media (orientation:portrait) {
-  .operations {grid-template-columns:1.2fr 1fr 1.15fr;}
+  .operations {grid-template-columns:1fr 1fr;}
   .operations .all-work-command {background:#27423f;color:#ecfff8;}
-  .operations button:not(.work-index) span {font-size:13px;}
+  .operations button:not(.work-index) {display:flex;justify-content:center;gap:7px;min-height:48px;}
+  .operations button:not(.work-index) span {font-size:14px;}
   .rooftop .inspection button {font-size:14px;}
   .rooftop:not([data-open]) .view-tools {grid-area:stats;align-self:start;margin-inline-end:50px;}
   .rooftop:not([data-clean]) .view-tools .eye {padding-inline:8px;}
@@ -410,6 +411,14 @@
 [data-open=discipline] .equipment-list button {min-height:44px;padding:6px 11px;color:var(--ink);background:#1e3340;border:1px solid #657984;text-align:left;font:600 14px/1.2 system-ui,sans-serif;}
 [data-open=discipline] .equipment-list button[aria-pressed=true] {background:#d9eee7;color:#142421;border-color:#d9eee7;}
 
+.rail-heading {grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:4px;}
+.rail-heading .rail-title {margin:0;}
+.rooftop .rail .rail-heading .skill-command {
+  display:flex;flex-direction:row;align-items:center;justify-content:center;gap:6px;padding:5px 9px;
+  min-height:44px;border:1px solid #89aaa94d;background:#10212ce8;color:var(--aqua);
+  font:600 14px/1.2 system-ui,sans-serif;
+}
+.rail-heading .skill-command svg {width:16px;height:16px;}
 @media (max-width:360px) and (orientation:portrait) {
   .commander button {gap:5px;padding-inline:5px;}
   .commander strong {font-size:16px;}

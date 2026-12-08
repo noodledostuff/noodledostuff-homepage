@@ -77,8 +77,8 @@
   const notes={
     cinema:[['Lighting the silhouette','勾勒人物輪廓'],['The warm panel behind the photographer separates hair and shoulders from the night street. Toggle it to compare.','攝影師身後的暖光勾勒髮絲與肩膀，令人物從夜街背景中突出。開關燈光即可比較。'],['Rangefinder camera · two LED panels on stands','旁軸相機 · 兩組腳架式 LED 燈']],
     edit:[['Checking tonal separation','檢查明暗層次'],['Switch the handheld display to luminance to judge the performers against the background. The timeline keeps the original colour.','把手提顯示器切換為亮度預覽，比較表演者與背景的明暗層次。時間軸保留原來的色彩。'],['Timeline monitor · Review tablet','時間軸顯示器 · 預覽平板']],
-    model:[['Camera-tracked LED wall','攝影機追蹤 LED 牆'],['The waterfront on the LED wall follows the camera’s viewing angle. The metal impeller is a physical foreground reference.','LED 牆上的海濱景觀會隨攝影機視角變化。前方的金屬葉輪提供實物參照。'],['LED cabinet · drawing slate and stylus · turntable and impeller','LED 箱體 · 繪圖板及觸控筆 · 轉台及葉輪']],
-    mocap:[['Marker tracking','標記追蹤'],['The two sightlines meet at the reflective markers on the wand. Both cameras need a clear view as the hand moves.','兩條視線交會於追蹤棒的反光標記。手部移動時，兩台攝影機都要看得見標記。'],['Hand marker cluster · paired tracking sensors','手持標記組 · 雙追蹤感應器']],
+    model:[['Camera-tracked LED wall','攝影機追蹤 LED 牆'],['Move the camera between marks. Watch the waterfront shift behind the physical impeller as the LED wall updates its perspective.','在兩個機位之間切換。LED 牆會更新透視，留意實體葉輪後方的海濱景觀如何移動。'],['LED cabinet · drawing slate and stylus · turntable and impeller','LED 箱體 · 繪圖板及觸控筆 · 轉台及葉輪']],
+    mocap:[['Marker tracking','標記追蹤'],['One camera gives a direction to the wand. Add the second sightline to locate its reflective markers in 3D.','單台攝影機只能指出追蹤棒的方向。加上第二條視線，即可定位反光標記的三維位置。'],['Hand marker cluster · paired tracking sensors','手持標記組 · 雙追蹤感應器']],
     live:[['Show calling','現場調度'],['Call the mix cue over the radio, then check the green signal meters on the desk.','透過對講機發出混音提示，再查看控制台上的綠色訊號錶。'],['Production radio · Console faders · Signal meters','製作對講機 · 混音台推桿 · 訊號錶']]
   };
   const projects={
@@ -91,6 +91,8 @@
   const demonstrations={
     cinema:{label:['Warm backlight','暖色背光'],initial:'on',options:[['off','Off','關'],['on','On','開']]},
     edit:{label:['Handheld preview','手提預覽'],initial:'luma',options:[['color','Colour','色彩'],['luma','Luminance','亮度']]},
+    model:{label:['Camera mark','機位'],initial:'left',options:[['left','Left','左'],['right','Right','右']]},
+    mocap:{label:['Sightlines','追蹤視線'],initial:'both',options:[['single','One','單條'],['both','Both','兩條']]},
     live:{label:['Mix cue','混音提示'],initial:'standby',options:[['standby','Standby','預備'],['go','Go','執行']]}
   };
   function inspect(view){

@@ -179,7 +179,7 @@ try {
     await switchDiscipline('edit');
     await switchDiscipline('cinema');
     await page.locator('button[data-inspection="technique"]').click();
-    for(const [key,initial,next] of [['cinema','on','off'],['edit','luma','color'],['live','standby','go']]){
+    for(const [key,initial,next] of [['cinema','on','off'],['edit','luma','color'],['model','left','right'],['mocap','both','single'],['live','standby','go']]){
       if(height>width)await page.locator('.kit-picker').selectOption(key);
       else await page.locator('.rail [data-kit="'+key+'"]').click();
       await page.locator('[data-skill="'+key+'"][data-demo="'+initial+'"]').waitFor();

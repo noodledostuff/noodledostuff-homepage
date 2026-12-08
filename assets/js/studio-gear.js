@@ -187,10 +187,14 @@ export function studioGear(scene,actorScene,character,streetLights=scene,rigs=st
       backlight.color.setScalar(keyOff ? .12 : 1);
     }
     if(key==='live' && meter)meter.emissiveIntensity=standby ? 0 : 1;
-    if(sightlines)sightlines.visible=lock.visible=key==='mocap' && technique;
+    if(sightlines){
+      sightlines.visible=key==='mocap' && technique;
+      sightlines.count=demo==='single' ? 1 : sensors.length;
+      lock.visible=sightlines.visible && sightlines.count===sensors.length;
+    }
     if(sightlines?.visible){
       marker.getWorldPosition(tracked);kits.mocap.set.worldToLocal(tracked);
-      for(let i=0;i<sensors.length;i++){
+      for(let i=0;i<sightlines.count;i++){
         direction.subVectors(tracked,sensors[i]);ray.scale.y=direction.length();
         ray.position.lerpVectors(sensors[i],tracked,.5);ray.quaternion.setFromUnitVectors(axis,direction.normalize());
         ray.updateMatrix();sightlines.setMatrixAt(i,ray.matrix);

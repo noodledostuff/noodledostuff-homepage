@@ -26,14 +26,13 @@
     <div class="resources hud">
       <button type="button" data-panel="settings" aria-label="${tr('Settings and language','設定及語言')}" title="${tr('Settings and language','設定及語言')}">${icon('settings')}</button>
     </div>
-    <nav class="rail hud" aria-label="${tr('Production disciplines','製作範疇')}"><small class="rail-title">${tr('Disciplines','製作範疇')}</small>${skills.map(([id,symbol,en,tc,record])=>`<button type="button" data-kit="${id}" data-panel="discipline" data-record="${id}" data-case="${record}" aria-haspopup="dialog" aria-controls="portfolio-panel" aria-expanded="false" aria-label="${tr(en,tc)}"><i>${icon(symbol)}</i><span class="full-label">${tr(en,tc)}</span><span class="compact-label">${compactSkills[id]}</span><span class="phone-label">${phoneSkills[id]}</span></button>`).join('')}</nav>
+    <nav class="rail hud" aria-label="${tr('Production disciplines','製作範疇')}"><div class="rail-heading"><small class="rail-title">${tr('Disciplines','製作範疇')}</small><button class="skill-command" type="button" data-panel="skills">${icon('tree')}${tr('Skill tree','技能樹')}</button></div>${skills.map(([id,symbol,en,tc,record])=>`<button type="button" data-kit="${id}" data-panel="discipline" data-record="${id}" data-case="${record}" aria-haspopup="dialog" aria-controls="portfolio-panel" aria-expanded="false" aria-label="${tr(en,tc)}"><i>${icon(symbol)}</i><span class="full-label">${tr(en,tc)}</span><span class="compact-label">${compactSkills[id]}</span><span class="phone-label">${phoneSkills[id]}</span></button>`).join('')}</nav>
     <nav class="operations hud" aria-label="${tr('Explore portfolio','瀏覽作品集')}">
       <button class="work-index" type="button" data-panel="missions" data-record="vp-title">
         <span><small>${tr('Selected work','精選作品')}</small><strong>${tr('LED virtual stage','LED 虛擬影棚')}</strong></span>
         <em aria-hidden="true">${icon('arrow')}</em>
       </button>
       <button class="all-work-command" type="button" data-panel="missions">${icon('frame')}<span>${tr('All projects','全部作品')}</span>${icon('arrow')}</button>
-      <button class="skill-command" type="button" data-panel="skills">${icon('tree')}<span>${tr('Skill tree','技能樹')}</span>${icon('arrow')}</button>
       <button class="contact-command" type="button" data-panel="contact">${icon('contact')}<span>${tr('Contact & downloads','聯絡及下載')}</span>${icon('arrow')}</button>
     </nav>
     <section class="identity hud">
