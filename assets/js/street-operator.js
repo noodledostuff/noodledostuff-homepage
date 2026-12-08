@@ -255,11 +255,11 @@ export async function streetOperator(stage, world, compact = false, scene = new 
       angle=2.60;
       centre.z+=.045;
     }
-    let pitch=key==='live' && index===1 ? .88 : key==='model' && index===2 ? .35 : .14;
+    let pitch=key==='live' && index===2 ? .65 : key==='live' && index===1 ? .88 : key==='model' && index===2 ? .35 : .14;
     let eyeDistance=Infinity;
     if(key==='live' && index===0){
       // Follow the front of the handheld radio as the wrist turns.
-      back.set(.18,.08,1).transformDirection(item.root.matrixWorld);
+      back.set(-.18,.08,-1).transformDirection(item.root.matrixWorld);
       angle=Math.atan2(back.x,back.z);pitch=Math.asin(T.MathUtils.clamp(back.y,-1,1));
     }else if(reading){
       operator.head.getWorldPosition(head).sub(mark.position);
@@ -322,7 +322,7 @@ export async function streetOperator(stage, world, compact = false, scene = new 
       const kit = view === 'equipment', detail = view === 'technique';
       if(kit || !detail || ['edit','mocap','cinema'].includes(skill) || (skill==='live' && (portrait || stage.dataset.demo==='go'))){
         const recall=skill==='live' && detail && stage.dataset.demo==='go';
-        const item=recall ? 1 : kit ? Number(stage.dataset.equipmentItem) : NaN;
+        const item=recall ? 2 : kit ? Number(stage.dataset.equipmentItem) : NaN;
         const focused=Number.isFinite(item) && frameItem(skill,item,w,h);
         const fitted=focused || (skill==='edit' && detail && reviewStation(w,h,measured ? frameHeight : .55)) || frameSet(skill,view,w,h,portrait,frameHeight);shot=fitted.slice(0,5);aimX=fitted[5];aimZ=fitted[6];
       }else if(detail && skill==='model'){

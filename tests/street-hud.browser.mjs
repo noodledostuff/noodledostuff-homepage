@@ -178,7 +178,21 @@ try {
     }
     await switchDiscipline('edit');
     await switchDiscipline('cinema');
+    await page.locator('button[data-inspection="technique"]').click();
+    for(const [key,initial,next] of [['cinema','on','off'],['edit','luma','color'],['live','standby','go']]){
+      if(height>width)await page.locator('.kit-picker').selectOption(key);
+      else await page.locator('.rail [data-kit="'+key+'"]').click();
+      await page.locator('[data-skill="'+key+'"][data-demo="'+initial+'"]').waitFor();
+      const choice=page.locator('.technique-control button[value="'+next+'"]');
+      await choice.click();
+      assert.equal(await choice.getAttribute('aria-pressed'),'true');
+      assert.equal(await page.locator('.rooftop').getAttribute('data-demo'),next);
+    }
+    if(height>width)await page.locator('.kit-picker').selectOption('cinema');
+    else await page.locator('.rail [data-kit="cinema"]').click();
+    await page.locator('[data-skill="cinema"][data-demo="on"]').waitFor();
     await page.locator('button[data-inspection="work"]').click();
+    assert.equal(await page.locator('.rooftop').getAttribute('data-demo'),null);
     await page.locator('.discipline-skills').click();
     await page.locator('[data-branch="media"][aria-pressed="true"]').waitFor();
     await page.close();

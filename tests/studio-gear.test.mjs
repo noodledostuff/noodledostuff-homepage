@@ -73,7 +73,15 @@ test('switching disciplines reveals one stage and its socket-mounted props, incl
     const powers=parent=>parent.children.filter(n=>n.isSpotLight).map(l=>l.intensity);
     assert.deepEqual(powers(actor),powers(street));
     assert.ok(powers(street).some(n=>n>0));
-    if(key==='cinema')assert.ok(powers(street).filter(n=>n>5).length===2);
+    if(key==='cinema'){
+      assert.ok(powers(street).filter(n=>n>5).length===2);
+      equip(key,0,0,true,true,'off');
+      assert.equal(powers(street)[0],0);
+      assert.ok(powers(street)[1]>0);
+      assert.deepEqual(powers(actor),powers(street));
+      equip(key,0,0,true,true,'on');
+      assert.ok(powers(street)[0]>0);
+    }
     for(const slot of [...keys,'model_slate']){
       const mesh=character.getObjectByName('Kit_'+slot);
       assert.equal(mesh.visible,slot.split('_')[0]===key);

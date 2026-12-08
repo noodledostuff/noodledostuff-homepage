@@ -6,7 +6,7 @@ import {unpackPacket} from './street-packet.js';
 export const disciplines=['cinema','edit','model','mocap','live'];
 export async function loadStudioEquipment(key){
   if(!disciplines.includes(key))throw Error('Unknown discipline');
-  const revision={cinema:6,edit:4,model:3,mocap:4,live:9}[key];
+  const revision={cinema:6,edit:4,model:3,mocap:4,live:10}[key];
   const url=new URL('../models/equipment/'+key+'.glb.gz?v='+revision,import.meta.url);
   const response=await fetch(url);
   if(!response.ok)throw Error('Equipment download failed ('+response.status+')');
@@ -37,6 +37,7 @@ export function studioGear(scene,actorScene,character,streetLights=scene,rigs=st
   }
   const kits={},bounds={},items={},phase={value:1},viewer=new T.Vector3();
   let slate,impeller,marker,sightlines,lock,backlight,meter;
+  const luminance={value:false};
   const tracked=new T.Vector3();
   const sensors=[new T.Vector3(-.75,1.34,-1.68),new T.Vector3(.86,1.34,-1.35)];
   const axis=new T.Vector3(0,1,0),direction=new T.Vector3(),ray=new T.Object3D();
@@ -80,6 +81,17 @@ export function studioGear(scene,actorScene,character,streetLights=scene,rigs=st
     }
     const faders=key==='live' && set.getObjectByName('Fader_bank_13_24');
     if(faders)items.live[1]=framingCorners(faders);
+    if(key==='live'){
+      let bank;
+      set.traverse(part=>{if(part.material?.name==='LEDs and meters, green')bank=part;});
+      const strip=bank && framingCorners(bank);
+      if(strip?.points.length){
+        // Inspect the center bank closely enough to distinguish individual segments.
+        const mid=(strip.points[0].x+strip.points[strip.points.length-1].x)/2;
+        for(const point of strip.points)point.x=mid+(point.x-mid)*.34;
+        items.live.push(strip);
+      }
+    }
     const surfaces=new Set();
     for(const part of [set,held,key==='model' && slate])if(part)part.traverse(node=>{if(node.material)surfaces.add(node.material);});
     for(const material of surfaces){
@@ -100,6 +112,20 @@ export function studioGear(scene,actorScene,character,streetLights=scene,rigs=st
     }
     if(key==='cinema')backlight=[...surfaces].find(m=>m.name==='Warm backlight diffuser');
     if(key==='live')meter=[...surfaces].find(m=>m.name==='LEDs and meters, green');
+    const client=[...surfaces].find(m=>m.name==='Client reference picture');
+    if(client){
+      const reveal=client.onBeforeCompile;
+      client.customProgramCacheKey=()=>'client-luminance';
+      client.onBeforeCompile=shader=>{
+        reveal(shader);
+        shader.uniforms.clientLuminance=luminance;
+        shader.fragmentShader='uniform bool clientLuminance;\n'+shader.fragmentShader
+          .replace('#include <map_fragment>',
+            '#include <map_fragment>\nif(clientLuminance) diffuseColor.rgb=vec3(dot(diffuseColor.rgb,vec3(.2126,.7152,.0722)));')
+          .replace('#include <emissivemap_fragment>',
+            '#include <emissivemap_fragment>\nif(clientLuminance) totalEmissiveRadiance=vec3(dot(totalEmissiveRadiance,vec3(.2126,.7152,.0722)));');
+      };
+    }
     const wall=[...surfaces].find(material=>material.name==='Tracked LED face');
     if(wall){
       // Keep the physical wall's image tied to the production camera, including in the road reflection.
@@ -154,7 +180,12 @@ export function studioGear(scene,actorScene,character,streetLights=scene,rigs=st
     }
     const keyOff=key==='cinema' && technique && demo==='off';
     const standby=key==='live' && technique && demo!=='go';
-    if(key==='cinema' && backlight)backlight.emissiveIntensity=keyOff ? 0 : 1;
+    luminance.value=key==='edit' && technique && demo==='luma';
+    if(key==='cinema' && backlight){
+      backlight.emissiveIntensity=keyOff ? 0 : 1;
+      // With the LEDs off, only light reflected by the gray diffuser remains.
+      backlight.color.setScalar(keyOff ? .12 : 1);
+    }
     if(key==='live' && meter)meter.emissiveIntensity=standby ? 0 : 1;
     if(sightlines)sightlines.visible=lock.visible=key==='mocap' && technique;
     if(sightlines?.visible){
@@ -169,9 +200,9 @@ export function studioGear(scene,actorScene,character,streetLights=scene,rigs=st
     }
     const screen=key==='model'?slate:['edit','live'].includes(key)?kit.held:null;
     if(screen){
-      if(key==='live')screenPosition.set(.012,.047,.018);
+      if(key==='live')screenPosition.set(.012,.047,-.014);
       else screenPosition.set(.02,.05,.025);
-      screenTarget.copy(screenPosition);screenTarget.z+=.38;
+      screenTarget.copy(screenPosition);screenTarget.z+=key==='live' ? -.38 : .38;
       screen.localToWorld(screenPosition);screen.localToWorld(screenTarget);
       actorScene.worldToLocal(screenPosition);actorScene.worldToLocal(screenTarget);
     }

@@ -76,10 +76,10 @@
   picker.addEventListener('change',()=>stage.querySelector('[data-kit="'+picker.value+'"]').click());
   const notes={
     cinema:[['Lighting the silhouette','勾勒人物輪廓'],['The warm panel behind the photographer separates hair and shoulders from the night street. Toggle it to compare.','攝影師身後的暖光勾勒髮絲與肩膀，令人物從夜街背景中突出。開關燈光即可比較。'],['Rangefinder camera · two LED panels on stands','旁軸相機 · 兩組腳架式 LED 燈']],
-    edit:[['Picture review','畫面檢視'],['Check the shot on the handheld display against the edit timeline.','對照剪接時間軸，在手提顯示器上檢視鏡頭。'],['Timeline monitor · Review tablet','時間軸顯示器 · 預覽平板']],
+    edit:[['Checking tonal separation','檢查明暗層次'],['Switch the handheld display to luminance to judge the performers against the background. The timeline keeps the original colour.','把手提顯示器切換為亮度預覽，比較表演者與背景的明暗層次。時間軸保留原來的色彩。'],['Timeline monitor · Review tablet','時間軸顯示器 · 預覽平板']],
     model:[['Camera-tracked LED wall','攝影機追蹤 LED 牆'],['The waterfront on the LED wall follows the camera’s viewing angle. The metal impeller is a physical foreground reference.','LED 牆上的海濱景觀會隨攝影機視角變化。前方的金屬葉輪提供實物參照。'],['LED cabinet · drawing slate and stylus · turntable and impeller','LED 箱體 · 繪圖板及觸控筆 · 轉台及葉輪']],
     mocap:[['Marker tracking','標記追蹤'],['The two sightlines meet at the reflective markers on the wand. Both cameras need a clear view as the hand moves.','兩條視線交會於追蹤棒的反光標記。手部移動時，兩台攝影機都要看得見標記。'],['Hand marker cluster · paired tracking sensors','手持標記組 · 雙追蹤感應器']],
-    live:[['Show calling','現場調度'],['Call the mix cue over the radio, then check the green signal meters on the desk.','透過對講機發出混音提示，再查看控制台上的綠色訊號錶。'],['Production radio · Console faders','製作對講機 · 混音台推桿']]
+    live:[['Show calling','現場調度'],['Call the mix cue over the radio, then check the green signal meters on the desk.','透過對講機發出混音提示，再查看控制台上的綠色訊號錶。'],['Production radio · Console faders · Signal meters','製作對講機 · 混音台推桿 · 訊號錶']]
   };
   const projects={
     cinema:['project-angela-pang-growth','Angela Pang','彭家麗','Music video · Screen production','音樂錄像 · 影像製作'],
@@ -87,6 +87,11 @@
     model:['vp-title','LED virtual stage','LED 虛擬影棚','Unreal Engine · Camera tracking and nDisplay','Unreal Engine · 攝影機追蹤及 nDisplay'],
     mocap:['mocap-title','Virtual artist production','虛擬藝人製作','Performance capture · Live virtual camera','表演捕捉 · 即時虛擬攝影機'],
     live:['event-title','Live show systems','現場演出系統','Show control · Video, lighting and audio','演出控制 · 影像、燈光及音訊']
+  };
+  const demonstrations={
+    cinema:{label:['Warm backlight','暖色背光'],initial:'on',options:[['off','Off','關'],['on','On','開']]},
+    edit:{label:['Handheld preview','手提預覽'],initial:'luma',options:[['color','Colour','色彩'],['luma','Luminance','亮度']]},
+    live:{label:['Mix cue','混音提示'],initial:'standby',options:[['standby','Standby','預備'],['go','Go','執行']]}
   };
   function inspect(view){
     const note=body.querySelector('.practice-note');
@@ -116,24 +121,26 @@
       delete stage.dataset.equipmentItem;
       note.replaceChildren(el('h3',tr(...title)),el('p',tr(...technique)));
     }
-    if(view==='technique' && ['cinema','live'].includes(stage.dataset.skill)){
-      const light=stage.dataset.skill==='cinema';
-      const control=el('button',null,'technique-control');
-      control.type='button';
-      const label=el('span',light ? tr('Warm backlight','暖色背光') : tr('Mix cue','混音提示'));
-      const state=el('span');
-      const update=active=>{
-        stage.dataset.demo=light ? (active ? 'on' : 'off') : (active ? 'go' : 'standby');
-        state.textContent=light ? (active ? tr('On','開') : tr('Off','關')) : (active ? tr('Go','執行') : tr('Standby','預備'));
-        control.setAttribute('aria-pressed',String(active));
-      };
-      update(light);
-      control.append(label,state);
-      control.addEventListener('click',()=>{
-        update(control.getAttribute('aria-pressed')!=='true');
-        stage.dispatchEvent(new Event('recordchange'));
-      });
-      note.append(control);
+    const demo=demonstrations[stage.dataset.skill];
+    if(view==='technique' && demo){
+      const group=el('div',null,'technique-control');
+      group.setAttribute('role','group');
+      group.setAttribute('aria-label',tr(...demo.label));
+      group.append(el('span',tr(...demo.label)));
+      function choose(value){
+        stage.dataset.demo=value;
+        for(const button of group.querySelectorAll('button'))button.setAttribute('aria-pressed',String(button.value===value));
+      }
+      for(const [value,en,zh] of demo.options){
+        const button=action(tr(en,zh),()=>{
+          choose(value);
+          stage.dispatchEvent(new Event('recordchange'));
+        });
+        button.value=value;
+        group.append(button);
+      }
+      choose(demo.initial);
+      note.append(group);
     }
     if(!work){
       const [record,en,zh]=projects[stage.dataset.skill];
