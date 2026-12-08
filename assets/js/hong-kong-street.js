@@ -306,10 +306,10 @@ async function refineSurfaces(parser, baseURL, renderer) {
             try{image=new Image();image.src=url;await image.decode();}
             finally{URL.revokeObjectURL(url);}
           }
+          await new Promise(requestAnimationFrame);
           texture.dispose();
           texture.image=image;
           texture.needsUpdate=true;
-          await new Promise(requestAnimationFrame);
           renderer.initTexture(texture);
         }
       } catch (error) {

@@ -82,8 +82,8 @@
     live:[['Show calling','現場調度'],['Call the mix cue over the radio, then check the green signal meters on the desk.','透過對講機發出混音提示，再查看控制台上的綠色訊號錶。'],['Production radio · Console faders · Signal meters','製作對講機 · 混音台推桿 · 訊號錶']]
   };
   const projects={
-    cinema:['project-angela-pang-growth','Angela Pang','彭家麗','Music video · Screen production','音樂錄像 · 影像製作'],
-    edit:['project-parallel-phantasia','Parallel Phantasia','平行幻想','Official music video · Post-production','官方音樂錄像 · 後期製作'],
+    cinema:['project-angela-pang-growth','Angela Pang','彭家麗','A music video filmed against an Unreal Engine LED wall.','在 LED 虛擬影棚內拍攝，以 Unreal Engine 製作場景。'],
+    edit:['project-parallel-phantasia','Parallel Phantasia','平行幻想','Live performance meets motion-captured characters in Otome Syndream’s video.','乙女新夢的真人演出與動作捕捉角色在 MV 中同台。'],
     model:['vp-title','LED virtual stage','LED 虛擬影棚','I built the LED wall and calibrated tracked cameras for nDisplay.','我搭建 LED 牆，並為 nDisplay 校準攝影機追蹤。'],
     mocap:['mocap-title','Virtual artist production','虛擬藝人製作','I synced live motion capture with characters rendered in Unreal Engine.','我把現場動作捕捉與 Unreal Engine 的即時角色渲染同步。'],
     live:['event-title','Live show systems','現場演出系統','I routed video, lighting cues and Dante audio from the control room.','我在控制室統籌視訊、燈光提示及 Dante 音訊訊號。']
@@ -95,7 +95,7 @@
     mocap:{label:['Sightlines','追蹤視線'],initial:'both',options:[['single','One','單條'],['both','Both','兩條']]},
     live:{label:['Mix cue','混音提示'],initial:'standby',options:[['standby','Standby','預備'],['go','Go','執行']]}
   };
-  function inspect(view){
+  function inspect(view,previousDemo){
     const note=body.querySelector('.practice-note');
     if(!note)return;
     delete stage.dataset.demo;
@@ -141,7 +141,7 @@
         button.value=value;
         group.append(button);
       }
-      choose(demo.initial);
+      choose(demo.options.some(([value])=>value===previousDemo) ? previousDemo : demo.initial);
       note.append(group);
     }
     if(!work){
@@ -172,7 +172,7 @@
   function navigate(key,record='') {
     const fragment=(hashes[key]||key)+(record?'/'+encodeURIComponent(record):'');
     if(location.hash.slice(1)!==fragment){
-      if(current==='discipline' && key===current)history.replaceState(history.state,'','#'+fragment);
+      if(current==='discipline' && key===current)history.replaceState({from:history.state?.from},'','#'+fragment);
       else history.pushState({from:current||'lobby'},'','#'+fragment);
     }
     renderRoute();
@@ -346,7 +346,7 @@
     map.querySelector('[data-branch="'+(initial[stage.dataset.skill]||'vp')+'"]').click();
     initializing=false;
   }
-  async function renderRoute() {
+  async function renderRoute(restore) {
     const id=++revision;
     const [raw,encoded='']=location.hash.slice(1).split('/');
     let record='';
@@ -354,7 +354,7 @@
     const key=raw==='event'?'missions':['lobby','camera','scout'].includes(raw)?'lobby':Object.hasOwn(destinations,raw)?destinations[raw]:Object.hasOwn(panels,raw)?raw:entry;
     if(raw==='event')record='vp-title';
     else if(raw && !Object.hasOwn(panels,raw) && !Object.hasOwn(destinations,raw) && entry==='missions')record=raw;
-    const nextView=key==='discipline' && current==='discipline' ? stage.dataset.inspection : 'work';
+    const nextView=restore?.inspection || (key==='discipline' && current==='discipline' ? stage.dataset.inspection : 'work');
     if(dialog.open && key==='lobby'){
       const exit=animatePanel(false);
       if(exit)await exit;
@@ -419,7 +419,12 @@
           preview.append(caption,el('span',tr('View project →','查看作品 →'),'project-cta'));
           body.append(preview,action(tr('Explore skill tree','探索技能樹'),()=>navigate('skills'),'discipline-skills'));
           body.append(el('article',null,'practice-note'));
-          inspector.hidden=false;inspect(nextView || 'work');
+          if(nextView==='equipment' && restore?.item!=null)stage.dataset.equipmentItem=restore.item;
+          inspector.hidden=false;inspect(nextView || 'work',restore?.demo);
+          if(restore?.project && document.activeElement===dialog.querySelector('h2')){
+            const origin=[...body.querySelectorAll('a[href]')].find(a=>a.href===restore.project && !a.closest('[hidden]'));
+            origin?.focus();
+          }
           return;
         }
         if(key==='skills'){
@@ -436,7 +441,9 @@
         if(key==='missions'){
           const section=record && (records(source).find(s=>s.querySelector('h2').id===record||s.id===record) || [...source.querySelectorAll('[data-project]')].find(project=>project.id===record));
           if(section){
-            body.append(action(tr('‹ Selected work','‹ 精選作品'),()=>navigate('missions'),'record-back'));
+            const origin=history.state?.from==='discipline' && stage.querySelector('.rail .equipped');
+            body.append(origin ? action('‹ '+origin.getAttribute('aria-label'),()=>history.back(),'record-back')
+              : action(tr('‹ Selected work','‹ 精選作品'),()=>navigate('missions'),'record-back'));
             if(section.dataset.project)dialog.querySelector('h2').textContent=section.dataset.project;
             showRecord(section);
             if(section.dataset.project)body.append(link(tr('All screen credits','全部影像作品'),files.missions+'#credits-title'));
@@ -486,8 +493,12 @@
     const a=event.target.closest('a[href]');
     if(!a || a.target || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)return;
     const page=Object.entries(files).find(([,file])=>new URL(file,location.href).pathname===a.pathname && a.origin===location.origin);
-    if(page){event.preventDefault();navigate(page[0],a.hash.slice(1));}
+    if(page){
+      event.preventDefault();
+      if(current==='discipline')history.replaceState({...history.state,project:a.href,inspection:stage.dataset.inspection,item:stage.dataset.equipmentItem,demo:stage.dataset.demo},'');
+      navigate(page[0],a.hash.slice(1));
+    }
   });
-  window.addEventListener('hashchange',renderRoute);
+  window.addEventListener('hashchange',()=>renderRoute(history.state));
   renderRoute();
 })();

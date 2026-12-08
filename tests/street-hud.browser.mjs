@@ -193,6 +193,20 @@ try {
     await page.locator('[data-skill="cinema"][data-demo="on"]').waitFor();
     await page.locator('button[data-inspection="work"]').click();
     assert.equal(await page.locator('.rooftop').getAttribute('data-demo'),null);
+    for(const view of ['work','technique','equipment']){
+      await page.locator('button[data-inspection="'+view+'"]').click();
+      if(view==='technique')await page.locator('.technique-control button[value="off"]').click();
+      if(view==='equipment')await page.locator('.equipment-list button[data-item="1"]').click();
+      const link=page.locator(view==='work'?'.discipline-record':'.practice-note a');
+      await link.focus();await link.press('Enter');
+      await page.locator('.panel-body #project-angela-pang-growth').waitFor();
+      if(view==='technique')await page.goBack();else await page.locator('.record-back').click();
+      await page.locator('[data-inspection="'+view+'"] .panel-body a:focus').waitFor();
+      assert.ok(await link.evaluate(a=>a===document.activeElement));
+      if(view==='technique')assert.equal(await page.locator('.rooftop').getAttribute('data-demo'),'off');
+      if(view==='equipment')assert.equal(await page.locator('.rooftop').getAttribute('data-equipment-item'),'1');
+    }
+    await page.locator('button[data-inspection="work"]').click();
     await page.locator('.discipline-skills').click();
     await page.locator('[data-branch="media"][aria-pressed="true"]').waitFor();
     await page.close();
