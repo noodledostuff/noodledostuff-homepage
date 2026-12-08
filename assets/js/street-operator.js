@@ -100,8 +100,8 @@ export async function streetOperator(stage, world, compact = false, scene = new 
   };
   function frameSet(key,view,w,h,portrait){
     const details=view==='technique',wide=view==='equipment',desk=wide && key==='live';
-    const azimuth={cinema:details ? -.42 : wide ? -.34 : .19,edit:details ? -1.15 : wide ? -.90 : portrait ? -1.45 : -1.55,model:wide ? -.28 : .18,mocap:wide ? .64 : details ? -.25 : .03,live:wide ? 2.95 : 2.16}[key];
-    const pitch=details && key==='mocap' ? -.06 : details && key==='edit' ? .54 : key==='live' ? (wide ? .63 : .26) : key==='edit' ? .25 : wide && key==='mocap' ? .34 : wide ? .13 : details ? .18 : .07;
+    const azimuth={cinema:details ? -.42 : wide ? -.34 : .19,edit:details ? -1.15 : wide ? -.90 : portrait ? -1.45 : -1.55,model:wide ? -.28 : .18,mocap:wide ? .64 : details ? .16 : .03,live:wide ? 2.95 : 2.16}[key];
+    const pitch=details && key==='mocap' ? .56 : details && key==='edit' ? .54 : key==='live' ? (wide ? .63 : .26) : key==='edit' ? .25 : wide && key==='mocap' ? .34 : wide ? .13 : details ? .18 : .07;
     const fov=portrait ? 50 : 39, angle=azimuth+(wide ? .08 : 0);
     back.set(Math.sin(angle)*Math.cos(pitch),Math.sin(pitch),Math.cos(angle)*Math.cos(pitch));
     right.set(Math.cos(angle),0,-Math.sin(angle));up.crossVectors(back,right);
@@ -118,9 +118,9 @@ export async function streetOperator(stage, world, compact = false, scene = new 
       if(insert)point(head.x,head.y+.14,head.z);
       if(!insert && !wide){
         // Leave room for the face, both shoulders and the tablet through the listening pose.
-        for(const x of [-.24,.24]){
-          point(head.x+x,head.y+.18,head.z);
-          point(head.x+x,head.y-.52,head.z);
+        for(const side of [-.27,.27]){
+          marks[count++].copy(head).addScaledVector(right,side).y+=.18;
+          marks[count++].copy(head).addScaledVector(right,side).y-=.52;
         }
         point(hips.x-mark.position.x,.32,hips.z-mark.position.z);
       }
@@ -155,7 +155,6 @@ export async function streetOperator(stage, world, compact = false, scene = new 
       }
       for(const [x,y,z] of stations[key]){
         if(close && y<.5)continue;
-        if(details && key==='cinema' && x<0)continue;
         point(x-.14,y,z);point(x+.14,y,z);
       }
     }
@@ -166,7 +165,8 @@ export async function streetOperator(stage, world, compact = false, scene = new 
       minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y);minZ=Math.min(minZ,z);maxZ=Math.max(maxZ,z);
     }
     centre.addScaledVector(right,(minX+maxX)/2).addScaledVector(up,(minY+maxY)/2).addScaledVector(back,(minZ+maxZ)/2);
-    const tan=Math.tan(fov*Math.PI/360),halfHeight=portrait ? .59 : .80,halfWidth=portrait ? .86 : .48;
+    const tan=Math.tan(fov*Math.PI/360),halfHeight=portrait ? .59 : .80;
+    const halfWidth=details && key==='cinema' ? (portrait ? .74 : .40) : portrait ? .86 : .48;
     let radius=insert || (wide && (key==='model' || key==='edit')) ? .68 : desk ? .8 : 1.45;
     for(let i=0;i<count;i++){
       relative.copy(marks[i]).sub(centre);
@@ -255,8 +255,9 @@ export async function streetOperator(stage, world, compact = false, scene = new 
   function framing(camera, w, h, paused) {
     const panel = stage.dataset.open, view = stage.dataset.inspection || 'work';
     const portrait = h > w;
-    const inspectX=skill==='model' && view==='equipment' ? .48 : .44;
-    const fraction=portrait ? .5 : inspecting ? inspectX : stage.hasAttribute('data-tree') ? .33 : panel ? .37 : .42;
+    const inspectX=skill==='model' && view==='equipment' ? .48 : skill==='cinema' && view==='technique' ? .40 : .44;
+    const phoneRail=portrait && w<=760 && !panel && !('clean' in stage.dataset);
+    const fraction=portrait ? (phoneRail ? .34 : .5) : inspecting ? inspectX : stage.hasAttribute('data-tree') ? .33 : panel ? .37 : .42;
     let shot, aimX = 0, aimZ = 0;
     if (!panel) shot = lobbyAngle(paused ? 0 : time-lobbyStart);
     else if (panel === 'skills') {
@@ -271,6 +272,8 @@ export async function streetOperator(stage, world, compact = false, scene = new 
         const fitted=focused || (skill==='edit' && detail && reviewStation(w,h)) || frameSet(skill,view,w,h,portrait);shot=fitted.slice(0,5);aimX=fitted[5];aimZ=fitted[6];
       }else if(detail && skill==='model'){
         aimX=portrait ? .86 : .71;aimZ=-1.22;shot=[portrait ? .83 : .88,portrait ? 1.62 : 1.64,.24,.13,39];
+      }else if(detail && skill==='live'){
+        shot=[1.30,portrait ? 2.82 : 2.28,-.92,.33,35];
       }else shot=[height,distance+(portrait ? (skill==='cinema' ? .90 : .5) : 0),angle,detail ? .06 : .25,32];
     } else shot = streetViews[panel] || lobbyAngle(0);
     if (panel && !paused) {
@@ -283,7 +286,7 @@ export async function streetOperator(stage, world, compact = false, scene = new 
     const techniqueInset=inspecting && view==='technique' && (skill==='cinema' || skill==='mocap');
     const offset=techniqueInset ? .15 : inspecting && skill==='model' && view==='technique' ? .15 : inspecting ? .085 : panel ? .15 : .035;
     const target = [...shot,aimX,fraction,portrait ? offset : 0,aimZ];
-    const key = [panel,skill,view,stage.dataset.equipmentItem,portrait,stage.hasAttribute('data-tree'),upgrade].join('/');
+    const key = [panel,skill,view,stage.dataset.equipmentItem,portrait,phoneRail,stage.hasAttribute('data-tree'),upgrade].join('/');
     if (key !== framingKey) {
       start=displayed || target;incoming=velocity;
       startedAt=displayed ? time : time-moveDuration;framingKey=key;

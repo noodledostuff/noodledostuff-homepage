@@ -51,11 +51,14 @@ async function preparePortraitInputs(gl,layouts,ready,key) {
 }
 
 // Independent of mesh parsing: only an exact GLSL pair and attribute binding can be reused.
-async function preparePrograms(gl) {
+async function preparePrograms(gl,bakedShadows) {
   if (!gl.getExtension('KHR_parallel_shader_compile')) return;
-  const {lines,shaders,programs,inputLayouts}=pack;
+  const {lines,shaders,inputLayouts}=pack;
+  const depthLine=bakedShadows ? lines.indexOf('#define SHADER_TYPE MeshDepthMaterial') : -1;
+  const programs=bakedShadows ? pack.programs.filter(([,f])=>!shaders[f][1].includes(depthLine)) : pack.programs;
   const sources = shaders.map(([,indices])=>indices.map(i=>lines[i]).join('\n'));
-  const stages = shaders.map(([type],i)=>{
+  const stages = shaders.map(([type,indices],i)=>{
+    if(bakedShadows && indices.includes(depthLine))return null;
     const shader = gl.createShader(type);
     gl.shaderSource(shader,sources[i]);
     gl.compileShader(shader);
@@ -74,7 +77,7 @@ async function preparePrograms(gl) {
     ready.set(key(v,f,attribute),{program,vertex,fragment});
   }
   gl.flush();
-  await preparePortraitInputs(gl,inputLayouts,ready,key);
+  await preparePortraitInputs(gl,bakedShadows ? inputLayouts?.filter(([v,f,a])=>ready.has(key(v,f,a))) : inputLayouts,ready,key);
   // Three names an otherwise identical shader after the first material using it.
   // The first visible street material can differ between camera aspect ratios.
   const canonical=source=>source.replace(/^#define SHADER_NAME .*$/m,'#define SHADER_NAME');
@@ -94,7 +97,7 @@ async function preparePrograms(gl) {
   };
   const dispose = ()=>{
     for (const {program} of ready.values()) gl.deleteProgram(program);
-    for (const shader of stages) gl.deleteShader(shader);
+    for (const shader of stages) if(shader)gl.deleteShader(shader);
     ready.clear();
     ids.clear();aliases.clear();
     stages.length = 0;
@@ -112,8 +115,21 @@ function warm(canvas){
     gl.getExtension('MOZ_EXT_texture_filter_anisotropic') || gl.getExtension('WEBKIT_EXT_texture_filter_anisotropic');
   const maxAnisotropy=filtering ? gl.getParameter(filtering.MAX_TEXTURE_MAX_ANISOTROPY_EXT) : 1;
   for(const name of ['WEBGL_clip_cull_distance','OES_texture_float_linear','EXT_color_buffer_half_float','WEBGL_multisampled_render_to_texture'])gl.getExtension(name);
-  const programs=gl.getExtension('EXT_color_buffer_float') ? preparePrograms(gl).catch(()=>null) : null;
-  return {canvas,gl,programs,maxAnisotropy};
+  // Upload the static maps on software renderers. Hardware renders both once from the street mesh.
+  const driver=gl.getExtension('WEBGL_debug_renderer_info');
+  const software=driver && /SwiftShader|llvmpipe|softpipe|Microsoft Basic Render Driver/i.test(gl.getParameter(driver.UNMASKED_RENDERER_WEBGL));
+  let streetShadows;
+  if(software){
+    const script=globalThis.document?.currentScript?.src || globalThis.location.href;
+    const maps=new URL('../models/hong-kong-street/Maps/',script);
+    streetShadows=Promise.all(['moon-shadow.webp','junction-shadow.webp'].map(async file=>{
+      const response=await fetch(new URL(file,maps));
+      if(!response.ok)throw Error('Shadow map download failed');
+      return createImageBitmap(await response.blob(),{premultiplyAlpha:'none',colorSpaceConversion:'none'});
+    })).catch(()=>null);
+  }
+  const programs=gl.getExtension('EXT_color_buffer_float') ? preparePrograms(gl,software).catch(()=>null) : null;
+  return {canvas,gl,programs,maxAnisotropy,streetShadows};
 }
 if(typeof document!=='undefined'){
   if(window.streetRequests && !window.streetRenderWorker)window.streetEarlyGPU=warm(document.createElement('canvas'));

@@ -115,6 +115,7 @@
   function flipHud(){
     const hidden=stage.toggleAttribute('data-clean');
     stage.querySelector('.eye').setAttribute('aria-pressed',String(hidden));
+    stage.dispatchEvent(new Event('recordchange'));
   }
   stage.querySelector('.eye').addEventListener('click',flipHud);
   const wide=matchMedia('(orientation:landscape)');

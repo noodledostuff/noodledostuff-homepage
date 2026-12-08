@@ -12,7 +12,7 @@
         if(threaded){
           try {
             const canvas=document.createElement('canvas'),offscreen=canvas.transferControlToOffscreen();
-            const worker=new Worker(new URL('../js/street-gpu.js?v=discipline-25-pbr2',models),{name:'street-render'});
+            const worker=new Worker(new URL('../js/street-gpu.js?v=discipline-28-gpu1',models),{name:'street-render'});
             worker.onerror=event=>{window.streetRenderFailure=event.message || 'GPU worker failed to start';};
             worker.postMessage({type:'warm',canvas:offscreen},[offscreen]);
             window.streetWarmCanvas=canvas;
@@ -21,12 +21,12 @@
         }
         if(!window.streetRenderWorker){
           const gpu=document.createElement('script');
-          gpu.src=new URL('../js/street-gpu.js?v=discipline-25-pbr2',models);
+          gpu.src=new URL('../js/street-gpu.js?v=discipline-28-gpu1',models);
           gpu.fetchPriority='high';
           window.streetGPUReady=new Promise(resolve=>{gpu.onload=gpu.onerror=resolve;});
           document.head.append(gpu);
         }
-        window.streetRequests = new Map(['portrait-v9-start.glb.gz','hong-kong-street/Maps/opening-images-v2.bin',
+        window.streetRequests = new Map(['portrait-v9-start.glb.gz','hong-kong-street/Maps/opening-images-v3.bin',
           'hong-kong-street/Maps/street-layout-v1.bin.gz','hong-kong-street/Maps/street-surfaces-v1.glb.gz',
           'portrait-v9-geometry.bin.gz'].map(file => {
           const url = new URL(file,models).href;
@@ -34,8 +34,8 @@
         }));
       }
     </script>
-    <script src="assets/js/street-preload.js?v=inflate-2"></script>
-    <script type="module" async data-street-boot src="assets/js/street-boot.js?v=opening-11"></script>
+    <script src="assets/js/street-preload.js?v=roof-1"></script>
+    <script type="module" async data-street-boot src="assets/js/street-boot.js?v=roof-1"></script>
     <title>Contact | YU Kwan Yin Timothy</title>
     <meta name="description" content="Contact YU Kwan Yin Timothy for virtual production stages, live event technology, filmmaking, VFX, systems engineering and production software.">
     <link rel="canonical" href="https://www.noodledostuff.com/contact.html">
@@ -51,16 +51,16 @@
     <link rel="alternate" hreflang="zh-HK" href="https://www.noodledostuff.com/zh-hk/contact.html">
     <link rel="alternate" hreflang="en-HK" href="https://www.noodledostuff.com/contact.html">
     <link rel="alternate" hreflang="x-default" href="https://www.noodledostuff.com/contact.html">
-    <link rel="stylesheet" href="assets/css/lobby.css?v=discipline-25">
+    <link rel="stylesheet" href="assets/css/lobby.css?v=discipline-28">
     <script src="assets/js/skill-meta.js" defer></script>
     <script src="assets/js/site.js" defer></script>
-    <script src="assets/js/lobby.js?v=discipline-25" defer></script>
-    <link rel="modulepreload" fetchpriority="high" href="assets/js/street-runtime.js?v=discipline-25-pbr2">
-    <script type="module" src="assets/js/street-view.js?v=discipline-25-pbr2"></script>
+    <script src="assets/js/lobby.js?v=discipline-28" defer></script>
+    <link rel="modulepreload" fetchpriority="high" href="assets/js/street-runtime.js?v=discipline-28-gpu1">
+    <script type="module" src="assets/js/street-view.js?v=discipline-28-gpu1"></script>
   </head>
   <body class="game-page">
     <main id="main" class="rooftop" data-pose="turn" data-entry="contact" aria-label="Mong Kok Main street lobby"></main>
-    <script src="assets/js/hud.js?v=discipline-25"></script>
+    <script src="assets/js/hud.js?v=discipline-28"></script>
     <template id="record-source">
       <section class="hero hero--compact">
         <div class="hero-inner">
