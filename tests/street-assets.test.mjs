@@ -160,10 +160,10 @@ test('worker street batches preserve the placed triangles in the original crossi
   assert.equal(actual,expected);
 });
 
-test('the opening packet contains the original sky, radiance, project art and depth images byte for byte',()=>{
-  const packet=readFileSync(new URL('opening-images-v2.bin',maps));
+test('the opening packet contains the original sky, radiance, project art and roof depth byte for byte',()=>{
+  const packet=readFileSync(new URL('opening-images-v3.bin',maps));
   const files=['../shanghai-opening.webp','crossing-light-opening.webp','../textures/billboard-parallel-phantasia.webp',
-    '../textures/billboard-angela-pang-growth.webp','rain-roofs.webp','moon-shadow.webp','junction-shadow.webp'];
+    '../textures/billboard-angela-pang-growth.webp','rain-roofs.webp'];
   let offset=4*files.length;
   for(const [i,name] of files.entries()){
     const length=packet.readUInt32LE(i*4);

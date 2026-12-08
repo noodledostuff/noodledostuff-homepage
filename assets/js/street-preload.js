@@ -66,7 +66,7 @@
       matchMedia('(prefers-reduced-data: reduce)').matches},offscreen ? [offscreen] : []);
     window.streetThread={worker,canvas,pending,state};
     delete window.streetPreparation;
-    const imageURL=new URL(maps+'opening-images-v2.bin',models).href;
+    const imageURL=new URL(maps+'opening-images-v3.bin',models).href;
     const imageResponse=requests.get(imageURL) || fetch(imageURL);
     requests.delete(imageURL);
     imageResponse.then(r=>r.arrayBuffer()).then(value=>{

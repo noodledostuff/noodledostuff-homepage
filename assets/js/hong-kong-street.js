@@ -1,7 +1,7 @@
 import {streetFromLayout,preparedAsset} from './street-layout.js';
 import { streetWeather } from './street-weather.js?v=quality-3';
 import { streetOperator } from './street-operator.js?v=opening-11';
-import {packedGeometry,sceneBuffer,streetBoot,streetResponse} from './street-boot.js?v=opening-11';
+import {packedGeometry,sceneBuffer,streetBoot,streetResponse} from './street-boot.js?v=roof-1';
 import * as T from '../vendor/three/three.module.min.js';
 import { MeshoptDecoder } from '../vendor/meshoptimizer/meshopt_decoder.module.js';
 import { Reflector } from '../vendor/three/Reflector.js';
@@ -427,14 +427,16 @@ export async function mountStreet(canvas, stage, compact = false, saveData = fal
     renderer.setDrawingBufferSize(w,h,Math.min(pixelDensity(),1.5,Math.sqrt(1450000/(w*h))));
     weather.capture(false);weather.draw(0,false);renderer.getContext().flush();
   });
-  const depthTexturesReady=boot?.depths?.then(images=>images?.map(image=>{
+  function depthTexture(image){
     const texture=new T.Texture(image);
-    texture.flipY=false; texture.generateMipmaps=false;
+    texture.flipY=false;texture.generateMipmaps=false;
     texture.magFilter=texture.minFilter=T.NearestFilter;
     texture.needsUpdate=true;
     renderer.initTexture(texture);
     return texture;
-  }));
+  }
+  const roofDepthReady=boot?.images?.roofDepth?.then(image=>image && depthTexture(image));
+  const softwareShadows=boot?.images?.streetShadows?.then(images=>images?.map(depthTexture));
   const operatorReady = stage ? streetOperator(stage,world,compact,portraitScene) : Promise.resolve(null);
   if(boot)operatorReady.then(operator=>{
     const textures=new Set();
@@ -461,11 +463,11 @@ export async function mountStreet(canvas, stage, compact = false, saveData = fal
   const streetReady=surfaces ? Promise.all([boot.layout,surfaces,billboardMaps])
     .then(([layout,file,maps])=>layout ? streetFromLayout(layout,file,maps,lampGlass) : originalStreet())
     .catch(error=>{console.warn('Using original street geometry',error);return originalStreet();}) : originalStreet();
-  const [sky, streetFileData, lightData, depthTextures] = await Promise.all([
+  const [sky, streetFileData, lightData, roofDepth, shadowMaps] = await Promise.all([
     nightSky(compact, stage),
     streetReady,
     packed && stage && hdr ? openingRadiance(streetURL).catch(()=>null) : null,
-    depthTexturesReady,
+    roofDepthReady,softwareShadows,
   ]);
 
   const {scene:street, parser} = streetFileData;
@@ -576,18 +578,18 @@ export async function mountStreet(canvas, stage, compact = false, saveData = fal
   const motion = doc?.querySelector('#motion'), pause = stage?.querySelector?.('[data-pause]');
   const practicals = world.children.filter(light => light.isSpotLight || light.isPointLight);
   const shadowLights=[moon,...practicals.filter(light=>light.castShadow)];
-  const fixedShadows=depthTextures && shadowLights.length===2 && renderer.capabilities.maxTextureSize>=2048;
-  if(fixedShadows){
+  const uploadedShadows=shadowMaps && shadowLights.length===shadowMaps.length && renderer.capabilities.maxTextureSize>=2048;
+  if(uploadedShadows){
     shadowLights.forEach((light,i)=>{
       light.updateWorldMatrix(true,false);light.target.updateWorldMatrix(true,false);
       light.shadow.updateMatrices(light);
-      const texture=depthTextures[i+1];
+      const texture=shadowMaps[i];
       light.shadow.map=new T.WebGLRenderTarget(texture.image.width,texture.image.height);
       light.shadow.map.texture=texture;
     });
     renderer.shadowMap.needsUpdate=false;
   }
-  weather?.configure(sky,practicals,streetFileData.flares,depthTextures?.[0]);
+  weather?.configure(sky,practicals,streetFileData.flares,roofDepth);
   if (!streetFileData.lights) instanceStreet(street);
   else street.traverse(node=>{node.matrixWorldAutoUpdate=false;});
   weather?.restore();
@@ -760,7 +762,7 @@ export async function mountStreet(canvas, stage, compact = false, saveData = fal
     localMap?.dispose();
     localMap = null;
     weather?.restore();
-    renderer.shadowMap.needsUpdate = !fixedShadows;
+    renderer.shadowMap.needsUpdate = !uploadedShadows;
     drawView(); sceneVisible(true); updatePlayback();
   });
   if (stage?.dataset.skill) await operator.restoreExpressions();

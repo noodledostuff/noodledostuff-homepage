@@ -12,7 +12,7 @@
         if(threaded){
           try {
             const canvas=document.createElement('canvas'),offscreen=canvas.transferControlToOffscreen();
-            const worker=new Worker(new URL('../js/street-gpu.js?v=equipment-2-pbr2',models),{name:'street-render'});
+            const worker=new Worker(new URL('../js/street-gpu.js?v=equipment-2-gpu1',models),{name:'street-render'});
             worker.onerror=event=>{window.streetRenderFailure=event.message || 'GPU worker failed to start';};
             worker.postMessage({type:'warm',canvas:offscreen},[offscreen]);
             window.streetWarmCanvas=canvas;
@@ -21,12 +21,12 @@
         }
         if(!window.streetRenderWorker){
           const gpu=document.createElement('script');
-          gpu.src=new URL('../js/street-gpu.js?v=equipment-2-pbr2',models);
+          gpu.src=new URL('../js/street-gpu.js?v=equipment-2-gpu1',models);
           gpu.fetchPriority='high';
           window.streetGPUReady=new Promise(resolve=>{gpu.onload=gpu.onerror=resolve;});
           document.head.append(gpu);
         }
-        window.streetRequests = new Map(['portrait-v9-start.glb.gz','hong-kong-street/Maps/opening-images-v2.bin',
+        window.streetRequests = new Map(['portrait-v9-start.glb.gz','hong-kong-street/Maps/opening-images-v3.bin',
           'hong-kong-street/Maps/street-layout-v1.bin.gz','hong-kong-street/Maps/street-surfaces-v1.glb.gz',
           'portrait-v9-geometry.bin.gz'].map(file => {
           const url = new URL(file,models).href;
@@ -34,8 +34,8 @@
         }));
       }
     </script>
-    <script src="assets/js/street-preload.js?v=inflate-2"></script>
-    <script type="module" async data-street-boot src="assets/js/street-boot.js?v=opening-11"></script>
+    <script src="assets/js/street-preload.js?v=roof-1"></script>
+    <script type="module" async data-street-boot src="assets/js/street-boot.js?v=roof-1"></script>
     <title>About | YU Kwan Yin Timothy</title>
     <meta name="description" content="About YU Kwan Yin Timothy, a Hong Kong technical director, systems engineer, filmmaker, VFX artist and software developer for production technology.">
     <link rel="canonical" href="https://www.noodledostuff.com/about.html">
@@ -55,8 +55,8 @@
     <script src="assets/js/skill-meta.js" defer></script>
     <script src="assets/js/site.js" defer></script>
     <script src="assets/js/lobby.js?v=mobile-1" defer></script>
-    <link rel="modulepreload" href="assets/js/street-runtime.js?v=equipment-2-pbr2">
-    <script type="module" src="assets/js/street-view.js?v=equipment-2-pbr2"></script>
+    <link rel="modulepreload" href="assets/js/street-runtime.js?v=equipment-2-gpu1">
+    <script type="module" src="assets/js/street-view.js?v=equipment-2-gpu1"></script>
   </head>
   <body class="game-page">
     <main id="main" class="rooftop" data-pose="turn" data-entry="story" aria-label="Mong Kok Main street lobby"></main>

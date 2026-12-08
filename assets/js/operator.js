@@ -2,7 +2,7 @@ import * as T from '../vendor/three/three.module.min.js';
 import {MeshoptDecoder} from '../vendor/meshoptimizer/meshopt_decoder.module.js';
 import {sceneLoader} from './street-loader.js';
 import {preparedAsset} from './street-layout.js';
-import {packedGeometry,sceneBuffer,streetBoot} from './street-boot.js?v=opening-11';
+import {packedGeometry,sceneBuffer,streetBoot} from './street-boot.js?v=roof-1';
 
 // The face is driven by relative position shapes. Blend each expression once per
 // animation tick so the mirror and portrait passes share the same vertex buffer.
