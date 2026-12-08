@@ -142,14 +142,19 @@ try {
     await page.locator('[data-branch="capture"]').click();
     const types=page.locator('.type-node');
     assert.ok(await types.count()>0);
+    for(const type of await types.all()){
+      const size=await type.boundingBox();
+      assert.ok(size.width>=44 && size.height>=44,'Skill categories must have usable touch targets');
+    }
     await types.last().click();
     assert.equal(await types.last().getAttribute('aria-pressed'),'true');
     await page.locator('.tree-root').click();
     await page.locator('[data-branch="capture"][aria-pressed="true"]').waitFor();
     await page.locator('.tree-leaves button').first().click();
-    const rank=await page.locator('.skill-level').textContent();
-    await page.locator('.level-up').click();
-    assert.notEqual(await page.locator('.skill-level').textContent(),rank);
+    const selectedTool=await page.locator('.tree-leaves button[aria-pressed="true"]').textContent();
+    assert.ok(selectedTool);
+    assert.equal(await page.locator('.node-detail strong').textContent(),selectedTool);
+    assert.equal(await page.locator('.level-up').count(),0);
     await page.locator('.close').click();
     await page.locator('.work-index').click();
     await page.locator('.panel-body #vp-title').waitFor();

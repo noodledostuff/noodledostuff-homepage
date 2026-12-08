@@ -12,7 +12,7 @@
         if(threaded){
           try {
             const canvas=document.createElement('canvas'),offscreen=canvas.transferControlToOffscreen();
-            const worker=new Worker(new URL('../js/street-gpu.js?v=discipline-41-stream1',models),{name:'street-render'});
+            const worker=new Worker(new URL('../js/street-gpu.js?v=cleanup-1-stream',models),{name:'street-render'});
             worker.onerror=event=>{window.streetRenderFailure=event.message || 'GPU worker failed to start';};
             worker.postMessage({type:'warm',canvas:offscreen},[offscreen]);
             window.streetWarmCanvas=canvas;
@@ -21,7 +21,7 @@
         }
         if(!window.streetRenderWorker){
           const gpu=document.createElement('script');
-          gpu.src=new URL('../js/street-gpu.js?v=discipline-41-stream1',models);
+          gpu.src=new URL('../js/street-gpu.js?v=cleanup-1-stream',models);
           gpu.fetchPriority='high';
           window.streetGPUReady=new Promise(resolve=>{gpu.onload=gpu.onerror=resolve;});
           document.head.append(gpu);
@@ -51,16 +51,16 @@
     <link rel="alternate" hreflang="zh-HK" href="https://www.noodledostuff.com/zh-hk/about.html">
     <link rel="alternate" hreflang="en-HK" href="https://www.noodledostuff.com/about.html">
     <link rel="alternate" hreflang="x-default" href="https://www.noodledostuff.com/about.html">
-    <link rel="stylesheet" href="assets/css/lobby.css?v=discipline-40">
+    <link rel="stylesheet" href="assets/css/lobby.css?v=cleanup-1">
     <script src="assets/js/skill-meta.js" defer></script>
     <script src="assets/js/site.js" defer></script>
-    <script src="assets/js/lobby.js?v=discipline-41" defer></script>
-    <link rel="modulepreload" fetchpriority="high" href="assets/js/street-runtime.js?v=discipline-41-stream1">
-    <script type="module" src="assets/js/street-view.js?v=discipline-41-stream1"></script>
+    <script src="assets/js/lobby.js?v=cleanup-1" defer></script>
+    <link rel="modulepreload" fetchpriority="high" href="assets/js/street-runtime.js?v=cleanup-1-stream">
+    <script type="module" src="assets/js/street-view.js?v=cleanup-1-stream"></script>
   </head>
   <body class="game-page">
     <main id="main" class="rooftop" data-pose="turn" data-entry="story" aria-label="Mong Kok Main street lobby"></main>
-    <script src="assets/js/hud.js?v=discipline-40"></script>
+    <script src="assets/js/hud.js?v=cleanup-1"></script>
     <template id="record-source">
       <section class="hero hero--compact">
         <div class="hero-inner">
@@ -74,13 +74,13 @@
         <div class="section-inner split">
           <div class="split-copy">
             <p class="eyebrow">Profile</p>
-            <h2 id="summary-title">A builder of working creative systems.</h2>
+            <h2 id="summary-title">Technical direction and production systems.</h2>
             <p>I build production systems that have to survive real constraints: LED stages assembled from scratch, virtual concerts for VTubers on tight budgets, AR/MR teaching tools and workflows that connect real-time rendering, generative AI and storytelling.</p>
             <p>When I am not testing hardware or coding, I am usually tinkering with workflows or helping teams across film, education, interactive technology and software turn ideas into working systems.</p>
           </div>
           <figure class="media-frame">
             <img src="assets/media/portfolio/about-camera-operator-800.jpg" srcset="assets/media/portfolio/about-camera-operator-480.jpg 480w, assets/media/portfolio/about-camera-operator-800.jpg 800w" sizes="(min-width: 760px) 50vw, 100vw" alt="YU Kwan Yin Timothy working beside a camera rig on set" width="800" height="533">
-            <figcaption class="caption">Camera, lighting and systems work are treated as one connected practice.</figcaption>
+            <figcaption class="caption">On set with a camera rig.</figcaption>
           </figure>
         </div>
       </section>
@@ -88,8 +88,8 @@
       <section class="section section--surface" aria-labelledby="timeline-title">
         <div class="section-inner">
           <div class="section-heading">
-            <h2 id="timeline-title">Experience snapshot.</h2>
-            <p>Selected roles from the CV, focused on the through-line from event production to virtual production and software architecture.</p>
+            <h2 id="timeline-title">Experience.</h2>
+            <p>Selected roles in event production, virtual production and software architecture.</p>
           </div>
           <div class="timeline">
             <article class="timeline-item">

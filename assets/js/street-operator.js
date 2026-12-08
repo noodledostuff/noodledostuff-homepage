@@ -1,7 +1,7 @@
 import * as T from '../vendor/three/three.module.min.js';
 import {createOperator} from './operator.js?v=opening-11';
 import {studioGear,studioLights,loadStudioEquipment,disciplines} from './studio-gear.js?v=studio-3';
-import {cameraShot, levelUpShot, lobbyAngle, lobbyDuration} from './shots.js';
+import {cameraShot, lobbyAngle, lobbyDuration} from './shots.js';
 
 const streetViews = {
   missions:[1,3.45,2.35,Math.PI/4,46], story:[1.32,2.24,.32,.03,40],
@@ -48,11 +48,7 @@ export async function streetOperator(stage, world, compact = false, scene = new 
   }));
   shadow.rotation.x=-Math.PI/2; shadow.position.y=.0006; mark.add(shadow);
   const hips = new T.Vector3();
-  let skill = '', inspecting = false, time = 0, entry = -Infinity, upgrade = -Infinity, direction = 1;
-  stage.addEventListener('skilllevelup', () => {
-    upgrade = entry = time; direction *= -1; operator.begin(skill || true);
-  });
-
+  let skill = '', inspecting = false, time = 0, entry = -Infinity;
   stage.addEventListener('recordchange',() => {
     loadGear(stage.dataset.skill);
     if (stage.dataset.skill && !operator.expressionsReady) {
@@ -100,7 +96,7 @@ export async function streetOperator(stage, world, compact = false, scene = new 
   };
   function frameSet(key,view,w,h,portrait,frameHeight){
     const details=view==='technique',wide=view==='equipment',desk=wide && key==='live';
-    const azimuth={cinema:details ? -.86 : wide ? -.34 : .19,edit:details ? -1.15 : wide ? -.90 : portrait ? -2.12 : -2.04,model:wide ? -.28 : .18,mocap:wide ? .64 : details ? .16 : .03,live:details ? -1.43 : wide ? 2.95 : 2.16}[key];
+    const azimuth={cinema:details ? -.86 : wide ? -.34 : .19,edit:details ? -1.15 : wide ? -.90 : -1.48,model:wide ? -.28 : .18,mocap:wide ? .64 : details ? .16 : .03,live:details ? -1.43 : wide ? 2.95 : 2.16}[key];
     const pitch=details && key==='mocap' ? .56 : details && key==='edit' ? .54 : key==='live' ? (wide ? .63 : details ? .42 : .26) : key==='edit' ? .25 : wide && key==='mocap' ? .34 : wide ? .13 : details ? .18 : .07;
     const fov=portrait ? 50 : 39, angle=azimuth+(wide ? .08 : 0);
     back.set(Math.sin(angle)*Math.cos(pitch),Math.sin(pitch),Math.cos(angle)*Math.cos(pitch));
@@ -109,7 +105,7 @@ export async function streetOperator(stage, world, compact = false, scene = new 
     let count=0;
     const point=(x,y,z)=>marks[count++].set(x,y,z);
     const insert=details && key==='edit';
-    if(key==='edit' && kit.items.edit && (insert || wide || portrait)){
+    if(key==='edit' && kit.items.edit){
       // Both display faces move relative to the camera as the operator checks the tablet.
       for(const {root,points} of kit.items.edit){
         root.updateWorldMatrix(true,false);
@@ -122,7 +118,7 @@ export async function streetOperator(stage, world, compact = false, scene = new 
           marks[count++].copy(head).addScaledVector(right,side).y+=.18;
           marks[count++].copy(head).addScaledVector(right,side).y-=.52;
         }
-        point(hips.x-mark.position.x,.32,hips.z-mark.position.z);
+        point(hips.x-mark.position.x,.86,hips.z-mark.position.z);
       }
     }else if(details && key==='cinema'){
       // The camera sees the warm diffuser and the shoulder it lights in one shot.
@@ -304,7 +300,7 @@ export async function streetOperator(stage, world, compact = false, scene = new 
   function framing(camera, w, h, paused, openingGeometry=false) {
     const panel = openingGeometry ? null : stage.dataset.open, view = stage.dataset.inspection || 'work';
     const portrait = h > w;
-    const fitPanel=portrait && panel==='discipline' && ((view==='technique' && ['cinema','edit','model','live'].includes(skill)) || (view==='work' && skill==='model'));
+    const fitPanel=portrait && panel==='discipline' && ((view==='technique' && ['cinema','edit','model','live'].includes(skill)) || (view==='work' && (skill==='model' || skill==='edit')));
     const header=Number(stage.dataset.shotTop),record=Number(stage.dataset.shotBottom);
     const measured=fitPanel && record>header && record<=h;
     const frameHeight=measured ? Math.min(.72,Math.max(.2,(record-header-40)/h)) : .59;
@@ -318,9 +314,7 @@ export async function streetOperator(stage, world, compact = false, scene = new 
       shot=lobbyAngle(phase);
     }
     else if (panel === 'skills') {
-      const base = [1.05,2.84,-.42];
-      const [height,radius,angle] = levelUpShot(base,paused ? Infinity : time-upgrade,direction);
-      shot = [height,radius,angle,.16,54];
+      shot = [1.05,2.84,-.42,.16,54];
     } else if (inspecting && stations[skill]) {
       const [height,distance,angle] = cameraShot('turn',paused ? 0 : time,skill,view);
       const kit = view === 'equipment', detail = view === 'technique';
@@ -348,7 +342,7 @@ export async function streetOperator(stage, world, compact = false, scene = new 
     const techniqueInset=inspecting && view==='technique' && (skill==='cinema' || skill==='mocap');
     const offset=measured ? .5-(header+record)/(2*h) : techniqueInset ? .15 : inspecting && skill==='model' && view==='technique' ? .15 : inspecting ? .085 : panel ? .15 : .035;
     const target = [...shot,aimX,fraction,portrait ? offset : 0,aimZ];
-    const key = [openingGeometry,panel,skill,view,stage.dataset.equipmentItem,stage.dataset.demo==='go' || stage.dataset.demo==='right',portrait,stage.hasAttribute('data-tree'),upgrade].join('/');
+    const key = [openingGeometry,panel,skill,view,stage.dataset.equipmentItem,stage.dataset.demo==='go' || stage.dataset.demo==='right',portrait,stage.hasAttribute('data-tree')].join('/');
     if (key !== framingKey) {
       start=displayed || target;incoming=velocity;
       startedAt=displayed ? time : time-moveDuration;framingKey=key;

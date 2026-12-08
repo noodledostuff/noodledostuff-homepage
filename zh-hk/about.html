@@ -12,7 +12,7 @@
         if(threaded){
           try {
             const canvas=document.createElement('canvas'),offscreen=canvas.transferControlToOffscreen();
-            const worker=new Worker(new URL('../js/street-gpu.js?v=discipline-41-stream1',models),{name:'street-render'});
+            const worker=new Worker(new URL('../js/street-gpu.js?v=cleanup-1-stream',models),{name:'street-render'});
             worker.onerror=event=>{window.streetRenderFailure=event.message || 'GPU worker failed to start';};
             worker.postMessage({type:'warm',canvas:offscreen},[offscreen]);
             window.streetWarmCanvas=canvas;
@@ -21,7 +21,7 @@
         }
         if(!window.streetRenderWorker){
           const gpu=document.createElement('script');
-          gpu.src=new URL('../js/street-gpu.js?v=discipline-41-stream1',models);
+          gpu.src=new URL('../js/street-gpu.js?v=cleanup-1-stream',models);
           gpu.fetchPriority='high';
           window.streetGPUReady=new Promise(resolve=>{gpu.onload=gpu.onerror=resolve;});
           document.head.append(gpu);
@@ -51,16 +51,16 @@
     <link rel="alternate" hreflang="en-HK" href="https://www.noodledostuff.com/about.html">
     <link rel="alternate" hreflang="zh-HK" href="https://www.noodledostuff.com/zh-hk/about.html">
     <link rel="alternate" hreflang="x-default" href="https://www.noodledostuff.com/about.html">
-    <link rel="stylesheet" href="../assets/css/lobby.css?v=discipline-40">
+    <link rel="stylesheet" href="../assets/css/lobby.css?v=cleanup-1">
     <script src="../assets/js/skill-meta.js" defer></script>
     <script src="../assets/js/site.js" defer></script>
-    <script src="../assets/js/lobby.js?v=discipline-41" defer></script>
-    <link rel="modulepreload" fetchpriority="high" href="../assets/js/street-runtime.js?v=discipline-41-stream1">
-    <script type="module" src="../assets/js/street-view.js?v=discipline-41-stream1"></script>
+    <script src="../assets/js/lobby.js?v=cleanup-1" defer></script>
+    <link rel="modulepreload" fetchpriority="high" href="../assets/js/street-runtime.js?v=cleanup-1-stream">
+    <script type="module" src="../assets/js/street-view.js?v=cleanup-1-stream"></script>
   </head>
   <body class="game-page">
     <main id="main" class="rooftop" data-pose="turn" data-entry="story" aria-label="旺角街景大廳"></main>
-    <script src="../assets/js/hud.js?v=discipline-40"></script>
+    <script src="../assets/js/hud.js?v=cleanup-1"></script>
     <template id="record-source">
       <section class="hero hero--compact">
         <div class="hero-inner">
@@ -74,13 +74,13 @@
         <div class="section-inner split">
           <div class="split-copy">
             <p class="eyebrow">簡介</p>
-            <h2 id="summary-title">把創作系統真正砌到可用。</h2>
+            <h2 id="summary-title">技術指導及製作系統。</h2>
             <p>我建立的製作系統需要承受真實限制：由零開始搭建 LED 製作棚、在有限預算下為 VTuber 製作虛擬演唱會、開發擴增實境／混合實境教學工具，以及把即時渲染、生成式 AI 和敘事接成可操作的流程。</p>
             <p>不在測試硬件或寫程式的時候，我多半都在試新流程，或者協助電影、教育、互動技術、活動製作及軟件團隊把想法變成能運作的系統。</p>
           </div>
           <figure class="media-frame">
             <img src="../assets/media/portfolio/about-camera-operator-800.jpg" srcset="../assets/media/portfolio/about-camera-operator-480.jpg 480w, ../assets/media/portfolio/about-camera-operator-800.jpg 800w" sizes="(min-width: 760px) 50vw, 100vw" alt="YU Kwan Yin Timothy 在片場的攝影機旁工作" width="800" height="533">
-            <figcaption class="caption">攝影、燈光及系統工程，都是同一套相互連接的實務。</figcaption>
+            <figcaption class="caption">片場攝影工作。</figcaption>
           </figure>
         </div>
       </section>

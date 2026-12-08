@@ -75,18 +75,42 @@
   }
   picker.addEventListener('change',()=>stage.querySelector('[data-kit="'+picker.value+'"]').click());
   const notes={
-    cinema:[['Lighting the silhouette','勾勒人物輪廓'],['The warm panel behind the photographer separates hair and shoulders from the night street. Toggle it to compare.','攝影師身後的暖光勾勒髮絲與肩膀，令人物從夜街背景中突出。開關燈光即可比較。'],['Rangefinder camera · two LED panels on stands','旁軸相機 · 兩組腳架式 LED 燈']],
-    edit:[['Checking tonal separation','檢查明暗層次'],['Switch the handheld display to luminance to judge the performers against the background. The timeline keeps the original colour.','把手提顯示器切換為亮度預覽，比較表演者與背景的明暗層次。時間軸保留原來的色彩。'],['Timeline monitor · Review tablet','時間軸顯示器 · 預覽平板']],
-    model:[['Camera-tracked LED wall','攝影機追蹤 LED 牆'],['Move the camera between marks. Watch the waterfront shift behind the physical impeller as the LED wall updates its perspective.','在兩個機位之間切換。LED 牆會更新透視，留意實體葉輪後方的海濱景觀如何移動。'],['LED cabinet · drawing slate and stylus · turntable and impeller','LED 箱體 · 繪圖板及觸控筆 · 轉台及葉輪']],
-    mocap:[['Marker tracking','標記追蹤'],['One camera gives a direction to the wand. Add the second sightline to locate its reflective markers in 3D.','單台攝影機只能指出追蹤棒的方向。加上第二條視線，即可定位反光標記的三維位置。'],['Hand marker cluster · paired tracking sensors','手持標記組 · 雙追蹤感應器']],
-    live:[['Show calling','現場調度'],['Call the mix cue over the radio, then check the green signal meters on the desk.','透過對講機發出混音提示，再查看控制台上的綠色訊號錶。'],['Production radio · Console faders · Signal meters','製作對講機 · 混音台推桿 · 訊號錶']]
+    cinema:[['Lighting the silhouette','勾勒人物輪廓'],['The warm panel behind the photographer separates hair and shoulders from the night street. Toggle it to compare.','攝影師身後的暖光勾勒髮絲與肩膀，令人物從夜街背景中突出。開關燈光即可比較。']],
+    edit:[['Checking tonal separation','檢查明暗層次'],['Switch the handheld display to luminance to judge the performers against the background. The timeline keeps the original colour.','把手提顯示器切換為亮度預覽，比較表演者與背景的明暗層次。時間軸保留原來的色彩。']],
+    model:[['Camera-tracked LED wall','攝影機追蹤 LED 牆'],['Move the camera between marks. Watch the waterfront shift behind the physical impeller as the LED wall updates its perspective.','在兩個機位之間切換。LED 牆會更新透視，留意實體葉輪後方的海濱景觀如何移動。']],
+    mocap:[['Marker tracking','標記追蹤'],['One camera gives a direction to the wand. Add the second sightline to locate its reflective markers in 3D.','單台攝影機只能指出追蹤棒的方向。加上第二條視線，即可定位反光標記的三維位置。']],
+    live:[['Show calling','現場調度'],['Call the mix cue over the radio, then check the green signal meters on the desk.','透過對講機發出混音提示，再查看控制台上的綠色訊號錶。']]
+  };
+  const equipmentNotes={
+    cinema:[
+      ['Rangefinder camera','旁軸相機','The optical viewfinder sits beside the lens.','光學觀景器位於鏡頭旁。'],
+      ['LED panels','LED 燈板','The rear panel lights the photographer’s hair and shoulders.','後方的燈板照亮攝影師的髮絲和肩膀。']
+    ],
+    edit:[
+      ['Timeline monitor','時間軸顯示器','The monitor shows the current frame above its edit tracks.','顯示器上方是當前畫格，下方是剪接軌道。'],
+      ['Review tablet','預覽平板','The performer’s face stays visible in the handheld crop.','手持顯示器以近景顯示表演者的臉。']
+    ],
+    model:[
+      ['LED cabinet','LED 箱體','The rear chassis supports the LED tiles that form the wall.','背面的框架支撐組成 LED 牆的顯示模組。'],
+      ['Drawing slate','繪圖板','The operator checks the scene on the pen display.','操作員在繪圖板上檢視場景。'],
+      ['Impeller turntable','葉輪轉台','The physical impeller provides a fixed reference in front of the moving background.','實體葉輪位於移動背景之前，提供固定的參照點。']
+    ],
+    mocap:[
+      ['Marker wand','標記棒','The reflective markers form a rigid cluster the cameras can track.','反光標記組成固定形狀，供攝影機追蹤。'],
+      ['Tracking sensors','追蹤感應器','Two sensors observe the same marker from different angles.','兩個感應器從不同角度觀測同一個標記。']
+    ],
+    live:[
+      ['Production radio','製作對講機','The show caller sends the mix cue from this handset.','現場指揮透過對講機發出混音提示。'],
+      ['Console faders','混音台推桿','Each fader sets the level of one channel in the mix.','每支推桿控制混音中一個聲道的音量。'],
+      ['Signal meters','訊號錶','The green segments show which channels carry signal.','綠色燈格顯示哪些聲道有訊號。']
+    ]
   };
   const projects={
-    cinema:['project-angela-pang-growth','Angela Pang','彭家麗','A music video filmed against an Unreal Engine LED wall.','在 LED 虛擬影棚內拍攝，以 Unreal Engine 製作場景。'],
-    edit:['project-parallel-phantasia','Parallel Phantasia','平行幻想','Live performance meets motion-captured characters in Otome Syndream’s video.','乙女新夢的真人演出與動作捕捉角色在 MV 中同台。'],
-    model:['vp-title','LED virtual stage','LED 虛擬影棚','I built the LED wall and calibrated tracked cameras for nDisplay.','我搭建 LED 牆，並為 nDisplay 校準攝影機追蹤。'],
-    mocap:['mocap-title','Virtual artist production','虛擬藝人製作','I synced live motion capture with characters rendered in Unreal Engine.','我把現場動作捕捉與 Unreal Engine 的即時角色渲染同步。'],
-    live:['event-title','Live show systems','現場演出系統','I routed video, lighting cues and Dante audio from the control room.','我在控制室統籌視訊、燈光提示及 Dante 音訊訊號。']
+    cinema:['project-angela-pang-growth','Angela Pang','彭家麗','LED-volume music video with Unreal Engine environments.','在 LED 虛擬影棚內拍攝，以 Unreal Engine 製作場景。'],
+    edit:['project-parallel-phantasia','Parallel Phantasia','平行幻想','Live action, character animation and compositing for Otome Syndream.','乙女新夢的真人演出與動作捕捉角色在 MV 中同台。'],
+    model:['vp-title','LED virtual stage','LED 虛擬影棚','LED-wall build, camera tracking and nDisplay calibration.','我搭建 LED 牆，並為 nDisplay 校準攝影機追蹤。'],
+    mocap:['mocap-title','Virtual artist production','虛擬藝人製作','Motion capture and Unreal Engine rendering for live performance.','我把現場動作捕捉與 Unreal Engine 的即時角色渲染同步。'],
+    live:['event-title','Live show systems','現場演出系統','Video routing, lighting control and Dante audio for live shows.','我在控制室統籌視訊、燈光提示及 Dante 音訊訊號。']
   };
   const demonstrations={
     cinema:{label:['Warm backlight','暖色背光'],initial:'on',options:[['off','Off','關'],['on','On','開']]},
@@ -100,7 +124,7 @@
     if(!note)return;
     delete stage.dataset.demo;
     stage.dataset.inspection=view;
-    const [title,technique,equipment]=notes[stage.dataset.skill];
+    const [title,technique]=notes[stage.dataset.skill];
     const work=view==='work';
     stage.style.setProperty('--inspection-poster','url("'+new URL('media/main-street/'+stage.dataset.skill+'-'+view+'.webp?v=street-studio-2',asset).href+'")');
     for(const child of body.children)child.hidden=child===note ? work : !work;
@@ -108,17 +132,22 @@
       const items=el('ul',null,'equipment-list');
       const selected=stage.dataset.equipmentItem ?? (stage.dataset.skill==='live' ? '1' : '0');
       stage.dataset.equipmentItem=selected;
-      for(const [index,label] of tr(...equipment).split(' · ').entries()){
+      const equipment=equipmentNotes[stage.dataset.skill];
+      const purpose=el('p',tr(...equipment[selected].slice(2)));
+      purpose.setAttribute('aria-live','polite');
+      for(const [index,[en,zh,description,descriptionZh]] of equipment.entries()){
+        const label=tr(en,zh);
         const row=el('li'),button=el('button',label);button.type='button';
         button.dataset.item=String(index);button.setAttribute('aria-pressed',String(button.dataset.item===selected));
         button.addEventListener('click',()=>{
           stage.dataset.equipmentItem=button.dataset.item;
+          purpose.textContent=tr(description,descriptionZh);
           for(const other of items.querySelectorAll('button'))other.setAttribute('aria-pressed',String(other===button));
           stage.dispatchEvent(new Event('recordchange'));
         });
         row.append(button);items.append(row);
       }
-      note.replaceChildren(el('h3',tr('Inspect equipment','檢視器材')),items);
+      note.replaceChildren(items,purpose);
     }else{
       delete stage.dataset.equipmentItem;
       note.replaceChildren(el('h3',tr(...title)),el('p',tr(...technique)));
@@ -152,10 +181,6 @@
     stage.dispatchEvent(new Event('recordchange'));
   }
   for(const button of inspector.children)button.addEventListener('click',()=>inspect(button.dataset.inspection));
-  const clock=stage.querySelector('time');
-  const formatter=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Hong_Kong',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
-  function time(){const now=new Date();clock.dateTime=now.toISOString();clock.textContent=formatter.format(now)+' HKT';}
-  time();setInterval(time,30000);
   function flipHud(){
     const hidden=stage.toggleAttribute('data-clean');
     stage.querySelector('.eye').setAttribute('aria-pressed',String(hidden));
@@ -163,12 +188,12 @@
   }
   stage.querySelector('.eye').addEventListener('click',flipHud);
   const wide=matchMedia('(orientation:landscape)');
-  function present(panel){
+  function present(){
     const modal=!wide.matches;
     if(dialog.open && dialog.matches(':modal')!==modal)dialog.close();
     if(!dialog.open){if(modal)dialog.showModal();else dialog.show();}
   }
-  wide.addEventListener('change',()=>{if(dialog.open)present(current);});
+  wide.addEventListener('change',()=>{if(dialog.open)present();});
   function navigate(key,record='') {
     const fragment=(hashes[key]||key)+(record?'/'+encodeURIComponent(record):'');
     if(location.hash.slice(1)!==fragment){
@@ -195,17 +220,6 @@
   function showWorkList(source){
     const all=records(source);
     const credits=all.find(s=>s.getAttribute('aria-labelledby')==='credits-title');
-    if(credits){
-      body.append(el('h3',tr('Music videos','音樂錄像'),'list-title'));
-      const gallery=el('div',null,'screen-credits');
-      for(const project of credits.querySelectorAll('[data-project]')){
-        const feature=link('',files.missions+'#'+project.id);feature.className='project-feature';
-        const photo=project.querySelector('img').cloneNode();
-        photo.alt='';photo.sizes='(max-width: 600px) 45vw, 240px';
-        feature.append(photo,el('strong',project.dataset.project));gallery.append(feature);
-      }
-      body.append(gallery);
-    }
     body.append(el('h3',tr('Production case studies','製作案例'),'list-title'));
     const list=el('div',null,'record-list project-list');
     all.filter(section=>section!==credits).forEach(section=>{
@@ -220,13 +234,23 @@
       list.append(button);
     });
     body.append(list);
+    if(credits){
+      body.append(el('h3',tr('Music videos','音樂錄像'),'list-title'));
+      const gallery=el('div',null,'screen-credits');
+      for(const project of credits.querySelectorAll('[data-project]')){
+        const feature=link('',files.missions+'#'+project.id);feature.className='project-feature';
+        const photo=project.querySelector('img').cloneNode();
+        photo.alt='';photo.sizes='(max-width: 600px) 45vw, 240px';
+        feature.append(photo,el('strong',project.dataset.project));gallery.append(feature);
+      }
+      body.append(gallery);
+    }
   }
   function showRecord(section) {
     const copy=section.cloneNode(true);
     copy.querySelectorAll('img').forEach(img=>img.loading='lazy');
     body.append(copy);
   }
-  const skillLevels=new Map();
   function tree(source) {
     const filters=[...source.querySelectorAll('[data-skill-filter]')].filter(b=>b.dataset.skillFilter!=='all');
     const cards=[...source.querySelectorAll('[data-skill-card]')];
@@ -257,15 +281,8 @@
     root.append(el('span',tr('Practice','創作實務')));map.append(root);
     body.innerHTML='<h3 class="branch-name"></h3><nav class="tree-types"></nav><div class="tree-leaves"></div><div class="node-detail" aria-live="polite"><img alt=""><div><strong></strong><p></p></div></div>';
     const groups=body.querySelector('.tree-types'), leaves=body.querySelector('.tree-leaves');
-    const detail=body.querySelector('.node-detail'), rank=el('output',null,'skill-level');
+    const detail=body.querySelector('.node-detail');
     groups.setAttribute('aria-label',tr('Tool types','工具類型'));
-    let skillKey;
-    function updateLevel(){rank.textContent=tr('Lobby Lv. ','大廳等級 ')+(skillLevels.get(skillKey)||1);}
-    const upgrade=action(tr('Level up','升級'),()=>{
-      skillLevels.set(skillKey,(skillLevels.get(skillKey)||1)+1);
-      updateLevel();stage.dispatchEvent(new Event('skilllevelup'));
-    },'level-up');
-    const controls=el('div',null,'level-controls');controls.append(rank,upgrade);body.append(controls);
     function select(button){
       for(const peer of button.parentElement.querySelectorAll(button.classList.contains('branch-node')?'.branch-node':':scope > button'))
         peer.setAttribute('aria-pressed',String(peer===button));
@@ -276,7 +293,7 @@
         const key=card.dataset.skillName, name=card.querySelector('.skill-name').textContent;
         const img=el('img');img.alt='';img.src=new URL('skill-icons/'+window.skillVisuals[key].icon,asset);
         const leaf=action(name,()=>{
-          select(leaf);skillKey=key;updateLevel();
+          select(leaf);
           detail.querySelector('img').src=img.src;detail.querySelector('strong').textContent=name;
           detail.querySelector('p').textContent=card.dataset.detail;
         });
@@ -354,7 +371,7 @@
     const key=raw==='event'?'missions':['lobby','camera','scout'].includes(raw)?'lobby':Object.hasOwn(destinations,raw)?destinations[raw]:Object.hasOwn(panels,raw)?raw:entry;
     if(raw==='event')record='vp-title';
     else if(raw && !Object.hasOwn(panels,raw) && !Object.hasOwn(destinations,raw) && entry==='missions')record=raw;
-    const nextView=restore?.inspection || (key==='discipline' && current==='discipline' ? stage.dataset.inspection : 'work');
+    const nextView=(['work','technique','equipment'].includes(restore?.inspection) && restore.inspection) || (key==='discipline' && current==='discipline' ? stage.dataset.inspection : 'work');
     if(dialog.open && key==='lobby'){
       const exit=animatePanel(false);
       if(exit)await exit;
@@ -384,7 +401,7 @@
     current=key;stage.dataset.open=key;stage.removeAttribute('data-clean');stage.querySelector('.eye').setAttribute('aria-pressed','false');
     dialog.querySelector('h2').textContent=kit?kit.getAttribute('aria-label'):panels[key];
     body.replaceChildren();stage.dispatchEvent(new Event('recordchange'));body.removeAttribute('aria-busy');body.scrollTop=0;
-    present(key);
+    present();
     dialog.querySelector('h2').focus({preventScroll:true});
     animatePanel(true);
     if(kit)selectShot('turn');
@@ -419,7 +436,7 @@
           preview.append(caption,el('span',tr('View project →','查看作品 →'),'project-cta'));
           body.append(preview,action(tr('Explore skill tree','探索技能樹'),()=>navigate('skills'),'discipline-skills'));
           body.append(el('article',null,'practice-note'));
-          if(nextView==='equipment' && restore?.item!=null)stage.dataset.equipmentItem=restore.item;
+          if(nextView==='equipment' && Array.isArray(equipmentNotes[record][restore?.item]))stage.dataset.equipmentItem=restore.item;
           inspector.hidden=false;inspect(nextView || 'work',restore?.demo);
           if(restore?.project && document.activeElement===dialog.querySelector('h2')){
             const origin=[...body.querySelectorAll('a[href]')].find(a=>a.href===restore.project && !a.closest('[hidden]'));

@@ -63,7 +63,7 @@ export function studioGear(scene,actorScene,character,streetLights=scene,rigs=st
     kits[key]={set,held};
     if(key==='edit'){
       const stand=new T.Vector3(.86,0,-1.05);
-      set.rotation.y=-.65;
+      set.rotation.y=-.85;
       set.position.set(.35,0,-1.12).sub(stand.clone().applyQuaternion(set.quaternion));
     }
     if(key==='model'){

@@ -12,7 +12,7 @@
         if(threaded){
           try {
             const canvas=document.createElement('canvas'),offscreen=canvas.transferControlToOffscreen();
-            const worker=new Worker(new URL('../js/street-gpu.js?v=discipline-41-stream1',models),{name:'street-render'});
+            const worker=new Worker(new URL('../js/street-gpu.js?v=cleanup-1-stream',models),{name:'street-render'});
             worker.onerror=event=>{window.streetRenderFailure=event.message || 'GPU worker failed to start';};
             worker.postMessage({type:'warm',canvas:offscreen},[offscreen]);
             window.streetWarmCanvas=canvas;
@@ -21,7 +21,7 @@
         }
         if(!window.streetRenderWorker){
           const gpu=document.createElement('script');
-          gpu.src=new URL('../js/street-gpu.js?v=discipline-41-stream1',models);
+          gpu.src=new URL('../js/street-gpu.js?v=cleanup-1-stream',models);
           gpu.fetchPriority='high';
           window.streetGPUReady=new Promise(resolve=>{gpu.onload=gpu.onerror=resolve;});
           document.head.append(gpu);
@@ -51,16 +51,16 @@
     <link rel="alternate" hreflang="zh-HK" href="https://www.noodledostuff.com/zh-hk/work.html">
     <link rel="alternate" hreflang="en-HK" href="https://www.noodledostuff.com/work.html">
     <link rel="alternate" hreflang="x-default" href="https://www.noodledostuff.com/work.html">
-    <link rel="stylesheet" href="assets/css/lobby.css?v=discipline-40">
+    <link rel="stylesheet" href="assets/css/lobby.css?v=cleanup-1">
     <script src="assets/js/skill-meta.js" defer></script>
     <script src="assets/js/site.js" defer></script>
-    <script src="assets/js/lobby.js?v=discipline-41" defer></script>
-    <link rel="modulepreload" fetchpriority="high" href="assets/js/street-runtime.js?v=discipline-41-stream1">
-    <script type="module" src="assets/js/street-view.js?v=discipline-41-stream1"></script>
+    <script src="assets/js/lobby.js?v=cleanup-1" defer></script>
+    <link rel="modulepreload" fetchpriority="high" href="assets/js/street-runtime.js?v=cleanup-1-stream">
+    <script type="module" src="assets/js/street-view.js?v=cleanup-1-stream"></script>
   </head>
   <body class="game-page">
     <main id="main" class="rooftop" data-pose="turn" data-entry="missions" aria-label="Mong Kok Main street lobby"></main>
-    <script src="assets/js/hud.js?v=discipline-40"></script>
+    <script src="assets/js/hud.js?v=cleanup-1"></script>
     <template id="record-source">
       <section class="hero hero--compact">
         <div class="hero-inner">
@@ -216,9 +216,9 @@
         <div class="section-inner split">
           <div class="split-copy">
             <p class="eyebrow">Events and interactive systems</p>
-            <h2 id="event-title">Live technology that holds together under pressure.</h2>
+            <h2 id="event-title">Live video, audio and lighting.</h2>
             <p>Event production work has ranged from corporate galas to music festivals, bringing together visual engineering, audio engineering and stagehand experience.</p>
-            <p>That includes Resolume Arena for LED displays, projection mapping, lighting consoles, NDI streaming setups, Dante audio and the fast-paced discipline of keeping live systems running smoothly.</p>
+            <p>I work with Resolume Arena for LED playback, projection mapping, lighting consoles, NDI streaming and Dante audio.</p>
             <dl class="case-facts" aria-label="Live event systems case facts">
               <div>
                 <dt>Role</dt>
@@ -235,8 +235,8 @@
             </dl>
           </div>
           <figure class="media-frame media-frame--wide">
-            <img src="assets/media/portfolio/events-production-control-room-800.jpg" srcset="assets/media/portfolio/events-production-control-room-480.jpg 480w, assets/media/portfolio/events-production-control-room-800.jpg 800w" sizes="(min-width: 760px) 50vw, 100vw" alt="Live event control desk overlooking a blue-lit audience and stage" width="800" height="450" loading="lazy">
-            <figcaption class="caption">Control systems in the live room, where routing, monitoring and operator clarity matter.</figcaption>
+            <img src="assets/media/portfolio/contact-control-room-800.jpg" srcset="assets/media/portfolio/contact-control-room-480.jpg 480w, assets/media/portfolio/contact-control-room-800.jpg 800w" sizes="(min-width: 760px) 50vw, 100vw" alt="Production crew operating the live video switcher and stage feeds" width="800" height="450" loading="lazy">
+            <figcaption class="caption">Operating video and monitoring stage feeds in the control room.</figcaption>
           </figure>
         </div>
       </section>
@@ -273,7 +273,7 @@
       <section class="section section--surface" aria-labelledby="credits-title">
         <div class="section-inner">
           <div class="section-heading">
-            <h2 id="credits-title">Named project highlights.</h2>
+            <h2 id="credits-title">Music videos.</h2>
             <p>Music-video and performance projects where camera, lighting, post-production and real-time systems feed the final image.</p>
           </div>
           <div class="grid grid--3">
@@ -290,7 +290,7 @@
             <article id="project-dopamine" data-project="Dopamine" class="work-card work-card--framed-still">
               <img src="assets/media/portfolio/project-dopamine-800.jpg" srcset="assets/media/portfolio/project-dopamine-480.jpg 480w, assets/media/portfolio/project-dopamine-800.jpg 800w" sizes="(min-width: 760px) 50vw, 100vw" alt="Still from Dopamine official music video with performers walking through purple and green light" width="800" height="450" loading="lazy">
               <div class="work-card-body">
-                <p class="meta">Project Highlights (2)</p>
+                <p class="meta">Official music video</p>
                 <h3 lang="ja">乙女シンドリーム - 乙女新夢</h3>
                 <p><span lang="zh-HK">【戀愛禁止 DOPAMINE】</span> Official Music Video, represented through its production stills and final-image direction.</p>
               </div>
@@ -298,7 +298,7 @@
             <article id="project-stellar-stellar" data-project="Stellar Stellar" class="work-card work-card--framed-still">
               <img src="assets/media/portfolio/project-stellar-stellar-800.jpg" srcset="assets/media/portfolio/project-stellar-stellar-480.jpg 480w, assets/media/portfolio/project-stellar-stellar-800.jpg 800w" sizes="(min-width: 760px) 50vw, 100vw" alt="Still from Stellar Stellar fanmade MV with a performer against blue light beams" width="800" height="340" loading="lazy">
               <div class="work-card-body">
-                <p class="meta">Project Highlights (3)</p>
+                <p class="meta">Fan music video</p>
                 <h3 lang="ja">星街すいせい - STELLAR STELLAR FANMADE MV</h3>
                 <p>A fanmade MV highlight using a blue-stage visual language and performance-focused lighting.</p>
               </div>

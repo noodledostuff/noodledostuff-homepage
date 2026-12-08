@@ -4,3 +4,7 @@ _resources/
 .DS_Store
 Thumbs.db
 *.log
+
+node_modules/
+.impeccable/hook.cache.json
+.impeccable/design.json

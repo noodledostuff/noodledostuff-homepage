@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {cameraShot,levelUpShot,lobbyAngle} from '../assets/js/shots.js';
+import {cameraShot,lobbyAngle} from '../assets/js/shots.js';
 
 test('street orbit drifts through every mark and accelerates between them',()=>{
   assert.deepEqual(lobbyAngle(72),lobbyAngle(0));
@@ -77,17 +77,5 @@ test('the portrait ships head-bound glasses, facial shapes, and three planted co
     const socket=doc.nodes.findIndex(n=>n.name==='Grip_'+kit);
     assert.ok(doc.nodes.find(n=>n.name==='mixamorig:'+hand+'Hand').children.includes(socket));
     assert.equal(doc.nodes[doc.nodes[socket].children[0]].name,'Kit_'+kit);
-  }
-});
-
-test('levelling a skill pushes in, orbits in either direction and returns to the live frame',()=>{
-  const base=cameraShot('gaze',0);
-  for(const direction of [-1,1]){
-    assert.deepEqual(levelUpShot(base,0,direction),base);
-    const close=levelUpShot(base,2,direction);
-    assert.ok(close[1]<base[1]);
-    assert.ok((close[2]-base[2])*direction>.6);
-    assert.deepEqual(levelUpShot(base,4.4,direction),base);
-    assert.deepEqual(levelUpShot(base,Infinity,direction),base);
   }
 });

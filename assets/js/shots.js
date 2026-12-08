@@ -63,12 +63,3 @@ export function cameraShot(mode,seconds,skill,view) {
   const f=(t-a[0])/(b[0]-a[0]),ease=f*f*(3-2*f);
   return [1,2,3].map(i=>a[i]+(b[i]-a[i])*ease);
 }
-
-// Ease into an over-the-shoulder arc, hold the close shot, then recover the live lobby frame.
-export function levelUpShot(base,seconds,direction){
-  if(seconds<=0 || seconds>=4.4)return base;
-  const t=seconds<1.7 ? seconds/1.7 : Math.min(1,(4.4-seconds)/1.9);
-  const blend=t*t*(3-2*t);
-  return [base[0]+(1.35-base[0])*blend,base[1]+(1.72-base[1])*blend,
-    base[2]+direction*.68*blend];
-}

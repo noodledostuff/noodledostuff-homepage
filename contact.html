@@ -12,7 +12,7 @@
         if(threaded){
           try {
             const canvas=document.createElement('canvas'),offscreen=canvas.transferControlToOffscreen();
-            const worker=new Worker(new URL('../js/street-gpu.js?v=discipline-41-stream1',models),{name:'street-render'});
+            const worker=new Worker(new URL('../js/street-gpu.js?v=cleanup-1-stream',models),{name:'street-render'});
             worker.onerror=event=>{window.streetRenderFailure=event.message || 'GPU worker failed to start';};
             worker.postMessage({type:'warm',canvas:offscreen},[offscreen]);
             window.streetWarmCanvas=canvas;
@@ -21,7 +21,7 @@
         }
         if(!window.streetRenderWorker){
           const gpu=document.createElement('script');
-          gpu.src=new URL('../js/street-gpu.js?v=discipline-41-stream1',models);
+          gpu.src=new URL('../js/street-gpu.js?v=cleanup-1-stream',models);
           gpu.fetchPriority='high';
           window.streetGPUReady=new Promise(resolve=>{gpu.onload=gpu.onerror=resolve;});
           document.head.append(gpu);
@@ -51,16 +51,16 @@
     <link rel="alternate" hreflang="zh-HK" href="https://www.noodledostuff.com/zh-hk/contact.html">
     <link rel="alternate" hreflang="en-HK" href="https://www.noodledostuff.com/contact.html">
     <link rel="alternate" hreflang="x-default" href="https://www.noodledostuff.com/contact.html">
-    <link rel="stylesheet" href="assets/css/lobby.css?v=discipline-40">
+    <link rel="stylesheet" href="assets/css/lobby.css?v=cleanup-1">
     <script src="assets/js/skill-meta.js" defer></script>
     <script src="assets/js/site.js" defer></script>
-    <script src="assets/js/lobby.js?v=discipline-41" defer></script>
-    <link rel="modulepreload" fetchpriority="high" href="assets/js/street-runtime.js?v=discipline-41-stream1">
-    <script type="module" src="assets/js/street-view.js?v=discipline-41-stream1"></script>
+    <script src="assets/js/lobby.js?v=cleanup-1" defer></script>
+    <link rel="modulepreload" fetchpriority="high" href="assets/js/street-runtime.js?v=cleanup-1-stream">
+    <script type="module" src="assets/js/street-view.js?v=cleanup-1-stream"></script>
   </head>
   <body class="game-page">
     <main id="main" class="rooftop" data-pose="turn" data-entry="contact" aria-label="Mong Kok Main street lobby"></main>
-    <script src="assets/js/hud.js?v=discipline-40"></script>
+    <script src="assets/js/hud.js?v=cleanup-1"></script>
     <template id="record-source">
       <section class="hero hero--compact">
         <div class="hero-inner">
@@ -94,39 +94,17 @@
         </div>
       </section>
 
-      <section class="section section--surface" aria-labelledby="fit-title">
-        <div class="section-inner">
-          <div class="section-heading">
-            <h2 id="fit-title">Good-fit conversations.</h2>
-            <p>Projects where both creative and engineering judgment matter.</p>
-          </div>
-          <div class="grid grid--3">
-            <article class="asset-card">
-              <h3>Virtual production stages</h3>
-              <p>LED stage planning, Unreal/nDisplay workflows, tracking, genlock, lens calibration and operating procedures.</p>
-            </article>
-            <article class="asset-card">
-              <h3>Live and virtual events</h3>
-              <p>Motion capture, virtual artists, streaming, media routing, show control and control-room design.</p>
-            </article>
-            <article class="asset-card">
-              <h3>Production software</h3>
-              <p>Custom tools, AI-assisted workflows, infrastructure planning and production networks.</p>
-            </article>
-          </div>
-        </div>
-      </section>
 
       <section class="section" aria-labelledby="prep-title">
         <div class="section-inner split">
           <div class="split-copy">
             <p class="eyebrow">Before we talk</p>
-            <h2 id="prep-title">Useful context to share.</h2>
+            <h2 id="prep-title">Tell me about your project.</h2>
             <p>Send the intended outcome, schedule, venue constraints, capture or display formats, current technical stack, budget shape and the people who will operate the system. That context makes it easier to design something solid enough for the room and expressive enough for the story.</p>
           </div>
           <figure class="media-frame media-frame--wide">
             <img src="assets/media/portfolio/contact-control-room-800.jpg" srcset="assets/media/portfolio/contact-control-room-480.jpg 480w, assets/media/portfolio/contact-control-room-800.jpg 800w" sizes="(min-width: 760px) 50vw, 100vw" alt="Production team operating monitors and control software during a live event" width="800" height="450" loading="lazy">
-            <figcaption class="caption">The right plan connects creative intent with the operating reality of the room.</figcaption>
+            <figcaption class="caption">Production control room.</figcaption>
           </figure>
         </div>
       </section>

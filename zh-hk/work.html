@@ -12,7 +12,7 @@
         if(threaded){
           try {
             const canvas=document.createElement('canvas'),offscreen=canvas.transferControlToOffscreen();
-            const worker=new Worker(new URL('../js/street-gpu.js?v=discipline-41-stream1',models),{name:'street-render'});
+            const worker=new Worker(new URL('../js/street-gpu.js?v=cleanup-1-stream',models),{name:'street-render'});
             worker.onerror=event=>{window.streetRenderFailure=event.message || 'GPU worker failed to start';};
             worker.postMessage({type:'warm',canvas:offscreen},[offscreen]);
             window.streetWarmCanvas=canvas;
@@ -21,7 +21,7 @@
         }
         if(!window.streetRenderWorker){
           const gpu=document.createElement('script');
-          gpu.src=new URL('../js/street-gpu.js?v=discipline-41-stream1',models);
+          gpu.src=new URL('../js/street-gpu.js?v=cleanup-1-stream',models);
           gpu.fetchPriority='high';
           window.streetGPUReady=new Promise(resolve=>{gpu.onload=gpu.onerror=resolve;});
           document.head.append(gpu);
@@ -51,16 +51,16 @@
     <link rel="alternate" hreflang="en-HK" href="https://www.noodledostuff.com/work.html">
     <link rel="alternate" hreflang="zh-HK" href="https://www.noodledostuff.com/zh-hk/work.html">
     <link rel="alternate" hreflang="x-default" href="https://www.noodledostuff.com/work.html">
-    <link rel="stylesheet" href="../assets/css/lobby.css?v=discipline-40">
+    <link rel="stylesheet" href="../assets/css/lobby.css?v=cleanup-1">
     <script src="../assets/js/skill-meta.js" defer></script>
     <script src="../assets/js/site.js" defer></script>
-    <script src="../assets/js/lobby.js?v=discipline-41" defer></script>
-    <link rel="modulepreload" fetchpriority="high" href="../assets/js/street-runtime.js?v=discipline-41-stream1">
-    <script type="module" src="../assets/js/street-view.js?v=discipline-41-stream1"></script>
+    <script src="../assets/js/lobby.js?v=cleanup-1" defer></script>
+    <link rel="modulepreload" fetchpriority="high" href="../assets/js/street-runtime.js?v=cleanup-1-stream">
+    <script type="module" src="../assets/js/street-view.js?v=cleanup-1-stream"></script>
   </head>
   <body class="game-page">
     <main id="main" class="rooftop" data-pose="turn" data-entry="missions" aria-label="旺角街景大廳"></main>
-    <script src="../assets/js/hud.js?v=discipline-40"></script>
+    <script src="../assets/js/hud.js?v=cleanup-1"></script>
     <template id="record-source">
       <section class="hero hero--compact">
         <div class="hero-inner">
@@ -216,9 +216,9 @@
         <div class="section-inner split">
           <div class="split-copy">
             <p class="eyebrow">現場活動與互動系統</p>
-            <h2 id="event-title">在現場壓力下仍要穩定運作的技術。</h2>
+            <h2 id="event-title">現場視訊、音訊及燈光。</h2>
             <p>活動製作經驗由企業晚宴到高強度音樂節，涵蓋現場視覺、音頻工程及舞台支援。</p>
-            <p>範圍包括 Resolume Arena LED 顯示、投影映射、燈光控制台、NDI 串流、Dante 音頻，以及讓現場系統持續穩定運作的操作紀律。</p>
+            <p>工作包括 Resolume Arena LED 播放、投影映射、燈光控制台、NDI 串流及 Dante 音訊。</p>
             <dl class="case-facts" aria-label="現場活動系統案例資料">
               <div>
                 <dt>角色</dt>
@@ -235,8 +235,8 @@
             </dl>
           </div>
           <figure class="media-frame media-frame--wide">
-            <img src="../assets/media/portfolio/events-production-control-room-800.jpg" srcset="../assets/media/portfolio/events-production-control-room-480.jpg 480w, ../assets/media/portfolio/events-production-control-room-800.jpg 800w" sizes="(min-width: 760px) 50vw, 100vw" alt="現場活動控制桌俯瞰藍色燈光下的觀眾和舞台" width="800" height="450" loading="lazy">
-            <figcaption class="caption">現場控制室內的控制系統；路由、監看與操作清晰度都會直接影響演出。</figcaption>
+            <img src="../assets/media/portfolio/contact-control-room-800.jpg" srcset="../assets/media/portfolio/contact-control-room-480.jpg 480w, ../assets/media/portfolio/contact-control-room-800.jpg 800w" sizes="(min-width: 760px) 50vw, 100vw" alt="製作團隊在控制室操作視訊切換台及監看舞台訊號" width="800" height="450" loading="lazy">
+            <figcaption class="caption">在控制室操作視訊設備及監看舞台訊號。</figcaption>
           </figure>
         </div>
       </section>
@@ -273,7 +273,7 @@
       <section class="section section--surface" aria-labelledby="credits-title">
         <div class="section-inner">
           <div class="section-heading">
-            <h2 id="credits-title">具名項目精選。</h2>
+            <h2 id="credits-title">音樂錄像。</h2>
             <p>音樂錄像及表演項目，展示攝影、燈光、後期及即時系統如何共同推動最終畫面。</p>
           </div>
           <div class="grid grid--3">
@@ -290,7 +290,7 @@
             <article id="project-dopamine" data-project="戀愛禁止" class="work-card work-card--framed-still">
               <img src="../assets/media/portfolio/project-dopamine-800.jpg" srcset="../assets/media/portfolio/project-dopamine-480.jpg 480w, ../assets/media/portfolio/project-dopamine-800.jpg 800w" sizes="(min-width: 760px) 50vw, 100vw" alt="《Dopamine》官方音樂錄像劇照，表演者走過紫色和綠色燈光" width="800" height="450" loading="lazy">
               <div class="work-card-body">
-                <p class="meta">項目精選 (2)</p>
+                <p class="meta">官方音樂錄像</p>
                 <h3 lang="ja">乙女シンドリーム - 乙女新夢</h3>
                 <p><span lang="zh-HK">【戀愛禁止 DOPAMINE】</span> 官方音樂錄像，以製作劇照呈現畫面方向與後期風格。</p>
               </div>
@@ -298,7 +298,7 @@
             <article id="project-stellar-stellar" data-project="Stellar Stellar" class="work-card work-card--framed-still">
               <img src="../assets/media/portfolio/project-stellar-stellar-800.jpg" srcset="../assets/media/portfolio/project-stellar-stellar-480.jpg 480w, ../assets/media/portfolio/project-stellar-stellar-800.jpg 800w" sizes="(min-width: 760px) 50vw, 100vw" alt="《Stellar Stellar》同人音樂錄像劇照，表演者站在藍色光束背景前" width="800" height="340" loading="lazy">
               <div class="work-card-body">
-                <p class="meta">項目精選 (3)</p>
+                <p class="meta">同人音樂錄像</p>
                 <h3>星街すいせい - STELLAR STELLAR 同人音樂錄像</h3>
                 <p>同人音樂錄像精選，使用藍色舞台視覺語言與以表演為中心的燈光設計。</p>
               </div>

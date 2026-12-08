@@ -1,0 +1,14 @@
+{
+  "name": "noodledostuff-homepage",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test",
+    "test:browser": "node tests/street-hud.browser.mjs",
+    "test:loading": "node tests/street-loading.browser.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12"
+  }
+}
