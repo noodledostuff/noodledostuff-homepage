@@ -3,79 +3,62 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <link rel="modulepreload" href="assets/js/street-packet.js">
-    <script>
-      if ('DecompressionStream' in window && new URLSearchParams(location.search).get('scene') !== 'light') {
-        const models = new URL('assets/models/',document.baseURI);
-        const threaded=window.Worker && window.OffscreenCanvas && window.createImageBitmap &&
-          HTMLCanvasElement.prototype.transferControlToOffscreen && matchMedia('(pointer:coarse)').matches;
-        if(threaded){
-          try {
-            const canvas=document.createElement('canvas'),offscreen=canvas.transferControlToOffscreen();
-            const worker=new Worker(new URL('../js/street-gpu.js?v=cleanup-1-stream',models),{name:'street-render'});
-            worker.onerror=event=>{window.streetRenderFailure=event.message || 'GPU worker failed to start';};
-            worker.postMessage({type:'warm',canvas:offscreen},[offscreen]);
-            window.streetWarmCanvas=canvas;
-            window.streetRenderWorker=worker;
-          }catch { /* Continue on the UI thread. */ }
-        }
-        if(!window.streetRenderWorker){
-          const gpu=document.createElement('script');
-          gpu.src=new URL('../js/street-gpu.js?v=cleanup-1-stream',models);
-          gpu.fetchPriority='high';
-          window.streetGPUReady=new Promise(resolve=>{gpu.onload=gpu.onerror=resolve;});
-          document.head.append(gpu);
-        }
-        window.streetRequests = new Map(['portrait-v9-start.glb.gz','hong-kong-street/Maps/opening-images-v3.bin',
-          'hong-kong-street/Maps/street-layout-v1.bin.gz','hong-kong-street/Maps/street-surfaces-v1.glb.gz',
-          'portrait-v9-geometry.bin.gz'].map(file => {
-          const url = new URL(file,models).href;
-          return [url,fetch(url).catch(() => null)];
-        }));
-      }
-    </script>
-    <script src="assets/js/street-preload.js?v=stream-2"></script>
-    <script type="module" async data-street-boot src="assets/js/street-boot.js?v=roof-1"></script>
-    <title>Contact | YU Kwan Yin Timothy</title>
-    <meta name="description" content="Contact YU Kwan Yin Timothy for virtual production stages, live event technology, filmmaking, VFX, systems engineering and production software.">
+    <script src="assets/js/street-preload.js?v=lobby-14"></script>
+    <script type="module" async data-street-boot src="assets/js/street-boot.js?v=roof-2"></script>
+    <title>Contact Timothy Yu | Portfolio &amp; CV | NoodleDoStuff</title>
+    <meta name="description" content="Email me about a shoot, a live show or a technical brief. You can also download my portfolio and CV or browse my code on GitHub.">
     <link rel="canonical" href="https://www.noodledostuff.com/contact.html">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="NoodleDoStuff">
-    <meta property="og:title" content="Contact | YU Kwan Yin Timothy">
-    <meta property="og:description" content="Start a conversation about virtual production, live systems, filmmaking, VFX, systems engineering or production software.">
+    <meta property="og:title" content="Contact Timothy Yu | Portfolio &amp; CV | NoodleDoStuff">
+    <meta property="og:description" content="Email me about a shoot, a live show or a technical brief. You can also download my portfolio and CV or browse my code on GitHub.">
     <meta property="og:url" content="https://www.noodledostuff.com/contact.html">
     <meta property="og:image" content="https://www.noodledostuff.com/assets/media/portfolio/contact-control-room.png">
     <meta name="twitter:card" content="summary_large_image">
-    <link rel="icon" href="assets/portfolio-mark.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="assets/css/site.css">
+    <link rel="icon" href="assets/portfolio-favicon.svg?v=mien-3" type="image/svg+xml">
+    <link rel="stylesheet" href="assets/css/site.css?v=brand-4">
     <link rel="alternate" hreflang="zh-HK" href="https://www.noodledostuff.com/zh-hk/contact.html">
     <link rel="alternate" hreflang="en-HK" href="https://www.noodledostuff.com/contact.html">
     <link rel="alternate" hreflang="x-default" href="https://www.noodledostuff.com/contact.html">
-    <link rel="stylesheet" href="assets/css/lobby.css?v=cleanup-1">
+    <link rel="stylesheet" href="assets/css/lobby.css?v=lobby-14">
     <script src="assets/js/skill-meta.js" defer></script>
-    <script src="assets/js/site.js" defer></script>
-    <script src="assets/js/lobby.js?v=cleanup-1" defer></script>
-    <link rel="modulepreload" fetchpriority="high" href="assets/js/street-runtime.js?v=cleanup-1-stream">
-    <script type="module" src="assets/js/street-view.js?v=cleanup-1-stream"></script>
+    <script src="assets/js/site.js?v=reader-1" defer></script>
+    <script src="assets/js/lobby.js?v=lobby-14" defer></script>
+    <script type="module" src="assets/js/street-view.js?v=lobby-14"></script>
+    <meta property="og:locale" content="en_HK">
+    <meta property="og:locale:alternate" content="zh_HK">
+    <meta name="author" content="YU Kwan Yin Timothy">
+    <script type="application/ld+json">
+      {"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://www.noodledostuff.com/#website","name":"NoodleDoStuff","alternateName":"麵仔開工","url":"https://www.noodledostuff.com/"},{"@type":"Person","@id":"https://www.noodledostuff.com/#timothy-yu","name":"YU Kwan Yin Timothy","alternateName":["Timothy Yu","NoodleDoStuff","麵仔開工"],"url":"https://www.noodledostuff.com/about.html","jobTitle":["Technical Director","Filmmaker"],"sameAs":["https://github.com/noodledostuff"],"email":"hello@noodledostuff.com"},{"@type":"ContactPage","@id":"https://www.noodledostuff.com/contact.html#page","name":"Contact Timothy Yu | Portfolio & CV","url":"https://www.noodledostuff.com/contact.html","inLanguage":"en-HK","description":"Email me about a shoot, a live show or a technical brief. You can also download my portfolio and CV or browse my code on GitHub.","image":"https://www.noodledostuff.com/assets/media/portfolio/contact-control-room.png","isPartOf":{"@id":"https://www.noodledostuff.com/#website"},"about":{"@id":"https://www.noodledostuff.com/#timothy-yu"}}]}
+    </script>
   </head>
-  <body class="game-page">
-    <main id="main" class="rooftop" data-pose="turn" data-entry="contact" aria-label="Mong Kok Main street lobby"></main>
-    <script src="assets/js/hud.js?v=cleanup-1"></script>
-    <template id="record-source">
+  <body class="reading-page">
+    <main id="main" data-entry="contact">
+      <header class="reader-head">
+        <a class="reader-brand" href="./"><img src="assets/portfolio-mark.svg?v=mien-3" alt="" width="44" height="42"><img src="assets/mien/stencil-en.svg" alt="NoodleDoStuff" height="24"></a>
+        <a href="zh-hk/contact.html" lang="zh-HK">繁中</a>
+        <a class="enter-scene" href="contact.html">3D view</a>
+        <nav aria-label="Portfolio">
+          <a href="./">Home</a>
+          <a href="work.html">Projects</a>
+          <a href="skillset.html">Skills</a>
+          <a href="about.html">Profile</a>
+          <a href="contact.html" aria-current="page">Contact</a>
+        </nav>
+      </header>
       <section class="hero hero--compact">
         <div class="hero-inner">
-          <p class="eyebrow">Contact</p>
-          <h1>Bring a production, system or show problem.</h1>
-          <p class="hero-copy">Use this page for virtual production planning, live production systems, film/VFX work, production software, teaching projects or technical direction that needs both creative and engineering judgment.</p>
+          <h1>Let’s talk about your project</h1>
+          <p class="hero-copy">Email me about a shoot, a live show or a technical brief. You can also download my portfolio and CV or browse my code on GitHub.</p>
         </div>
       </section>
-
+      <div id="record-source">
       <section class="section" aria-labelledby="contact-title">
         <div class="section-inner contact-grid">
           <article class="contact-panel">
             <p class="eyebrow">Direct</p>
             <h2 id="contact-title">Email</h2>
-            <p>For collaborations, technical direction, virtual production, events, systems engineering or software work.</p>
+            <p>Use my personal address for collaborations, or contact me at Imagine Division for studio projects.</p>
             <ul class="contact-list">
               <li><a href="mailto:hello@noodledostuff.com">hello@noodledostuff.com</a></li>
               <li><a href="mailto:timothy.yu@imaginedivision.com">timothy.yu@imaginedivision.com</a></li>
@@ -84,7 +67,7 @@
           <article class="contact-panel">
             <p class="eyebrow">Elsewhere</p>
             <h2>Profiles and documents</h2>
-            <p>Download the portfolio/CV or review code and software-related work.</p>
+            <p>Choose the CV for a quick overview or the portfolio for production stills and case studies.</p>
             <ul class="contact-list">
               <li><a href="assets/docs/portfolio-yu-kwan-yin-noodledostuff-2025.pdf">Download portfolio PDF <span class="file-size">26 MB</span></a></li>
               <li><a href="assets/docs/cv-yu-kwan-yin.pdf">Download CV PDF <span class="file-size">239 KB</span></a></li>
@@ -99,8 +82,8 @@
         <div class="section-inner split">
           <div class="split-copy">
             <p class="eyebrow">Before we talk</p>
-            <h2 id="prep-title">Tell me about your project.</h2>
-            <p>Send the intended outcome, schedule, venue constraints, capture or display formats, current technical stack, budget shape and the people who will operate the system. That context makes it easier to design something solid enough for the room and expressive enough for the story.</p>
+            <h2 id="prep-title">What to include</h2>
+            <p>Start with what you want to make, where it will happen and your target date. If you have a floor plan, equipment list or budget range, include it too. A rough brief is welcome.</p>
           </div>
           <figure class="media-frame media-frame--wide">
             <img src="assets/media/portfolio/contact-control-room-800.jpg" srcset="assets/media/portfolio/contact-control-room-480.jpg 480w, assets/media/portfolio/contact-control-room-800.jpg 800w" sizes="(min-width: 760px) 50vw, 100vw" alt="Production team operating monitors and control software during a live event" width="800" height="450" loading="lazy">
@@ -108,7 +91,9 @@
           </figure>
         </div>
       </section>
-    </template>
-    <noscript><main class="offline"><h1>NoodleDoStuff</h1><p>Enable JavaScript to enter the interactive lobby.</p><a href="assets/docs/portfolio-yu-kwan-yin-noodledostuff-2025.pdf">Portfolio PDF</a> · <a href="mailto:hello@noodledostuff.com">Contact</a></main></noscript>
+      </div>
+      <footer class="reader-foot"><a href="mailto:hello@noodledostuff.com">hello@noodledostuff.com</a><a href="links/">All links</a><a href="assets/portfolio.json" type="application/json">Portfolio JSON</a></footer>
+    </main>
+    <script src="assets/js/hud.js?v=lobby-14"></script>
   </body>
 </html>

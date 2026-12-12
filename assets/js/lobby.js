@@ -7,25 +7,42 @@
   const asset=new URL('../',document.currentScript.src);
   const files={missions:'work.html',story:'about.html',skills:'skillset.html',contact:'contact.html',lobby:'index.html'};
   const panels={
-    missions:tr('Selected work','作品集'), skills:tr('Skill tree','技能樹'),
+    missions:tr('All projects','全部作品'), skills:tr('Skill tree','技能樹'),
     story:tr('Profile','個人簡介'), contact:tr('Contact & downloads','聯絡及下載'),
     archive:tr('Downloads & links','下載及連結'), discipline:tr('Discipline','製作範疇'),
-    news:tr('Creative practice','創作實務'), settings:tr('Settings','設定')
+    news:tr('How I work','我的製作方式'), settings:tr('Settings','設定')
   };
   const hashes={missions:'work',story:'profile',archive:'downloads',news:'practice'};
   const destinations=Object.fromEntries(Object.entries(hashes).map(([key,hash])=>[hash,key]));
   const panelShots={missions:'lean',story:'gaze',contact:'gaze',archive:'rear',news:'turn'};
-  const pages=new Map([[entry,Promise.resolve(document.querySelector('#record-source').content)]]);
+  // The HTML is the portfolio. Adapt native disclosures to the tree's
+  // selectable controls once, before caching either local or fetched pages.
+  function getRecords(source){
+    if(!source)throw Error('Missing portfolio section');
+    const fragment=document.createDocumentFragment();
+    fragment.append(...source.childNodes);
+    for(const item of fragment.querySelectorAll('details[data-skill-card]')){
+      const card=el('button',null,'skill-card');
+      card.type='button';
+      Object.assign(card.dataset,item.dataset,{detail:item.querySelector('p').textContent});
+      card.append(...item.querySelector('summary').childNodes);
+      item.replaceWith(card);
+    }
+    return fragment;
+  }
+  const pages=new Map([[entry,Promise.resolve(getRecords(stage.records))]]);
+  delete stage.records;
   let revision=0, lastControl=focusReturn, current='';
   const reduced=matchMedia('(prefers-reduced-motion:reduce)');
   let panelAnimation;
   function animatePanel(enter){
     panelAnimation?.cancel();
     if(reduced.matches || stage.hasAttribute('data-motion-paused'))return;
-    const folded={opacity:0,translate:wide.matches?'8px 0':'0 6px'};
+    const slide=current==='missions'?'26px 0':current==='story'?'-12px 0':'0 16px';
+    const folded={opacity:0,translate:wide.matches?slide:'0 24px'};
     const visible={opacity:1,translate:'0 0'};
     panelAnimation=dialog.animate(enter?[folded,visible]:[visible,folded],{
-      duration:enter?200:100,easing:enter?'cubic-bezier(.16,1,.3,1)':'ease-in',fill:'backwards'
+      duration:enter?260:110,easing:enter?'cubic-bezier(.16,1,.3,1)':'ease-in',fill:'backwards'
     });
     return panelAnimation.finished.catch(()=>{});
   }
@@ -34,7 +51,7 @@
       const task=fetch(files[key]).then(response=>{
         if (!response.ok) throw Error(response.status);
         return response.text();
-      }).then(html=>new DOMParser().parseFromString(html,'text/html').querySelector('#record-source').content)
+      }).then(html=>getRecords(new DOMParser().parseFromString(html,'text/html').querySelector('#record-source')))
         .catch(error=>{pages.delete(key);throw error;});
       pages.set(key,task);
     }
@@ -52,6 +69,21 @@
   function link(label,href) {
     const a=el('a',label,'record-link');a.href=href;return a;
   }
+  let cueId=0;
+  function react(name){
+    if(reduced.matches || stage.hasAttribute('data-motion-paused'))return;
+    stage.dataset.reaction=name+':'+(++cueId);
+    stage.dispatchEvent(new Event('posechange'));
+  }
+  stage.addEventListener('featurechange',e=>react(e.detail));
+  stage.addEventListener('click',event=>{
+    const b=event.target.closest('button');
+    if(!b)return;
+
+    if(b.matches('[data-camera],.cycle-camera,.reset-camera'))react(stage.dataset.camera==='auto'?'lobby':stage.dataset.camera);
+    if(b.matches('.branch-node,.tree-root,.branch-pager button,.tree-types button'))react('branch');
+    if(b.matches('.tree-leaves button,[data-skill-card]'))react('node');
+  });
   function selectShot(mode) {
     stage.dataset.pose=mode;
     stage.dispatchEvent(new Event('posechange'));
@@ -70,7 +102,12 @@
     stage.dispatchEvent(new Event('posechange'));
   }
   if(typeof ResizeObserver!=='undefined'){
-    const observer=new ResizeObserver(measureInspection);
+    // A resize event can fire before 100dvh settles. A paused renderer has
+    // no next frame to correct a stale drawing buffer after rotation.
+    const observer=new ResizeObserver(entries=>{
+      measureInspection();
+      if(entries.some(entry=>entry.target===stage))stage.dispatchEvent(new Event('posechange'));
+    });
     for(const element of [stage,panelHead,body])observer.observe(element);
   }
   picker.addEventListener('change',()=>stage.querySelector('[data-kit="'+picker.value+'"]').click());
@@ -126,7 +163,7 @@
     stage.dataset.inspection=view;
     const [title,technique]=notes[stage.dataset.skill];
     const work=view==='work';
-    stage.style.setProperty('--inspection-poster','url("'+new URL('media/main-street/'+stage.dataset.skill+'-'+view+'.webp?v=street-studio-2',asset).href+'")');
+    stage.style.setProperty('--inspection-poster','url("'+new URL('media/main-street/'+stage.dataset.skill+'-'+view+'.webp?v=street-studio-5',asset).href+'")');
     for(const child of body.children)child.hidden=child===note ? work : !work;
     if(view==='equipment'){
       const items=el('ul',null,'equipment-list');
@@ -187,6 +224,15 @@
     stage.dispatchEvent(new Event('recordchange'));
   }
   stage.querySelector('.eye').addEventListener('click',flipHud);
+  stage.querySelector('.remove-kit').addEventListener('click',()=>{
+    const equipped=stage.querySelector('.rail .equipped');
+    equipped?.classList.remove('equipped');
+    delete stage.dataset.skill;
+    delete stage.dataset.equipmentItem;
+    stage.style.removeProperty('--kit-poster');
+    stage.dispatchEvent(new Event('recordchange'));
+    equipped?.focus({preventScroll:true});
+  });
   const wide=matchMedia('(orientation:landscape)');
   function present(){
     const modal=!wide.matches;
@@ -197,8 +243,9 @@
   function navigate(key,record='') {
     const fragment=(hashes[key]||key)+(record?'/'+encodeURIComponent(record):'');
     if(location.hash.slice(1)!==fragment){
-      if(current==='discipline' && key===current)history.replaceState({from:history.state?.from},'','#'+fragment);
-      else history.pushState({from:current||'lobby'},'','#'+fragment);
+      if(current==='missions' && key===current && record && body.querySelector('.project-actions'))history.replaceState(history.state,'','#'+fragment);
+      else if(current==='discipline' && key===current)history.replaceState({from:history.state?.from},'','#'+fragment);
+      else history.pushState({from:current||'lobby',fromList:!!body.querySelector('.work-filters')},'','#'+fragment);
     }
     renderRoute();
   }
@@ -208,6 +255,11 @@
   }
   stage.querySelectorAll('[data-panel]').forEach(b=>b.addEventListener('click',()=>{lastControl=b;navigate(b.dataset.panel,b.dataset.record);}));
   dialog.querySelector('.close').addEventListener('click',back);
+  dialog.addEventListener('click',event=>{
+    if(event.target!==dialog || !dialog.matches(':modal') || current==='discipline' || stage.hasAttribute('data-tree'))return;
+    const bounds=dialog.getBoundingClientRect();
+    if(event.clientY<bounds.top || event.clientY>bounds.bottom || event.clientX<bounds.left || event.clientX>bounds.right)back();
+  });
   dialog.addEventListener('cancel',e=>{e.preventDefault();back();});
   document.addEventListener('keydown',e=>{
     if(e.key==='Escape' && dialog.open && !dialog.matches(':modal')){back();return;}
@@ -217,151 +269,303 @@
   function records(source){
     return [...source.querySelectorAll('section.section[aria-labelledby]')].filter(s=>s.querySelector('h2')&&!s.querySelector('#work-index-title'));
   }
-  function showWorkList(source){
+  // Keep the filter and scroll position on the list's own history entry.
+  function showWorkList(source,restore){
     const all=records(source);
     const credits=all.find(s=>s.getAttribute('aria-labelledby')==='credits-title');
-    body.append(el('h3',tr('Production case studies','製作案例'),'list-title'));
     const list=el('div',null,'record-list project-list');
-    all.filter(section=>section!==credits).forEach(section=>{
+    for(const section of all){
+      if(section===credits)continue;
       const heading=section.querySelector('h2');
-      const button=link(heading.textContent,files.missions+'#'+heading.id);
+      const button=link('',files.missions+'#'+heading.id);
       const original=section.querySelector('img');
       if(original){
         const preview=original.cloneNode();
         preview.sizes='96px';preview.alt='';preview.loading='lazy';
-        button.prepend(preview);
+        button.append(preview);
       }
+      button.append(el('strong',heading.textContent));
       list.append(button);
-    });
-    body.append(list);
-    if(credits){
-      body.append(el('h3',tr('Music videos','音樂錄像'),'list-title'));
-      const gallery=el('div',null,'screen-credits');
-      for(const project of credits.querySelectorAll('[data-project]')){
-        const feature=link('',files.missions+'#'+project.id);feature.className='project-feature';
-        const photo=project.querySelector('img').cloneNode();
-        photo.alt='';photo.sizes='(max-width: 600px) 45vw, 240px';
-        feature.append(photo,el('strong',project.dataset.project));gallery.append(feature);
-      }
-      body.append(gallery);
     }
+    const gallery=el('div',null,'screen-credits');
+    for(const project of credits.querySelectorAll('[data-project]')){
+      const feature=link('',files.missions+'#'+project.id);feature.className='project-feature';
+      const photo=project.querySelector('img').cloneNode();
+      photo.alt='';photo.sizes='(max-width: 600px) 45vw, 240px';
+      feature.append(photo,el('strong',project.dataset.project));gallery.append(feature);
+    }
+    const filters=el('div',null,'work-filters');
+    filters.setAttribute('role','group');
+    filters.setAttribute('aria-label',tr('Filter projects','篩選作品'));
+    const casesTitle=el('h3',tr('Case studies','製作案例'),'list-title');
+    const videoTitle=el('h3',tr('Music videos','音樂錄像'),'list-title');
+    const select=index=>{
+      [...filters.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)));
+      list.hidden=index===2;
+      gallery.hidden=index===1;
+      videoTitle.hidden=casesTitle.hidden=index!==0;
+      body.scrollTop=0;
+    };
+    [tr('All','全部'),casesTitle.textContent,videoTitle.textContent].forEach((label,i)=>{
+      const b=action(label,()=>{
+        select(i);
+        history.replaceState({...history.state,filter:i,origin:null},'');
+        react(i===1?'previous':i===2?'next':'node');
+      });
+      b.append(el('span',[list.childElementCount+gallery.childElementCount,list.childElementCount,gallery.childElementCount][i]));
+      filters.append(b);
+    });
+    body.append(filters,casesTitle,list,videoTitle,gallery);
+    select(restore?.filter||0);
+    if(restore?.origin){
+      body.scrollTop=restore.scroll;
+      [...body.querySelectorAll('a')].find(a=>a.hash===restore.origin)?.focus({preventScroll:true});
+    }
+  }
+  function copyControl(value,label){
+    let timer;
+    const button=action(label,async()=>{
+      if(!await stage.copyText(value,button))return;
+      button.textContent=tr('Copied','已複製');
+      clearTimeout(timer);
+      timer=setTimeout(()=>button.textContent=label,1800);
+    },'copy-value');
+    button.setAttribute('aria-live','polite');
+    button.setAttribute('aria-label',label);
+    button.title=value;
+    return button;
   }
   function showRecord(section) {
     const copy=section.cloneNode(true);
+    if(current==='missions'){
+      // Show the production still with its title before the longer case notes.
+      const heading=copy.querySelector('.split-copy h2');
+      const figure=copy.querySelector('.split > figure');
+      if(heading && figure)heading.after(figure);
+    }
     copy.querySelectorAll('img').forEach(img=>img.loading='lazy');
     body.append(copy);
   }
-  function tree(source) {
+  function tree(source,saved) {
     const filters=[...source.querySelectorAll('[data-skill-filter]')].filter(b=>b.dataset.skillFilter!=='all');
     const cards=[...source.querySelectorAll('[data-skill-card]')];
     const branches={
-      vp:['layer',16,17], capture:['target',13,48], media:['frame',19,78],
-      events:['news',81,17], software:['review',87,48], ai:['gem',81,78]
+      vp:['cube','virtual-production-led-stage',-46],
+      capture:['capture','motion-capture-vtuber-stage',-90],
+      media:['cut','project-parallel-phantasia',-134],
+      events:['broadcast','events-production-control-room',46],
+      software:['terminal','virtual-production-vcam-controller',90],
+      ai:['spark','project-dopamine',134]
     };
-    const types={Software:'軟件',Hardware:'硬件',Workflow:'流程',Infrastructure:'基建',Craft:'製作工藝',AI:'AI'};
+    const labels={All:'全部',Software:'軟件',Hardware:'硬件',Workflow:'流程',Infrastructure:'基建',Craft:'製作工藝',AI:'AI'};
     const initial={cinema:'media',edit:'media',model:'vp',mocap:'capture',live:'events'};
     const map=dialog.querySelector('.skill-map');
-    map.hidden=false;map.classList.remove('expanded','collapsed');
-    map.innerHTML='<svg class="branch-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>';
-    const lines=map.firstElementChild;
-    const root=action(null,()=>{
-      if(!map.classList.contains('expanded')){
-        const collapsed=map.classList.toggle('collapsed');
-        root.setAttribute('aria-expanded',String(!collapsed));
-        return;
-      }
-      for(const child of map.querySelectorAll('.type-node, .type-edge'))child.remove();
-      map.classList.remove('expanded');root.removeAttribute('aria-label');
-      root.setAttribute('aria-expanded','true');root.lastChild.textContent=tr('Practice','創作實務');
-      map.querySelector('.branch-node[aria-pressed=true]')?.focus();
-    },'tree-root');
-    root.title=tr('Show or hide branches','顯示或隱藏分支');
-    root.setAttribute('aria-expanded','true');
-    root.innerHTML=`<svg aria-hidden="true"><use href="${asset}lobby-icons.svg#tree"></use></svg>`;
-    root.append(el('span',tr('Practice','創作實務')));map.append(root);
-    body.innerHTML='<h3 class="branch-name"></h3><nav class="tree-types"></nav><div class="tree-leaves"></div><div class="node-detail" aria-live="polite"><img alt=""><div><strong></strong><p></p></div></div>';
-    const groups=body.querySelector('.tree-types'), leaves=body.querySelector('.tree-leaves');
-    const detail=body.querySelector('.node-detail');
-    groups.setAttribute('aria-label',tr('Tool types','工具類型'));
-    function select(button){
-      for(const peer of button.parentElement.querySelectorAll(button.classList.contains('branch-node')?'.branch-node':':scope > button'))
-        peer.setAttribute('aria-pressed',String(peer===button));
+    const icon=name=>`<svg aria-hidden="true"><use href="${asset}lobby-icons.svg?v=tree-1#${name}"></use></svg>`;
+    const two=n=>String(n).padStart(2,'0');
+    const point=(angle,r=40)=>{
+      const a=angle*Math.PI/180;
+      return [50+r*Math.sin(a),50-r*Math.cos(a)];
+    };
+    const arc=(a,b,r)=>`M${point(a,r)} A${r} ${r} 0 0 1 ${point(b,r)}`;
+    const tools=cards.map(card=>({
+      key:card.dataset.skillName, label:card.querySelector('.skill-name').textContent.trim(),
+      groups:card.dataset.groups.split(/\s+/), detail:card.dataset.detail,...window.skillVisuals[card.dataset.skillName]
+    }));
+    const featured={vp:'Unreal Engine',capture:'Rokoko',media:'DaVinci Resolve',events:'Resolume Arena',software:'Python',ai:'ComfyUI'};
+    const paths=filters.map(filter=>{
+      const id=filter.dataset.skillFilter;
+      const [symbol,photo,angle]=branches[id];
+      const members=tools.filter(tool=>tool.groups.includes(id));
+      members.sort((a,b)=>Number(b.key===featured[id])-Number(a.key===featured[id]));
+      const types=[...new Set(members.map(tool=>tool.type))];
+      return {id,label:filter.textContent.trim(),symbol,photo,angle,members,types};
+    });
+    const order=paths.map((path,i)=>i).sort((a,b)=>paths[a].angle-paths[b].angle);
+    // Each satellite corresponds to one of this branch's filters.
+    const satellites=({angle,types})=>types.map((_,i)=>{
+      const bias=Math.abs(angle)<60?Math.sign(angle)*-16:0;
+      const a=angle+bias+(i-(types.length-1)/2)*6.4;
+      const [x,y]=point(a,27.2);
+      return `<g class="orbit-link"><path d="M${point(angle,37)} L${point(a,30.4)} L${x} ${y}"/>
+        <rect x="${x-.72}" y="${y-.72}" width="1.44" height="1.44" transform="rotate(45 ${x} ${y})"/>
+        <circle class="orbit-target" cx="${x}" cy="${y}" r="1.55"/></g>`;
+    }).join('');
+    const ticks=Array.from({length:120},(_,i)=>{
+      const a=i*3;
+      return `M${point(a,43)} L${point(a,i%5?43.55:44.6)}`;
+    }).join(' ');
+    const junctions=[-158,-112,-68,-23,23,68,112,158].map(a=>{
+      const [x,y]=point(a);
+      return `<rect x="${x-.62}" y="${y-.62}" width="1.24" height="1.24" transform="rotate(45 ${x} ${y})"/>`;
+    }).join('');
+    map.hidden=false;
+    map.innerHTML=`
+      <svg class="branch-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        <circle class="orbit-line" cx="50" cy="50" r="40"/>
+        <path class="orbit-ticks" d="${ticks}"/>
+        <path class="orbit-trim" d="${[-138,-94,-50,42,86,130].map(a=>arc(a,a+8,43)).join(' ')}"/>
+        <path class="orbit-inner" d="${[-136,44].map(a=>arc(a,a+92,33)).join(' ')}"/>
+        <path class="orbit-trim" d="${[-109,71].map(a=>arc(a,a+38,33)).join(' ')}"/>
+        <g class="orbit-pins">${junctions}</g>
+        ${paths.map(({angle},i)=>`<g class="orbit-path">
+          <path d="${arc(angle-21,angle+21,40)}" pathLength="1"/>
+          <path d="${arc(angle-10,angle+10,45.2)}"/>
+          <path class="orbit-echo" d="${arc(angle-13,angle+13,33)}"/>
+          ${satellites(paths[i])}
+        </g>`).join('')}
+      </svg>
+      <div class="orbit-crest" aria-hidden="true"><i></i><i></i><i></i></div>`;
+    const edges=map.querySelectorAll('.orbit-path');
+    const count=dialog.querySelector('.tree-count');
+    count.replaceChildren(el('span',two(paths.length)+tr(' branches  /  ',' 分支  /  ')),tools.length+tr(' skills',' 技能'));
+    body.innerHTML=`
+      <div class="branch-banner">
+        <img alt="" draggable="false">
+        <div class="branch-caption">
+          <span class="branch-id"></span>
+          <h3 class="branch-name"></h3>
+        </div>
+        <div class="branch-pager"></div>
+      </div>
+      <nav class="tree-types" aria-label="${tr('Tool types','工具類型')}"></nav>
+      <div class="tree-leaves" role="group" aria-label="${tr('Skills','技能')}"></div>
+      <section class="node-detail" aria-live="polite" aria-atomic="true">
+        <div class="skill-readout">
+          <strong></strong>
+          <span class="skill-score"><small>LV.</small><b></b><small>/100</small></span>
+        </div>
+        <div class="skill-track" aria-hidden="true"></div>
+        <p></p>
+      </section>`;
+    const groups=body.querySelector('.tree-types'),leaves=body.querySelector('.tree-leaves');
+    const detail=body.querySelector('.node-detail'),banner=body.querySelector('.branch-banner');
+    const catalogue=action(null,()=>navigate('skills','catalogue'),'tool-index');
+    catalogue.innerHTML=icon('search')+'<span>'+tr('Search all skills','搜尋全部技能')+'</span>'+icon('fast');
+    body.append(catalogue);
+    let index=0,type='All',chosen;
+    function press(buttons,active){
+      buttons.forEach(button=>button.setAttribute('aria-pressed',String(button===active)));
     }
-    function showTools(members){
-      leaves.replaceChildren();
-      for(const card of members){
-        const key=card.dataset.skillName, name=card.querySelector('.skill-name').textContent;
-        const img=el('img');img.alt='';img.src=new URL('skill-icons/'+window.skillVisuals[key].icon,asset);
-        const leaf=action(name,()=>{
-          select(leaf);
-          detail.querySelector('img').src=img.src;detail.querySelector('strong').textContent=name;
-          detail.querySelector('p').textContent=card.dataset.detail;
-        });
-        leaf.prepend(img);leaves.append(leaf);
-      }
-      leaves.firstElementChild?.click();
+    function reveal(container,button){
+      const box=button.getBoundingClientRect(),frame=container.getBoundingClientRect();
+      if(box.left<frame.left)container.scrollLeft+=box.left-frame.left;
+      if(box.right>frame.right)container.scrollLeft+=box.right-frame.right;
     }
-    function expand(){
-      map.classList.add('expanded');root.removeAttribute('aria-expanded');
-      root.lastChild.textContent=tr('‹ All branches','‹ 全部分支');
-      root.setAttribute('aria-label',root.lastChild.textContent);
-      const members=[...groups.children];
-      members.forEach((group,i)=>{
-        const x=i%2===0?19:81, rows=Math.ceil(members.length/2);
-        const y=rows===1?50:20+60*Math.floor(i/2)/(rows-1);
-        const edge=document.createElementNS(lines.namespaceURI,'path');
-        edge.setAttribute('d',`M 50 54 Q 50 ${y} ${x} ${y}`);edge.setAttribute('pathLength','1');
-        edge.classList.add('type-edge');edge.classList.toggle('active',group.getAttribute('aria-pressed')==='true');
-        edge.style.setProperty('--grow-delay',i*26+'ms');lines.append(edge);
-        const node=action(group.textContent,()=>{group.click();},'type-node');
-        node.setAttribute('aria-pressed',group.getAttribute('aria-pressed'));
-        node.style.left=x+'%';node.style.top=y+'%';node.style.setProperty('--grow-delay',i*26+'ms');map.append(node);
+    const tip=el('div',null,'tool-tip');
+    tip.setAttribute('aria-hidden','true');tip.hidden=true;dialog.append(tip);
+    dialog.addEventListener('panelchange',()=>tip.remove(),{once:true});
+    function showTip(leaf){
+      tip.hidden=false;
+      tip.textContent=leaf.getAttribute('aria-label');
+      const box=leaf.getBoundingClientRect(),half=tip.offsetWidth/2;
+      tip.style.left=Math.min(innerWidth-half-8,Math.max(half+8,box.left+box.width/2))+'px';
+      tip.style.top=box.top-6+'px';
+    }
+    leaves.addEventListener('scroll',()=>tip.hidden=true);
+    body.onscroll=()=>tip.hidden=true;
+    function chooseTool(tool,button){
+      chosen=tool;
+      press(leaves.querySelectorAll('button'),button);
+      reveal(leaves,button);
+      detail.querySelector('strong').textContent=tool.label;
+      detail.querySelector('p').textContent=tool.detail;
+      detail.querySelector('b').textContent=tool.level;
+      detail.querySelector('.skill-score').setAttribute('aria-label',tr('Usage level ','應用程度 ')+tool.level+'/100');
+      detail.style.setProperty('--level',tool.level+'%');
+      history.replaceState({...history.state,tree:{id:paths[index].id,type,key:tool.key}},'');
+    }
+    function showTools(group,filter,preferred){
+      type=group;
+      edges[index].querySelectorAll('.orbit-link').forEach((link,i)=>{
+        link.classList.toggle('lit',type==='All'||type===paths[index].types[i]);
       });
-      root.focus({preventScroll:true});
+      press(groups.querySelectorAll('button'),filter);
+      reveal(groups,filter);
+      const members=paths[index].members.filter(tool=>type==='All'||type===tool.type);
+      tip.hidden=true;leaves.replaceChildren();leaves.scrollLeft=0;
+      for(const tool of members){
+        const leaf=action(null,()=>chooseTool(tool,leaf));
+        const img=el('img');img.alt='';img.draggable=false;
+        img.src=new URL('skill-icons/'+tool.icon,asset);
+        leaf.setAttribute('aria-label',tool.label);
+        leaf.onpointerenter=e=>{if(e.pointerType==='mouse')showTip(leaf);};
+        leaf.onfocus=()=>{if(leaf.matches(':focus-visible'))showTip(leaf);};
+        leaf.onpointerleave=leaf.onblur=()=>tip.hidden=true;
+        leaf.append(img,el('span',tool.label,'sr-only'));
+        leaves.append(leaf);
+      }
+      const target=Math.max(0,members.findIndex(tool=>tool.key===preferred));
+      chooseTool(members[target],leaves.children[target]);
     }
-    let initializing=true;
-    for(const [index,filter] of filters.entries()){
-      const branch=filter.dataset.skillFilter,label=filter.textContent.trim();
-      const [symbol,x,y]=branches[branch];
-      const line=document.createElementNS(lines.namespaceURI,'path');
-      const side=x<50?-1:1;
-      line.style.setProperty('--grow-delay',index*26+'ms');
-      line.setAttribute('pathLength','1');
-      line.setAttribute('d',`M 50 54 H ${50+side*9} L ${50+side*22} ${y} H ${x}`);
-      lines.append(line);
-      const button=action(null,()=>{
-        select(button);
-        for(const edge of lines.children)edge.classList.toggle('active',edge===line);
-        body.querySelector('.branch-name').textContent=label;
-        groups.replaceChildren();
-        const byType=new Map();
-        for(const card of cards.filter(c=>c.dataset.groups.split(/\s+/).includes(branch))){
-          const type=window.skillVisuals[card.dataset.skillName]?.type;
-          if(!type)continue;
-          if(!byType.has(type))byType.set(type,[]);
-          byType.get(type).push(card);
-        }
-        for(const [type,members] of byType){
-          const group=action(zh?types[type]:type,()=>{
-            select(group);showTools(members);
-            const typeEdges=lines.querySelectorAll('.type-edge');
-            map.querySelectorAll('.type-node').forEach((peer,i)=>{
-              const chosen=peer.textContent===group.textContent;
-              peer.setAttribute('aria-pressed',String(chosen));typeEdges[i].classList.toggle('active',chosen);
-            });
-          });
-          groups.append(group);
-        }
-        groups.firstElementChild?.click();
-        body.scrollTop=0;
-        if(!initializing)expand();
-      },'branch-node');
-      button.dataset.branch=branch;button.style.setProperty('--grow-delay',index*26+'ms');button.style.left=x+'%';button.style.top=y+'%';
-      button.innerHTML=`<i><svg aria-hidden="true"><use href="${asset}lobby-icons.svg#${symbol}"></use></svg></i>`;
-      button.append(el('span',label));map.append(button);
+    function chooseBranch(i,restore){
+      const branch=paths[i];
+      index=i;
+      press(nodes,nodes[i]);
+      edges.forEach((edge,j)=>edge.classList.toggle('active',j===i));
+      banner.querySelector('img').src=new URL('media/portfolio/'+branch.photo+'-480.jpg',asset);
+      banner.querySelector('.branch-name').textContent=branch.label;
+      banner.querySelector('.branch-id').textContent=tr('Branch ','分支 ')+two(i+1);
+      groups.replaceChildren();groups.scrollLeft=0;
+      const types=['All',...branch.types];
+      for(const group of types){
+        const tab=action(zh?labels[group]:group,()=>showTools(group,tab,chosen.key),group==='All'?'tree-root':'type-node');
+        groups.append(tab);
+      }
+      const selected=Math.max(0,types.indexOf(restore?.type));
+      showTools(types[selected],groups.children[selected],restore?.key);
+      body.scrollTop=0;
     }
-    map.querySelector('[data-branch="'+(initial[stage.dataset.skill]||'vp')+'"]').click();
-    initializing=false;
+    const nodes=paths.map(({id,label,symbol,angle,members},i)=>{
+      const button=action(null,()=>chooseBranch(i),'branch-node');
+      const [x,y]=point(angle);
+      button.dataset.branch=id;
+      button.style.left=x+'%';button.style.top=y+'%';
+      button.style.setProperty('--delay',order.indexOf(i)*42+'ms');
+      button.innerHTML=`<i>${icon(symbol)}</i><span></span>`;
+      button.querySelector('span').textContent=label;
+      button.setAttribute('aria-label',label+tr(', '+members.length+' skills','，'+members.length+' 項技能'));
+      map.append(button);return button;
+    });
+    // These small desktop shortcuts mirror the full-size category buttons.
+    edges.forEach((edge,i)=>edge.querySelectorAll('.orbit-target').forEach((target,j)=>{
+      const category=paths[i].types[j],label=zh?labels[category]:category;
+      const title=document.createElementNS(target.namespaceURI,'title');
+      title.textContent=paths[i].label+' / '+label;target.append(title);
+      target.addEventListener('click',()=>chooseBranch(i,{type:category}));
+    }));
+    function step(delta){
+      chooseBranch((index+delta+paths.length)%paths.length);
+    }
+    for(const delta of [-1,1]){
+      const button=action(null,()=>step(delta));
+      button.innerHTML=icon('next');
+      button.setAttribute('aria-label',delta<0?tr('Previous branch','上一個分支'):tr('Next branch','下一個分支'));
+      banner.querySelector('.branch-pager').append(button);
+    }
+    // Arrow keys follow the arc and move through tools without trapping Tab.
+    function arrows(container,direction){
+      container.onkeydown=event=>{
+        if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(event.key))return;
+        event.preventDefault();
+        const back=event.key==='ArrowLeft'||event.key==='ArrowUp';
+        const current=event.target.closest('button');
+        const next=direction(current,back?-1:1,event.key);
+        if(next){next.focus({preventScroll:true});next.click();}
+      };
+    }
+    arrows(map,(button,d)=>nodes[order[(order.indexOf(nodes.indexOf(button))+d+nodes.length)%nodes.length]]);
+    arrows(groups,(button,d)=>d>0?button.nextElementSibling:button.previousElementSibling);
+    arrows(leaves,(button,d,key)=>{
+      const all=[...leaves.children],r=button.getBoundingClientRect();
+      const horizontal=key==='ArrowLeft'||key==='ArrowRight';
+      const adjacent=all.filter(node=>{
+        const box=node.getBoundingClientRect();
+        return horizontal ? Math.abs(box.y-r.y)<1 && (box.x-r.x)*d>0 : Math.abs(box.x-r.x)<1 && (box.y-r.y)*d>0;
+      });
+      return adjacent[d>0?0:adjacent.length-1];
+    });
+    const current=saved?.id||initial[stage.dataset.skill]||'vp';
+    chooseBranch(Math.max(0,paths.findIndex(path=>path.id===current)),saved);
   }
   async function renderRoute(restore) {
     const id=++revision;
@@ -379,13 +583,15 @@
     }
     inspector.hidden=true;delete stage.dataset.inspection;delete stage.dataset.demo;
     dialog.querySelector('.skill-map').hidden=true;
+    body.onscroll=null;
+    stage.toggleAttribute('data-catalogue',key==='skills' && record==='catalogue');
     stage.toggleAttribute('data-tree',key==='skills' && record!=='catalogue');
     dialog.dispatchEvent(new Event('panelchange'));
     if(sceneControls.parentNode!==stage){sceneControls.hidden=true;stage.append(sceneControls);}
     stage.querySelectorAll('[data-kit]').forEach(b=>b.setAttribute('aria-expanded',String(key==='discipline' && b.dataset.kit===record)));
     if(key==='lobby'){
       if(dialog.open)dialog.close();
-      stage.removeAttribute('data-open');stage.dispatchEvent(new Event('posechange'));
+      stage.removeAttribute('data-open');if(current)react('lobby');stage.dispatchEvent(new Event('posechange'));
       stage.dispatchEvent(new Event('recordchange'));
       if(current)(lastControl.isConnected?lastControl:focusReturn).focus({preventScroll:true});current='';return;
     }
@@ -395,7 +601,7 @@
     if(kit){
       if(stage.dataset.skill!==kit.dataset.kit)delete stage.dataset.equipmentItem;
       stage.dataset.skill=kit.dataset.kit;picker.value=kit.dataset.kit;
-      stage.style.setProperty('--kit-poster','url("'+new URL('media/main-street/'+kit.dataset.kit+'.webp?v=street-studio-2',asset).href+'")');
+      stage.style.setProperty('--kit-poster','url("'+new URL('media/main-street/'+kit.dataset.kit+'.webp?v=street-studio-5',asset).href+'")');
       stage.querySelectorAll('[data-kit]').forEach(b=>b.classList.toggle('equipped',b===kit));
     }
     current=key;stage.dataset.open=key;stage.removeAttribute('data-clean');stage.querySelector('.eye').setAttribute('aria-pressed','false');
@@ -404,6 +610,7 @@
     present();
     dialog.querySelector('h2').focus({preventScroll:true});
     animatePanel(true);
+    if(key!=='discipline')react(key==='missions' && record?'project':key==='archive'?'contact':key);
     if(kit)selectShot('turn');
     else if(panelShots[key])selectShot(panelShots[key]);
     else stage.dispatchEvent(new Event('posechange'));
@@ -446,12 +653,24 @@
         }
         if(key==='skills'){
           if(record==='catalogue'){
-            body.append(action(tr('‹ Skill tree','‹ 技能樹'),()=>navigate('skills'),'record-back'));
+            dialog.querySelector('h2').textContent=tr('Skill catalogue','技能目錄');
+            body.append(action(tr('‹ Skill tree','‹ 技能樹'),()=>history.state?.from==='skills'?history.back():navigate('skills'),'record-back'));
             showRecord(source.querySelector('[data-skillset]'));
             document.dispatchEvent(new Event('catalogueopen'));
+            const locate=action(tr('Show on tree','在技能樹顯示'),()=>{
+              const card=body.querySelector('[data-skill-card][aria-pressed=true]');
+              const active=body.querySelector('[data-skill-filter][aria-pressed=true]').dataset.skillFilter;
+              const branches=card.dataset.groups.split(/\s+/);
+              const id=branches.includes(active)?active:branches[0];
+              history.replaceState({...history.state,tree:{id,key:card.dataset.skillName}},'','#skills');
+              renderRoute(history.state);
+            },'show-branch');
+            const actions=body.querySelector('.skill-inspector__actions');
+            actions.prepend(locate);
+            body.querySelector('[data-skill-copy]').after(actions);
+            if(wide.matches)body.querySelector('input')?.focus({preventScroll:true});
           } else {
-            tree(source);
-            body.append(action(tr('Search the tool catalogue','搜尋工具目錄'),()=>navigate('skills','catalogue'),'tool-index'));
+            tree(source,restore?.tree);
           }
           return;
         }
@@ -459,29 +678,52 @@
           const section=record && (records(source).find(s=>s.querySelector('h2').id===record||s.id===record) || [...source.querySelectorAll('[data-project]')].find(project=>project.id===record));
           if(section){
             const origin=history.state?.from==='discipline' && stage.querySelector('.rail .equipped');
-            body.append(origin ? action('‹ '+origin.getAttribute('aria-label'),()=>history.back(),'record-back')
-              : action(tr('‹ Selected work','‹ 精選作品'),()=>navigate('missions'),'record-back'));
-            if(section.dataset.project)dialog.querySelector('h2').textContent=section.dataset.project;
+            const backToList=()=>history.state?.fromList ? history.back() : navigate('missions');
+            const tools=el('div',null,'project-actions');
+            tools.append(origin ? action('‹ '+origin.getAttribute('aria-label'),()=>history.back(),'record-back')
+              : action(tr('‹ All projects','‹ 全部作品'),backToList,'record-back'));
+            tools.append(copyControl(new URL(files.missions+'#'+record,location.href).href,tr('Copy link','複製連結')));
+            body.append(tools);
+            dialog.querySelector('h2').textContent=section.dataset.project ||
+              (record==='credits-title'?tr('Music videos','音樂錄像'):tr('Case study','製作案例'));
             showRecord(section);
-            if(section.dataset.project)body.append(link(tr('All screen credits','全部影像作品'),files.missions+'#credits-title'));
-            body.append(action(tr('Contact & downloads','聯絡及下載'),()=>navigate('contact'),'tool-index'));
+            const group=section.dataset.project ? [...source.querySelectorAll('[data-project]')] :
+              records(source).filter(s=>!s.querySelector('#credits-title'));
+            const next=group[(group.indexOf(section)+1)%group.length];
+            const nextName=next.dataset.project || next.querySelector('h2').textContent;
+            const nextId=next.dataset.project ? next.id : next.querySelector('h2').id;
+            const jump=link(nextName,files.missions+'#'+nextId);
+            jump.classList.add('next-project');
+            jump.prepend(el('small',tr('Next project','下一個作品')));
+            body.append(jump,action(tr('Contact & downloads','聯絡及下載'),()=>navigate('contact'),'tool-index'));
           }
-          else showWorkList(source);
+          else showWorkList(source,restore);
         } else if(key==='archive' || key==='contact'){
           dialog.querySelector('h2').textContent=panels.contact;
           const emails=source.querySelectorAll('a[href^="mailto:"]');
           const emailList=el('div',null,'record-list');
           for(const a of emails){
-            const contact=link(a.textContent.trim(),a.getAttribute('href'));
-            const label=a.href.includes('imaginedivision.com')?'Imagine Division':tr('Portfolio enquiries','作品及合作查詢');
-            contact.prepend(el('small',label));emailList.append(contact);
+            const address=a.textContent.trim();
+            const contact=link(address,a.getAttribute('href'));
+            const label=a.href.includes('imaginedivision.com')?tr('Imagine Division · Studio','Imagine Division · 影棚'):tr('Project enquiries','合作查詢');
+            const row=el('div',null,'contact-row');
+            contact.prepend(el('small',label));
+            const copy=copyControl(address,tr('Copy','複製'));
+            copy.setAttribute('aria-label',tr('Copy email for ','複製電郵地址 ')+label);
+            row.append(contact,copy);
+            emailList.append(row);
           }
-          body.append(el('h3',tr('Get in touch','聯絡方法'),'list-title'),emailList);
+          body.append(el('h3',tr('Email me','電郵聯絡'),'list-title'),emailList);
           for(const a of source.querySelectorAll('a[href*=".pdf"], a[href^="https://github.com/"]')){
-            actions.append(link(a.textContent.trim(),a.getAttribute('href')));
+            const pdf=a.querySelector('.file-size');
+            const name=!pdf?'GitHub':a.href.includes('/cv-')?tr('CV','履歷'):tr('2025 portfolio','2025 作品集');
+            const item=link(name,a.getAttribute('href'));
+            item.append(el('small',pdf?'PDF · '+pdf.textContent:'@noodledostuff'));
+            actions.append(item);
           }
-          actions.append(link(tr('Shareable links page','個人連結頁'),'links/'));
-          body.append(el('h3',tr('Documents & profile','文件及個人連結'),'list-title'),actions);
+          actions.append(link(tr('All links','個人連結頁'),'links/'));
+          actions.classList.add('documents');
+          body.append(el('h3',tr('Downloads & links','下載及連結'),'list-title'),actions);
           for(const section of records(source).slice(1))showRecord(section);
         } else if(key==='news'){
           const sections=records(source);
@@ -490,19 +732,25 @@
         } else {
           for(const section of records(source))showRecord(section);
           if(key==='story'){
-            actions.append(action(tr('Creative practice','創作實務'),()=>navigate('news')),
+            const shortcuts=el('div',null,'profile-links');
+            shortcuts.append(link(tr('View projects','瀏覽作品'),files.missions),link(tr('Contact & CV','聯絡及履歷'),files.contact));
+            body.querySelector('#summary-title').closest('.split-copy').append(shortcuts);
+            actions.append(action(panels.skills,()=>navigate('skills')),action(tr('How I work','我的製作方式'),()=>navigate('news')),
               action(tr('Contact & downloads','聯絡及下載'),()=>navigate('contact')));
             body.append(actions);
           }
         }
       } else {
         sceneControls.hidden=false;body.append(sceneControls);
+        const read=link(tr('Reading view · no 3D','閱讀模式 · 關閉 3D'),files[entry]+'?view=read');
+        read.classList.add('reading-link');
+        body.append(read);
         const locale=zh?'../':'zh-hk/';
         body.append(link(zh?'English':'繁體中文',locale+(files[entry]||'index.html')+location.search+'#settings'));
       }
     }catch(error){
       if(id!==revision)return;
-      body.removeAttribute('aria-busy');body.replaceChildren(el('p',tr('This file could not be loaded.','未能載入此檔案。')),action(tr('Retry','重試'),renderRoute));
+      body.removeAttribute('aria-busy');body.replaceChildren(el('p',tr('This section couldn’t load. Check your connection and try again.','暫時無法載入內容，請檢查網絡連線後再試。')),action(tr('Retry','重試'),()=>renderRoute(history.state)),link(tr('Open reading view','開啟閱讀模式'),(files[key]||files.lobby)+'?view=read'));
       console.warn('Lobby record unavailable',error);
     }
   }
@@ -510,8 +758,9 @@
     const a=event.target.closest('a[href]');
     if(!a || a.target || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)return;
     const page=Object.entries(files).find(([,file])=>new URL(file,location.href).pathname===a.pathname && a.origin===location.origin);
-    if(page){
+    if(page && !a.search){
       event.preventDefault();
+      if(body.querySelector('.work-filters'))history.replaceState({...history.state,origin:a.hash,scroll:body.scrollTop},'');
       if(current==='discipline')history.replaceState({...history.state,project:a.href,inspection:stage.dataset.inspection,item:stage.dataset.equipmentItem,demo:stage.dataset.demo},'');
       navigate(page[0],a.hash.slice(1));
     }

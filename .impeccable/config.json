@@ -2,6 +2,16 @@
   "detector": {
     "ignoreRules": [],
     "ignoreFiles": [],
-    "ignoreValues": []
+    "ignoreValues": [
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "links/index.html"
+        ],
+        "createdAt": "2026-12-12T06:59:01.163Z",
+        "reason": "The only match is the shared .skill-inspector::before rule. The links page has no skill inspector. Keep checking the shared stylesheet for accent stripes."
+      }
+    ]
   }
 }

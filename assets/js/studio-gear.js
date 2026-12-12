@@ -32,6 +32,15 @@ export function studioGear(scene,actorScene,character,streetLights=scene,rigs=st
     const original=character.getObjectByName('Kit_'+key);
     const held=equipment.getObjectByName('Held_'+key);
     held.name=original.name;held.position.copy(original.position);held.quaternion.copy(original.quaternion);
+    // Seat the shaft between the three finger pads. The axial offset keeps
+    // the nib on the slate, whose normal is oblique to the writing hand.
+    if(key==='model')held.position.set(-.006,-.0041,-.006);
+    if(key==='mocap'){
+      held.position.set(-.009,0,-.012);
+      // Only slim the rubber grip, preserving the calibrated marker spacing.
+      const handle=held.children.find(part=>part.material?.name==='Grip elastomer');
+      handle?.scale.set(8/11,1,8/11);
+    }
     socket.remove(original);socket.add(held);held.visible=false;
     return held;
   }
@@ -39,6 +48,9 @@ export function studioGear(scene,actorScene,character,streetLights=scene,rigs=st
   let slate,impeller,marker,sightlines,lock,backlight,meter;
   const performerHead=character.getObjectByName('mixamorigHead');
   const luminance={value:false};
+  const contact={value:new T.Vector4()}, cueTime={value:0};
+  const nib=new T.Vector3(.01,-.037,.014),touch=new T.Vector3();
+  const fingertip=character.getObjectByName('mixamorigRightHandIndex3');
   const tracked=new T.Vector3();
   const sensors=[new T.Vector3(-.75,1.34,-1.68),new T.Vector3(.86,1.34,-1.35)];
   const axis=new T.Vector3(0,1,0),direction=new T.Vector3(),ray=new T.Object3D();
@@ -69,6 +81,12 @@ export function studioGear(scene,actorScene,character,streetLights=scene,rigs=st
     if(key==='model'){
       slate=mountGrip('model_slate',equipment);impeller=equipment.getObjectByName('Impeller');
       impeller.position.set(.82,.652,-1.1);set.add(impeller);
+      // The supplied stylus ends at the ferrule, 6 mm short of the display.
+      // Extend it to the glass on the contact frames of the drawing clip.
+      const point=new T.Mesh(new T.CylinderGeometry(.0046,.0008,.006,12),
+        new T.MeshStandardMaterial({color:0xffcc53,metalness:.55,roughness:.31}));
+      point.name='Stylus_nib';
+      point.position.copy(nib);point.position.y+=.003;held.add(point);
     }
     const stageBounds=framingCorners(set),handBounds=framingCorners(held);
     bounds[key]=[stageBounds,handBounds];
@@ -112,20 +130,73 @@ export function studioGear(scene,actorScene,character,streetLights=scene,rigs=st
       };
     }
     if(key==='cinema')backlight=[...surfaces].find(m=>m.name==='Warm backlight diffuser');
-    if(key==='live')meter=[...surfaces].find(m=>m.name==='LEDs and meters, green');
-    const client=[...surfaces].find(m=>m.name==='Client reference picture');
+    if(key==='live'){
+      meter=[...surfaces].find(m=>m.name==='LEDs and meters, green');
+      if(meter){
+        const reveal=meter.onBeforeCompile;
+        meter.customProgramCacheKey=()=>'meter-segments';
+        meter.onBeforeCompile=shader=>{
+          reveal(shader);
+          shader.uniforms.cueTime=cueTime;
+          // Quantize to the console's actual ten separate LED rows. Keep the
+          // status buttons below the meter bridge on their own steady circuit.
+          shader.vertexShader='uniform float cueTime; varying float segment;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+            #include <begin_vertex>
+            float channel=floor((position.x+1.024)/.0598);
+            float row=floor((position.y-.0215)/.00925);
+            float level=5.6+2.4*sin(cueTime*5.3+channel*.84)+1.6*sin(cueTime*11.+channel*2.3);
+            segment=row<0.?1.:smoothstep(row-.4,row+.4,level);
+          `);
+          shader.fragmentShader='varying float segment;\n'+shader.fragmentShader.replace('#include <emissivemap_fragment>',`
+            #include <emissivemap_fragment>
+            diffuseColor.rgb*=mix(.18,1.,segment);
+            totalEmissiveRadiance*=segment;
+          `);
+        };
+      }
+    }
+    const client=[...surfaces].find(m=>['Client reference picture','slate face'].includes(m.name));
     if(client){
       const reveal=client.onBeforeCompile;
-      client.customProgramCacheKey=()=>'client-luminance';
+      client.customProgramCacheKey=()=>'touch-screen';
+      client.roughness=.30;
       client.onBeforeCompile=shader=>{
         reveal(shader);
         shader.uniforms.clientLuminance=luminance;
-        shader.fragmentShader='uniform bool clientLuminance;\n'+shader.fragmentShader
+        shader.uniforms.contact=contact;
+        shader.fragmentShader='uniform bool clientLuminance; uniform vec4 contact;\n'+shader.fragmentShader
           .replace('#include <map_fragment>',
             '#include <map_fragment>\nif(clientLuminance) diffuseColor.rgb=vec3(dot(diffuseColor.rgb,vec3(.2126,.7152,.0722)));')
           .replace('#include <emissivemap_fragment>',
-            '#include <emissivemap_fragment>\nif(clientLuminance) totalEmissiveRadiance=vec3(dot(totalEmissiveRadiance,vec3(.2126,.7152,.0722)));');
+            '#include <emissivemap_fragment>\nif(clientLuminance) totalEmissiveRadiance=vec3(dot(totalEmissiveRadiance,vec3(.2126,.7152,.0722)));')
+          .replace('#include <opaque_fragment>',`
+            float radius=length(kitWorld-contact.xyz);
+            float aa=clamp(fwidth(radius),.00015,.0016);
+            float cursor=1.-smoothstep(.00045,.00045+aa,abs(radius-.008));
+            outgoingLight*=1.-.42*contact.w*(1.-smoothstep(.003,.020,radius));
+            outgoingLight+=vec3(1.2,1.,.32)*cursor*contact.w;
+            #include <opaque_fragment>
+          `);
       };
+    }
+    const optic=[...surfaces].find(m=>m.name==='Camera_01_lens');
+    if(optic){
+      const reveal=optic.onBeforeCompile;
+      optic.customProgramCacheKey=()=>'coated-camera-lens';
+      optic.onBeforeCompile=shader=>{
+        reveal(shader);
+        shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+          float angle=1.-abs(dot(normal,normalize(vViewPosition)));
+          outgoingLight+=mix(vec3(.006,.025,.032),vec3(.08,.034,.17),smoothstep(.01,.46,angle))*angle;
+          #include <opaque_fragment>
+        `);
+      };
+    }
+    const markerPaint=[...surfaces].find(m=>m.name==='Retroreflective ceramic');
+    if(markerPaint){
+      markerPaint.metalness=.08;
+      markerPaint.roughness=.39;
+      markerPaint.emissive.setHex(0x808c8f);
     }
     const wall=[...surfaces].find(material=>material.name==='Tracked LED face');
     if(wall){
@@ -168,7 +239,7 @@ export function studioGear(scene,actorScene,character,streetLights=scene,rigs=st
     if(key!==selected){
       if(kits[selected])kits[selected].set.visible=kits[selected].held.visible=false;
       selected=key;age=0;
-      if(key)for(const lamps of rigs)for(const lamp of lamps)lamp.visible=true;
+      for(const lamps of rigs)for(const lamp of lamps)lamp.visible=!!key;
     }
     if(slate)slate.visible=key==='model';
     const kit=kits[key];
@@ -192,7 +263,10 @@ export function studioGear(scene,actorScene,character,streetLights=scene,rigs=st
       // With the LEDs off, only light reflected by the gray diffuser remains.
       backlight.color.setScalar(keyOff ? .12 : 1);
     }
-    if(key==='live' && meter)meter.emissiveIntensity=standby ? 0 : 1;
+    if(key==='live' && meter){
+      cueTime.value=t;
+      meter.emissiveIntensity=standby ? 0 : 1;
+    }
     if(sightlines){
       sightlines.visible=key==='mocap' && technique;
       sightlines.count=demo==='single' ? 1 : sensors.length;
@@ -210,6 +284,14 @@ export function studioGear(scene,actorScene,character,streetLights=scene,rigs=st
     }
     const screen=key==='model'?slate:['edit','live'].includes(key)?kit.held:null;
     if(screen){
+      if(key==='model' || (key==='edit' && fingertip)){
+        if(key==='model')kit.held.localToWorld(touch.copy(nib));
+        else fingertip.localToWorld(touch.set(0,.028,0));
+        screen.worldToLocal(touch);
+        const pressure=1-T.MathUtils.smoothstep(touch.z,.014,.024);
+        screen.localToWorld(touch.setZ(.009));
+        contact.value.set(touch.x,touch.y,touch.z,pressure);
+      }
       if(key==='live')screenPosition.set(.012,.047,-.014);
       else screenPosition.set(.02,.05,.025);
       screenTarget.copy(screenPosition);screenTarget.z+=key==='live' ? -.38 : .38;

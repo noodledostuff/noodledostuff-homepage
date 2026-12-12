@@ -3,115 +3,64 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <link rel="modulepreload" href="assets/js/street-packet.js">
-    <script>
-      if ('DecompressionStream' in window && new URLSearchParams(location.search).get('scene') !== 'light') {
-        const models = new URL('assets/models/',document.baseURI);
-        const threaded=window.Worker && window.OffscreenCanvas && window.createImageBitmap &&
-          HTMLCanvasElement.prototype.transferControlToOffscreen && matchMedia('(pointer:coarse)').matches;
-        if(threaded){
-          try {
-            const canvas=document.createElement('canvas'),offscreen=canvas.transferControlToOffscreen();
-            const worker=new Worker(new URL('../js/street-gpu.js?v=cleanup-1-stream',models),{name:'street-render'});
-            worker.onerror=event=>{window.streetRenderFailure=event.message || 'GPU worker failed to start';};
-            worker.postMessage({type:'warm',canvas:offscreen},[offscreen]);
-            window.streetWarmCanvas=canvas;
-            window.streetRenderWorker=worker;
-          }catch { /* Continue on the UI thread. */ }
-        }
-        if(!window.streetRenderWorker){
-          const gpu=document.createElement('script');
-          gpu.src=new URL('../js/street-gpu.js?v=cleanup-1-stream',models);
-          gpu.fetchPriority='high';
-          window.streetGPUReady=new Promise(resolve=>{gpu.onload=gpu.onerror=resolve;});
-          document.head.append(gpu);
-        }
-        window.streetRequests = new Map(['portrait-v9-start.glb.gz','hong-kong-street/Maps/opening-images-v3.bin',
-          'hong-kong-street/Maps/street-layout-v1.bin.gz','hong-kong-street/Maps/street-surfaces-v1.glb.gz',
-          'portrait-v9-geometry.bin.gz'].map(file => {
-          const url = new URL(file,models).href;
-          return [url,fetch(url).catch(() => null)];
-        }));
-      }
-    </script>
-    <script src="assets/js/street-preload.js?v=stream-2"></script>
-    <script type="module" async data-street-boot src="assets/js/street-boot.js?v=roof-1"></script>
-    <title>Work | YU Kwan Yin Timothy</title>
-    <meta name="description" content="Case studies by YU Kwan Yin Timothy across LED ICVFX, virtual artists, motion capture, filmmaking, live event systems, education and production software.">
+    <script src="assets/js/street-preload.js?v=lobby-14"></script>
+    <script type="module" async data-street-boot src="assets/js/street-boot.js?v=roof-2"></script>
+    <title>Timothy Yu | Virtual production, live shows &amp; film | NoodleDoStuff</title>
+    <meta name="description" content="Explore my work on LED stages, motion capture, camera and lighting, live events and teaching, plus four music videos.">
     <link rel="canonical" href="https://www.noodledostuff.com/work.html">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="NoodleDoStuff">
-    <meta property="og:title" content="Work | YU Kwan Yin Timothy">
-    <meta property="og:description" content="Virtual production, motion capture, filmmaking, live systems and creative technology case studies.">
+    <meta property="og:title" content="Timothy Yu | Virtual production, live shows &amp; film | NoodleDoStuff">
+    <meta property="og:description" content="Explore my work on LED stages, motion capture, camera and lighting, live events and teaching, plus four music videos.">
     <meta property="og:url" content="https://www.noodledostuff.com/work.html">
     <meta property="og:image" content="https://www.noodledostuff.com/assets/media/portfolio/virtual-production-led-stage.jpg">
     <meta name="twitter:card" content="summary_large_image">
-    <link rel="icon" href="assets/portfolio-mark.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="assets/css/site.css">
+    <link rel="icon" href="assets/portfolio-favicon.svg?v=mien-3" type="image/svg+xml">
+    <link rel="stylesheet" href="assets/css/site.css?v=brand-4">
     <link rel="alternate" hreflang="zh-HK" href="https://www.noodledostuff.com/zh-hk/work.html">
     <link rel="alternate" hreflang="en-HK" href="https://www.noodledostuff.com/work.html">
     <link rel="alternate" hreflang="x-default" href="https://www.noodledostuff.com/work.html">
-    <link rel="stylesheet" href="assets/css/lobby.css?v=cleanup-1">
+    <link rel="stylesheet" href="assets/css/lobby.css?v=lobby-14">
     <script src="assets/js/skill-meta.js" defer></script>
-    <script src="assets/js/site.js" defer></script>
-    <script src="assets/js/lobby.js?v=cleanup-1" defer></script>
-    <link rel="modulepreload" fetchpriority="high" href="assets/js/street-runtime.js?v=cleanup-1-stream">
-    <script type="module" src="assets/js/street-view.js?v=cleanup-1-stream"></script>
+    <script src="assets/js/site.js?v=reader-1" defer></script>
+    <script src="assets/js/lobby.js?v=lobby-14" defer></script>
+    <script type="module" src="assets/js/street-view.js?v=lobby-14"></script>
+    <meta property="og:locale" content="en_HK">
+    <meta property="og:locale:alternate" content="zh_HK">
+    <meta name="author" content="YU Kwan Yin Timothy">
+    <script type="application/ld+json">
+      {"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://www.noodledostuff.com/#website","name":"NoodleDoStuff","alternateName":"麵仔開工","url":"https://www.noodledostuff.com/"},{"@type":"Person","@id":"https://www.noodledostuff.com/#timothy-yu","name":"YU Kwan Yin Timothy","alternateName":["Timothy Yu","NoodleDoStuff","麵仔開工"],"url":"https://www.noodledostuff.com/about.html","jobTitle":["Technical Director","Filmmaker"],"sameAs":["https://github.com/noodledostuff"]},{"@type":"CollectionPage","@id":"https://www.noodledostuff.com/work.html#page","name":"Timothy Yu | Virtual production, live shows & film","url":"https://www.noodledostuff.com/work.html","inLanguage":"en-HK","description":"Explore my work on LED stages, motion capture, camera and lighting, live events and teaching, plus four music videos.","image":"https://www.noodledostuff.com/assets/media/portfolio/virtual-production-led-stage.jpg","isPartOf":{"@id":"https://www.noodledostuff.com/#website"},"about":{"@id":"https://www.noodledostuff.com/#timothy-yu"},"mainEntity":{"@type":"ItemList","itemListElement":[{"@type":"ListItem","position":1,"name":"Building an LED virtual stage","url":"https://www.noodledostuff.com/work.html#vp-title"},{"@type":"ListItem","position":2,"name":"Bringing virtual performers on stage","url":"https://www.noodledostuff.com/work.html#mocap-title"},{"@type":"ListItem","position":3,"name":"Camera, lighting and post","url":"https://www.noodledostuff.com/work.html#film-title"},{"@type":"ListItem","position":4,"name":"Running a live show","url":"https://www.noodledostuff.com/work.html#event-title"},{"@type":"ListItem","position":5,"name":"Teaching film and interactive media","url":"https://www.noodledostuff.com/work.html#learn-title"},{"@type":"ListItem","position":6,"name":"Parallel Phantasia","url":"https://www.noodledostuff.com/work.html#project-parallel-phantasia"},{"@type":"ListItem","position":7,"name":"Dopamine","url":"https://www.noodledostuff.com/work.html#project-dopamine"},{"@type":"ListItem","position":8,"name":"Stellar Stellar","url":"https://www.noodledostuff.com/work.html#project-stellar-stellar"},{"@type":"ListItem","position":9,"name":"Angela Pang","url":"https://www.noodledostuff.com/work.html#project-angela-pang-growth"}]}}]}
+    </script>
   </head>
-  <body class="game-page">
-    <main id="main" class="rooftop" data-pose="turn" data-entry="missions" aria-label="Mong Kok Main street lobby"></main>
-    <script src="assets/js/hud.js?v=cleanup-1"></script>
-    <template id="record-source">
+  <body class="reading-page">
+    <main id="main" data-entry="missions">
+      <header class="reader-head">
+        <a class="reader-brand" href="./"><img src="assets/portfolio-mark.svg?v=mien-3" alt="" width="44" height="42"><img src="assets/mien/stencil-en.svg" alt="NoodleDoStuff" height="24"></a>
+        <a href="zh-hk/work.html" lang="zh-HK">繁中</a>
+        <a class="enter-scene" href="work.html">3D view</a>
+        <nav aria-label="Portfolio">
+          <a href="./">Home</a>
+          <a href="work.html" aria-current="page">Projects</a>
+          <a href="skillset.html">Skills</a>
+          <a href="about.html">Profile</a>
+          <a href="contact.html">Contact</a>
+        </nav>
+      </header>
       <section class="hero hero--compact">
         <div class="hero-inner">
-          <p class="eyebrow">Portfolio</p>
-          <h1>Work built across screens, stages and systems.</h1>
-          <p class="hero-copy">A selection of systems and screen work where the job was not just to make the image look right, but to make the room, tools, operators and delivery path hold together.</p>
+          <h1>Selected projects</h1>
+          <p class="hero-copy">Explore my work on LED stages, motion capture, camera and lighting, live events and teaching, plus four music videos.</p>
+          <div class="reader-jump"><a href="#vp-title">Building an LED virtual stage</a><a href="#mocap-title">Bringing virtual performers on stage</a><a href="#film-title">Camera, lighting and post</a><a href="#event-title">Running a live show</a><a href="#learn-title">Teaching film and interactive media</a><a href="#credits-title">Music videos</a></div>
         </div>
       </section>
-
-      <section class="section section--tight" aria-labelledby="work-index-title">
-        <div class="section-inner">
-          <div class="section-heading">
-            <h2 id="work-index-title">Flagship delivery areas.</h2>
-            <p>The work clusters around four practical problems: building virtual production stages, running real-time performers, delivering final images and keeping live systems stable under show pressure.</p>
-          </div>
-          <div class="grid grid--3">
-            <article class="feature">
-              <h3>Virtual production and ICVFX</h3>
-              <p>LED volumes, Unreal Engine, nDisplay, camera tracking, lens calibration, OCIO, genlock, timecode and operating workflows.</p>
-            </article>
-            <article class="feature">
-              <h3>Real-time compositing</h3>
-              <p>Unreal Engine, Blackmagic Ultimatte, DeckLink, LiveLink, NDI, Spout, keyed camera feeds and color-aware display pipelines.</p>
-            </article>
-            <article class="feature">
-              <h3>Performance capture</h3>
-              <p>Rokoko, CHINGMU, AI visual mocap, virtual camera work, LiveLink Face, MetaHuman workflows and multi-operator show control.</p>
-            </article>
-            <article class="feature">
-              <h3>Film, VFX and post</h3>
-              <p>Cinematography, camera crew, gaffer work, editing, visual effects, motion graphics, 3D animation and final-image delivery.</p>
-            </article>
-            <article class="feature">
-              <h3>Live events and interactive media</h3>
-              <p>Projection mapping, LED playback, vMix, Resolume, HiRender, NDI streaming, Dante audio, lighting control and TouchDesigner/Unity work.</p>
-            </article>
-            <article class="feature">
-              <h3>Production software and infrastructure</h3>
-              <p>Go, C++, JavaScript, Python, C#, Linux, Docker, Proxmox, TrueNAS, custom tools, AI-assisted workflows and production networks.</p>
-            </article>
-          </div>
-        </div>
-      </section>
-
+      <div id="record-source">
       <section class="section" aria-labelledby="vp-title">
         <div class="section-inner split">
           <div class="split-copy">
             <p class="eyebrow">Virtual production</p>
-            <h2 id="vp-title">LED ICVFX and real-time stage infrastructure.</h2>
-            <p>I built one of Hong Kong's early LED ICVFX stages hands-on: scouting high-resolution LED panels, checking refresh behavior, physically rigging the wall and making the stage usable for camera work.</p>
-            <p>The infrastructure covered render nodes, genlock, networking, Unreal Engine with nDisplay, hardware camera tracking, lens calibration and a custom mobile app for virtual camera control.</p>
+            <h2 id="vp-title">Building an LED virtual stage</h2>
+            <p>In 2021 I built one of Hong Kong’s early LED stages for in-camera visual effects (ICVFX). I tested how the panels refreshed on camera, rigged the wall and connected the render nodes.</p>
+            <p>I calibrated the lens and linked camera tracking to Unreal Engine through nDisplay. The background then followed the physical camera. I also built a mobile app to control a virtual camera.</p>
             <dl class="case-facts" aria-label="LED ICVFX case facts">
               <div>
                 <dt>Role</dt>
@@ -123,7 +72,7 @@
               </div>
               <div>
                 <dt>Outcome</dt>
-                <dd>A usable ICVFX stage pipeline for camera-facing production, testing and team operation.</dd>
+                <dd>The crew could test a shot and record the virtual background directly in camera.</dd>
               </div>
             </dl>
             <ul class="tag-list" aria-label="Virtual production capabilities">
@@ -135,8 +84,8 @@
             </ul>
           </div>
           <figure class="media-frame">
-            <img src="assets/media/portfolio/virtual-production-vcam-controller-800.jpg" srcset="assets/media/portfolio/virtual-production-vcam-controller-480.jpg 480w, assets/media/portfolio/virtual-production-vcam-controller-800.jpg 800w" sizes="(min-width: 760px) 50vw, 100vw" alt="Virtual camera monitor and custom mobile controller on a production rig" width="800" height="450">
-            <figcaption class="caption">Virtual camera control on a production rig, connected to the real-time stage workflow.</figcaption>
+            <img src="assets/media/portfolio/cover-led-stage-800.jpg" srcset="assets/media/portfolio/cover-led-stage-480.jpg 480w, assets/media/portfolio/cover-led-stage-800.jpg 800w" sizes="(min-width: 760px) 50vw, 100vw" alt="Crew member silhouetted against a colour test on the curved LED wall" width="800" height="533" loading="lazy">
+            <figcaption class="caption">Inside the LED volume at Imagine Division.</figcaption>
           </figure>
         </div>
       </section>
@@ -145,9 +94,9 @@
         <div class="section-inner split split--reverse">
           <div class="split-copy">
             <p class="eyebrow">Motion capture and virtual artists</p>
-            <h2 id="mocap-title">Real-time performance pipelines.</h2>
-            <p>For virtual artists and VTuber productions, I sync mocap data with Unreal Engine real-time rendering so on-location performances can become immersive live character experiences.</p>
-            <p>Years in event tech feed directly into the pipeline work: media servers, NDI streams, low-latency routing, virtual cameras and multi-operator control room planning.</p>
+            <h2 id="mocap-title">Bringing virtual performers on stage</h2>
+            <p>I route a performer’s motion capture data into Unreal Engine to animate their character live. A virtual camera frames the performance and an NDI feed carries the picture to the media server.</p>
+            <p>I plan the control room around the operators who switch cameras, monitor the capture and send the show to screens.</p>
             <dl class="case-facts" aria-label="Virtual artist case facts">
               <div>
                 <dt>Role</dt>
@@ -180,8 +129,8 @@
       <section class="section" aria-labelledby="film-title">
         <div class="section-inner">
           <div class="section-heading">
-            <h2 id="film-title">Filmmaking, VFX and post-production.</h2>
-            <p>Commercial projects and music videos have put me in diverse roles: director of photography, assistant camera, gaffer, editor, VFX artist, motion graphics artist and 3D animator.</p>
+            <h2 id="film-title">Camera, lighting and post</h2>
+            <p>On commercials and music videos, my roles have ranged from director of photography, camera assistant and gaffer to editor, VFX artist and 3D animator.</p>
           </div>
           <div class="grid grid--3">
             <article class="work-card">
@@ -216,9 +165,9 @@
         <div class="section-inner split">
           <div class="split-copy">
             <p class="eyebrow">Events and interactive systems</p>
-            <h2 id="event-title">Live video, audio and lighting.</h2>
-            <p>Event production work has ranged from corporate galas to music festivals, bringing together visual engineering, audio engineering and stagehand experience.</p>
-            <p>I work with Resolume Arena for LED playback, projection mapping, lighting consoles, NDI streaming and Dante audio.</p>
+            <h2 id="event-title">Running a live show</h2>
+            <p>I work on corporate galas and music festivals, from setting up the stage to mixing video and routing audio during the show.</p>
+            <p>I use Resolume Arena for LED playback and projection mapping, NDI for video feeds and Dante for networked audio.</p>
             <dl class="case-facts" aria-label="Live event systems case facts">
               <div>
                 <dt>Role</dt>
@@ -230,7 +179,7 @@
               </div>
               <div>
                 <dt>Outcome</dt>
-                <dd>Reliable visual, stream, audio and lighting paths for events that cannot pause.</dd>
+                <dd>Operators could monitor the stage feeds, switch the live programme and send it to screens and streams.</dd>
               </div>
             </dl>
           </div>
@@ -245,9 +194,9 @@
         <div class="section-inner split split--reverse">
           <div class="split-copy">
             <p class="eyebrow">Teach and learn</p>
-            <h2 id="learn-title">Education, AR/MR and media training.</h2>
-            <p>I teach media production courses for NGOs and schools, working with students from curious kids to high-school crews on editing, DaVinci Resolve, multicam broadcasting and filmmaking techniques.</p>
-            <p>At City University of Hong Kong I also developed AR/MR solutions for chemistry teaching and supervised student projects. Teaching keeps the workflow honest: it must be explainable, repeatable and useful.</p>
+            <h2 id="learn-title">Teaching film and interactive media</h2>
+            <p>I teach editing, multicamera broadcasting and filmmaking in schools and community organisations. Lessons cover DaVinci Resolve and how to switch between cameras during a broadcast.</p>
+            <p>At City University of Hong Kong, I developed augmented and mixed reality tools for chemistry lessons and supervised student projects.</p>
             <dl class="case-facts" aria-label="Teaching case facts">
               <div>
                 <dt>Role</dt>
@@ -259,7 +208,7 @@
               </div>
               <div>
                 <dt>Outcome</dt>
-                <dd>Students learn production workflows through systems they can understand and operate.</dd>
+                <dd>Students learn to edit a sequence and switch between cameras during a live broadcast.</dd>
               </div>
             </dl>
           </div>
@@ -273,8 +222,8 @@
       <section class="section section--surface" aria-labelledby="credits-title">
         <div class="section-inner">
           <div class="section-heading">
-            <h2 id="credits-title">Music videos.</h2>
-            <p>Music-video and performance projects where camera, lighting, post-production and real-time systems feed the final image.</p>
+            <h2 id="credits-title">Music videos</h2>
+            <p>Selected official releases and a fan production.</p>
           </div>
           <div class="grid grid--3">
             <article id="project-parallel-phantasia" data-project="Parallel Phantasia" class="work-card work-card--framed-still">
@@ -292,7 +241,7 @@
               <div class="work-card-body">
                 <p class="meta">Official music video</p>
                 <h3 lang="ja">乙女シンドリーム - 乙女新夢</h3>
-                <p><span lang="zh-HK">【戀愛禁止 DOPAMINE】</span> Official Music Video, represented through its production stills and final-image direction.</p>
+                <p><span lang="zh-HK">【戀愛禁止 DOPAMINE】</span> was released as an official music video.</p>
               </div>
             </article>
             <article id="project-stellar-stellar" data-project="Stellar Stellar" class="work-card work-card--framed-still">
@@ -300,7 +249,7 @@
               <div class="work-card-body">
                 <p class="meta">Fan music video</p>
                 <h3 lang="ja">星街すいせい - STELLAR STELLAR FANMADE MV</h3>
-                <p>A fanmade MV highlight using a blue-stage visual language and performance-focused lighting.</p>
+                <p>The blue stage lighting picks out the performer against the dark set in this fan-made video.</p>
               </div>
             </article>
             <article id="project-angela-pang-growth" data-project="Angela Pang" class="work-card work-card--framed-still">
@@ -314,19 +263,11 @@
               </div>
             </article>
           </div>
-          <div class="credit-list" aria-label="Additional credits and work context">
-            <article>
-              <h3>Production context</h3>
-              <p>The broader portfolio covers technical direction, camera work, event engineering, teaching, system architecture and creative software across production and education environments.</p>
-            </article>
-            <article>
-              <h3>Additional CV context</h3>
-              <p>Imagine Division, innoneer.TV, HealthMutual Group, City University of Hong Kong, Hong Kong eSport &amp; Music Festival, TVB and venue/event roles add employment and credit context.</p>
-            </article>
-          </div>
         </div>
       </section>
-    </template>
-    <noscript><main class="offline"><h1>NoodleDoStuff</h1><p>Enable JavaScript to enter the interactive lobby.</p><a href="assets/docs/portfolio-yu-kwan-yin-noodledostuff-2025.pdf">Portfolio PDF</a> · <a href="mailto:hello@noodledostuff.com">Contact</a></main></noscript>
+      </div>
+      <footer class="reader-foot"><a href="mailto:hello@noodledostuff.com">hello@noodledostuff.com</a><a href="links/">All links</a><a href="assets/portfolio.json" type="application/json">Portfolio JSON</a></footer>
+    </main>
+    <script src="assets/js/hud.js?v=lobby-14"></script>
   </body>
 </html>

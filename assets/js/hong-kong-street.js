@@ -1,7 +1,7 @@
 import {streetFromLayout,preparedAsset,finishStreet} from './street-layout.js';
 import { streetWeather } from './street-weather.js?v=quality-3';
-import { streetOperator } from './street-operator.js?v=opening-11';
-import {packedGeometry,sceneBuffer,streetBoot,streetResponse} from './street-boot.js?v=roof-1';
+import { streetOperator } from './street-operator.js?v=opening-13';
+import {packedGeometry,sceneBuffer,streetBoot,streetResponse} from './street-boot.js?v=roof-2';
 import * as T from '../vendor/three/three.module.min.js';
 import { MeshoptDecoder } from '../vendor/meshoptimizer/meshopt_decoder.module.js';
 import { Reflector } from '../vendor/three/Reflector.js';
@@ -69,8 +69,8 @@ function shopLighting(world) {
   for (const [x,y,z,color,intensity,reach] of [
     [186.2,2.65,-29.2,0xffe4c8,39,9], [186.4,2.9,-32,0xffba87,19,8],
     [199.1,3.1,-36,0xffc497,60,12], [200,3.6,-33,0xff7064,19,8],
-    [187.5,4.1,-21.8,0xff7971,45,12], [199.4,3.4,-23,0xa1dedc,61,11],
-    [187.3,3.7,4.7,0xffbb85,63,11], [199.7,3.1,-1.8,0x9addf3,82,12],
+    [187.5,4.1,-21.8,0xff685b,58,12], [199.4,3.4,-23,0x66e3ff,79,11],
+    [187.3,3.7,4.7,0xff9148,69,11], [199.7,3.1,-1.8,0x66ceff,98,12],
   ]) {
     const light = new T.PointLight(color, intensity, reach);
     light.position.set(x,y,z);
@@ -285,8 +285,8 @@ function instanceStreet(street) {
 }
 
 // Upgrade the textures in place so the opening and finished street use the same materials.
-async function refineSurfaces(parser, baseURL, renderer) {
-  const pending = [...parser.json.extras.surfacePacks], retried = new Set();
+async function refineSurfaces(parser, baseURL, renderer, surfacePacks=parser.json.extras.surfacePacks) {
+  const pending = [...surfacePacks], retried = new Set();
   const packs = pending.values();
   let complete = true;
   async function loadNext() {
@@ -297,7 +297,7 @@ async function refineSurfaces(parser, baseURL, renderer) {
         const blob = await response.blob();
         for (const [index,offset,length] of pack.textures) {
           const texture = await parser.getDependency('texture',index);
-          const part=blob.slice(offset,offset+length,'image/webp');
+          const part=length===undefined ? blob : blob.slice(offset,offset+length,'image/webp');
           let image;
           if(typeof createImageBitmap==='function'){
             image=await createImageBitmap(part,{imageOrientation:texture.flipY?'flipY':'none',colorSpaceConversion:'none',premultiplyAlpha:'none'});
@@ -389,11 +389,19 @@ export async function mountStreet(canvas, stage, compact = false, saveData = fal
   const height=()=>display ? display.height : canvas.clientHeight;
   const pixelDensity=()=>display ? display.density : devicePixelRatio;
   const hidden=()=>display ? display.hidden : doc.hidden;
+  const balanced=!compact && (display?.balanced ?? globalThis.streetBalanced);
+  const pixelBudget=compact ? 320000 : balanced ? 540000 : 1450000;
+  const densityLimit=compact ? 1 : balanced ? 1.3 : 1.5;
+  const resolution=(w,h)=>Math.min(pixelDensity(),densityLimit,Math.sqrt(pixelBudget/(w*h)));
   function sceneVisible(value){
     if(display)display.send('visible',value);
     else stage?.classList.toggle('scene-ready',value);
   }
-  const renderer=new T.WebGLRenderer({canvas,context:boot?.gl,antialias:false});
+  // Three can silently fall back to WebGL 1, where the street shaders fail
+  // to link. Keep the artwork visible instead of presenting a blank canvas.
+  const context=boot?.gl || canvas.getContext('webgl2',{alpha:true,depth:true,stencil:true,antialias:false});
+  if(!context)throw new Error('WebGL 2 unavailable');
+  const renderer=new T.WebGLRenderer({canvas,context,antialias:false});
   if(boot)renderer.capabilities.getMaxAnisotropy=()=>boot.maxAnisotropy;
   renderer.debug.checkShaderErrors = false;
   renderer.toneMapping = T.ACESFilmicToneMapping;
@@ -424,7 +432,7 @@ export async function mountStreet(canvas, stage, compact = false, saveData = fal
     renderer.takeLinkedProgram=prepared.take;
     const w=width(),h=height();
     if(!w || !h)return;
-    renderer.setDrawingBufferSize(w,h,Math.min(pixelDensity(),1.5,Math.sqrt(1450000/(w*h))));
+    renderer.setDrawingBufferSize(w,h,resolution(w,h));
     weather.capture(false);weather.draw(0,false);renderer.getContext().flush();
   });
   function depthTexture(image){
@@ -539,7 +547,7 @@ export async function mountStreet(canvas, stage, compact = false, saveData = fal
       mat.emissiveIntensity = 1.7;
     }
     if (sharedMaps || wall || windows) streetSurface(mat, sharedMaps ? neutralMap : null, wall, windows);
-    if (mat.map) mat.map.anisotropy = Math.min(compact ? 2 : 8, renderer.capabilities.getMaxAnisotropy());
+    if (mat.map) mat.map.anisotropy = Math.min(compact || balanced ? 2 : 8, renderer.capabilities.getMaxAnisotropy());
   }
 
   // Target individual props so duplicate signs elsewhere keep their original artwork.
@@ -657,12 +665,12 @@ export async function mountStreet(canvas, stage, compact = false, saveData = fal
     dirty = false;
     const w = width(), h = height();
     if (lost || !w || !h) return;
-    const ratio = renderScale*Math.min(pixelDensity(), compact ? 1 : 1.5, Math.sqrt((compact ? 320000 : 1450000) / (w*h)));
+    const ratio = renderScale*resolution(w,h);
     if (renderer.getPixelRatio() !== ratio || canvas.width !== Math.floor(w*ratio) || canvas.height !== Math.floor(h*ratio)) {
       renderer.setDrawingBufferSize(w,h,ratio);
     }
     camera.aspect = w/h;
-    const scale = Math.min(.5, 720/Math.max(w,h));
+    const scale = balanced ? Math.min(.36, 380/Math.max(w,h))*renderScale : Math.min(.5, 720/Math.max(w,h));
     if (!compact) mirrorTarget.setSize(Math.max(1,Math.round(w*scale)),Math.max(1,Math.round(h*scale)));
     operator?.pose(seconds,0,!playing);
     frameShot();
@@ -692,7 +700,7 @@ export async function mountStreet(canvas, stage, compact = false, saveData = fal
     if (!playing && !queued && !lost && !hidden()) queued = requestAnimationFrame(drawView);
   }
   const touch = display ? display.touch : matchMedia('(pointer: coarse), (max-width: 760px)').matches;
-  const frameInterval = 1000 / (compact || touch ? 30 : 60);
+  const frameInterval = 1000 / (compact || balanced || touch ? 30 : 60);
   let nextFrame = 0, waitingForFirstFrame=true;
   function animate(now) {
     if(now + .5 < nextFrame){
@@ -718,9 +726,11 @@ export async function mountStreet(canvas, stage, compact = false, saveData = fal
       }
       drawFrame();
     }
-    slowFrames=elapsed>(compact ? .055 : .038) ? slowFrames+1 : Math.max(0,slowFrames-1);
-    if(compact && slowFrames>=20 && renderScale>.55){
-      renderScale=Math.max(.55,renderScale-.15);slowFrames=0;queueView();
+    // Ignore isolated stalls. Resize the GPU buffers only after sustained missed frames.
+    slowFrames=elapsed>.046 ? slowFrames+1 : Math.max(0,slowFrames-1);
+    const floor=compact ? .55 : .7;
+    if((compact || balanced) && slowFrames>=20 && renderScale>floor){
+      renderScale=Math.max(floor,renderScale-.15);slowFrames=0;queueView();
     }
     animation = requestAnimationFrame(animate);
   }
@@ -775,7 +785,6 @@ export async function mountStreet(canvas, stage, compact = false, saveData = fal
     renderer.shadowMap.needsUpdate = !uploadedShadows;
     drawView(); sceneVisible(true); updatePlayback();
   });
-  if (stage?.dataset.skill) await operator.restoreExpressions();
   drawView();
   renderer.debug.checkShaderErrors = true;
   delete renderer.takeLinkedProgram;
@@ -857,8 +866,10 @@ export async function mountStreet(canvas, stage, compact = false, saveData = fal
           refinements.push(recover());
         }
       }
-      refinements.push(refineSurfaces(parser,streetURL,renderer));
-      if (fixedLight) refinements.push(sceneBuffer(new URL('crossing-radiance.gz',streetURL)).then(buffer => {
+      // The opening atlas already covers the whole street. On phones leave it in
+      // place instead of downloading and uploading 20 full-size texture packs.
+      if (!balanced) refinements.push(refineSurfaces(parser,streetURL,renderer));
+      if (fixedLight && !saveData) refinements.push(sceneBuffer(new URL('crossing-radiance.gz',streetURL)).then(buffer => {
         const radiance = decodeRadiance(buffer);
         if (!radiance) throw new Error('Invalid crossing probe dimensions');
         fixedLight.image.data = radiance;
@@ -868,7 +879,7 @@ export async function mountStreet(canvas, stage, compact = false, saveData = fal
         console.warn('Full-detail lighting unavailable',error);
         return false;
       }));
-      if (stage) refinements.push(panoramaTexture('shanghai-bund-night.webp').then(full => {
+      if (stage && !balanced) refinements.push(panoramaTexture('shanghai-bund-night.webp').then(full => {
         const uniform = sky.material.uniforms.panorama;
         uniform.value.dispose();
         uniform.value = full;
@@ -877,14 +888,7 @@ export async function mountStreet(canvas, stage, compact = false, saveData = fal
         console.warn('Full-resolution sky unavailable', error);
         return false;
       }));
-      if (operator) refinements.push(operator.restoreHair().catch(error=>{
-        console.warn('Full portrait geometry unavailable',error);return false;
-      }));
-      if (operator) refinements.push(operator.restoreExpressions().catch(error => {
-        console.warn('Additional facial expressions unavailable',error);
-        return false;
-      }));
-      if (operator?.portraitParser.json.extras?.surfacePacks) {
+      if (operator && !balanced && !saveData) {
         refinements.push(refineSurfaces(operator.portraitParser,new URL('../models/',import.meta.url),renderer));
       }
       materialsReady = (await Promise.all(refinements)).every(Boolean);

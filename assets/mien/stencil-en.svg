@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1010 100" role="img" aria-label="NoodleDoStuff">
+<g transform="matrix(0.95 0 -0.18 1 18 0)" fill-rule="evenodd">
+    <g fill="#f6f7f3">
+      <path transform="translate(0)" d="M0 100V0H23L55 53V0H78V100H56L23 46V85L8 100Z"/>
+      <path transform="translate(88)" d="M0 18L18 0H48L37 21H32L24 29V79H43L50 72V17L59 0H74V82L56 100H0Z"/>
+      <path transform="translate(172)" d="M0 18L18 0H48L37 21H32L24 29V79H43L50 72V17L59 0H74V82L56 100H0Z"/>
+      <path transform="translate(256)" d="M0 0H59L75 16V80L55 100H0Z M24 21V79H42L51 70V28L44 21Z"/>
+      <path transform="translate(341)" d="M0 0H24V78H66L54 100H0Z"/>
+      <path transform="translate(413)" d="M0 0H68L57 21H24V40H58L48 59H24V79H65L54 100H0Z"/>
+    </g>
+    <g fill="#ffea30">
+      <path transform="translate(490)" d="M0 0H59L75 16V80L55 100H0Z M24 21V79H42L51 70V28L44 21Z"/>
+      <path transform="translate(575)" d="M0 18L18 0H48L37 21H32L24 29V79H43L50 72V17L59 0H74V82L56 100H0Z"/>
+      <path transform="translate(665)" d="M0 17L17 0H71L60 21H30L24 27V39H54L70 55V82L52 100H-2L8 79H39L46 72V60H16L0 44Z"/>
+      <path transform="translate(742)" d="M0 0H73L63 21H46V100H22V21H0Z"/>
+      <path transform="translate(821)" d="M0 0H24V79H43L50 72V0H74V82L56 100H0Z"/>
+      <path transform="translate(905)" d="M0 0H66L55 21H24V41H57L46 61H24V100H0Z"/>
+      <path transform="translate(978)" d="M0 0H66L55 21H24V41H57L46 61H24V100H0Z"/>
+    </g>
+  </g>
+</svg>

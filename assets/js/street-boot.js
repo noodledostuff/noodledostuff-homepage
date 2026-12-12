@@ -74,7 +74,7 @@ export function openStreetCanvas(canvas,{layout,surfaces,portrait,images:bytes}=
   const maxAnisotropy=filtering ? gl.getParameter(filtering.MAX_TEXTURE_MAX_ANISOTROPY_EXT) : 1;
   return streetBoot={canvas,gl,layout,surfaces,portrait,programs:null,images,maxAnisotropy};
 }
-if(typeof document!=='undefined' && document.querySelector('script[data-street-boot]') &&
+if(typeof document!=='undefined' && !window.readPortfolio && document.querySelector('script[data-street-boot]') &&
     !globalThis.streetThread && new URL(location.href).searchParams.get('scene')!=='light' && 'DecompressionStream' in globalThis){
   await globalThis.streetGPUReady;
   const early=globalThis.streetEarlyGPU;

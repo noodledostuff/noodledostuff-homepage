@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 629 100" role="img" aria-label="Timothy Yu">
+<g transform="matrix(0.81 0 -0.18 1 18 0)" fill-rule="evenodd">
+    <g fill="#f6f7f3">
+      <path transform="translate(0)" d="M0 0H73L63 21H46V100H22V21H0Z"/>
+      <path transform="translate(80)" d="M0 0H24V100H0Z"/>
+      <path transform="translate(114)" d="M0 100V0H25L48 46L71 0H96V100H72V45L53 82H43L24 45V100Z"/>
+      <path transform="translate(220)" d="M0 18L18 0H48L37 21H32L24 29V79H43L50 72V17L59 0H74V82L56 100H0Z"/>
+      <path transform="translate(303)" d="M0 0H73L63 21H46V100H22V21H0Z"/>
+      <path transform="translate(382)" d="M0 0H24V39H50V0H74V100H50V61H24V100H0Z"/>
+      <path transform="translate(465)" d="M-2 0H24L41 39L58 0H84L53 64V100H29V64Z"/>
+      <path transform="translate(589)" d="M-2 0H24L41 39L58 0H84L53 64V100H29V64Z"/>
+      <path transform="translate(680)" d="M0 0H24V79H43L50 72V0H74V82L56 100H0Z"/>
+    </g>
+  </g>
+</svg>

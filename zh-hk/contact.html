@@ -3,79 +3,62 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <link rel="modulepreload" href="../assets/js/street-packet.js">
-    <script>
-      if ('DecompressionStream' in window && new URLSearchParams(location.search).get('scene') !== 'light') {
-        const models = new URL('../assets/models/',document.baseURI);
-        const threaded=window.Worker && window.OffscreenCanvas && window.createImageBitmap &&
-          HTMLCanvasElement.prototype.transferControlToOffscreen && matchMedia('(pointer:coarse)').matches;
-        if(threaded){
-          try {
-            const canvas=document.createElement('canvas'),offscreen=canvas.transferControlToOffscreen();
-            const worker=new Worker(new URL('../js/street-gpu.js?v=cleanup-1-stream',models),{name:'street-render'});
-            worker.onerror=event=>{window.streetRenderFailure=event.message || 'GPU worker failed to start';};
-            worker.postMessage({type:'warm',canvas:offscreen},[offscreen]);
-            window.streetWarmCanvas=canvas;
-            window.streetRenderWorker=worker;
-          }catch { /* Continue on the UI thread. */ }
-        }
-        if(!window.streetRenderWorker){
-          const gpu=document.createElement('script');
-          gpu.src=new URL('../js/street-gpu.js?v=cleanup-1-stream',models);
-          gpu.fetchPriority='high';
-          window.streetGPUReady=new Promise(resolve=>{gpu.onload=gpu.onerror=resolve;});
-          document.head.append(gpu);
-        }
-        window.streetRequests = new Map(['portrait-v9-start.glb.gz','hong-kong-street/Maps/opening-images-v3.bin',
-          'hong-kong-street/Maps/street-layout-v1.bin.gz','hong-kong-street/Maps/street-surfaces-v1.glb.gz',
-          'portrait-v9-geometry.bin.gz'].map(file => {
-          const url = new URL(file,models).href;
-          return [url,fetch(url).catch(() => null)];
-        }));
-      }
-    </script>
-    <script src="../assets/js/street-preload.js?v=stream-2"></script>
-    <script type="module" async data-street-boot src="../assets/js/street-boot.js?v=roof-1"></script>
-    <title>聯絡 | YU Kwan Yin Timothy</title>
-    <meta name="description" content="聯絡 YU Kwan Yin Timothy，討論虛擬製作棚、現場活動技術、影像製作、視覺特效、系統工程及製作軟件。">
+    <script src="../assets/js/street-preload.js?v=lobby-14"></script>
+    <script type="module" async data-street-boot src="../assets/js/street-boot.js?v=roof-2"></script>
+    <title>聯絡 Timothy Yu｜作品集及履歷 | 麵仔開工</title>
+    <meta name="description" content="如有拍攝、演出或技術製作計劃，歡迎電郵聯絡我。你亦可以下載作品集和履歷，或到 GitHub 查看我的程式碼。">
     <link rel="canonical" href="https://www.noodledostuff.com/zh-hk/contact.html">
     <meta property="og:type" content="website">
-    <meta property="og:site_name" content="NoodleDoStuff">
-    <meta property="og:title" content="聯絡 | YU Kwan Yin Timothy">
-    <meta property="og:description" content="討論虛擬製作、現場系統、影像製作、視覺特效、系統工程或製作軟件。">
+    <meta property="og:site_name" content="麵仔開工">
+    <meta property="og:title" content="聯絡 Timothy Yu｜作品集及履歷 | 麵仔開工">
+    <meta property="og:description" content="如有拍攝、演出或技術製作計劃，歡迎電郵聯絡我。你亦可以下載作品集和履歷，或到 GitHub 查看我的程式碼。">
     <meta property="og:url" content="https://www.noodledostuff.com/zh-hk/contact.html">
     <meta property="og:image" content="https://www.noodledostuff.com/assets/media/portfolio/contact-control-room.png">
     <meta name="twitter:card" content="summary_large_image">
-    <link rel="icon" href="../assets/portfolio-mark.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="../assets/css/site.css">
+    <link rel="icon" href="../assets/portfolio-favicon.svg?v=mien-3" type="image/svg+xml">
+    <link rel="stylesheet" href="../assets/css/site.css?v=brand-4">
     <link rel="alternate" hreflang="en-HK" href="https://www.noodledostuff.com/contact.html">
     <link rel="alternate" hreflang="zh-HK" href="https://www.noodledostuff.com/zh-hk/contact.html">
     <link rel="alternate" hreflang="x-default" href="https://www.noodledostuff.com/contact.html">
-    <link rel="stylesheet" href="../assets/css/lobby.css?v=cleanup-1">
+    <link rel="stylesheet" href="../assets/css/lobby.css?v=lobby-14">
     <script src="../assets/js/skill-meta.js" defer></script>
-    <script src="../assets/js/site.js" defer></script>
-    <script src="../assets/js/lobby.js?v=cleanup-1" defer></script>
-    <link rel="modulepreload" fetchpriority="high" href="../assets/js/street-runtime.js?v=cleanup-1-stream">
-    <script type="module" src="../assets/js/street-view.js?v=cleanup-1-stream"></script>
+    <script src="../assets/js/site.js?v=reader-1" defer></script>
+    <script src="../assets/js/lobby.js?v=lobby-14" defer></script>
+    <script type="module" src="../assets/js/street-view.js?v=lobby-14"></script>
+    <meta property="og:locale" content="zh_HK">
+    <meta property="og:locale:alternate" content="en_HK">
+    <meta name="author" content="YU Kwan Yin Timothy">
+    <script type="application/ld+json">
+      {"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://www.noodledostuff.com/#website","name":"NoodleDoStuff","alternateName":"麵仔開工","url":"https://www.noodledostuff.com/"},{"@type":"Person","@id":"https://www.noodledostuff.com/#timothy-yu","name":"YU Kwan Yin Timothy","alternateName":["Timothy Yu","NoodleDoStuff","麵仔開工"],"url":"https://www.noodledostuff.com/about.html","jobTitle":["Technical Director","Filmmaker"],"sameAs":["https://github.com/noodledostuff"],"email":"hello@noodledostuff.com"},{"@type":"ContactPage","@id":"https://www.noodledostuff.com/zh-hk/contact.html#page","name":"聯絡 Timothy Yu｜作品集及履歷","url":"https://www.noodledostuff.com/zh-hk/contact.html","inLanguage":"zh-HK","description":"如有拍攝、演出或技術製作計劃，歡迎電郵聯絡我。你亦可以下載作品集和履歷，或到 GitHub 查看我的程式碼。","image":"https://www.noodledostuff.com/assets/media/portfolio/contact-control-room.png","isPartOf":{"@id":"https://www.noodledostuff.com/#website"},"about":{"@id":"https://www.noodledostuff.com/#timothy-yu"}}]}
+    </script>
   </head>
-  <body class="game-page">
-    <main id="main" class="rooftop" data-pose="turn" data-entry="contact" aria-label="旺角街景大廳"></main>
-    <script src="../assets/js/hud.js?v=cleanup-1"></script>
-    <template id="record-source">
+  <body class="reading-page">
+    <main id="main" data-entry="contact">
+      <header class="reader-head">
+        <a class="reader-brand" href="./"><img src="../assets/portfolio-mark.svg?v=mien-3" alt="" width="44" height="42"><img src="../assets/mien/stencil-zh.svg" alt="麵仔開工" height="24"></a>
+        <a href="../contact.html" lang="en-HK">English</a>
+        <a class="enter-scene" href="contact.html">3D 模式</a>
+        <nav aria-label="作品集">
+          <a href="./">首頁</a>
+          <a href="work.html">作品</a>
+          <a href="skillset.html">技能</a>
+          <a href="about.html">簡介</a>
+          <a href="contact.html" aria-current="page">聯絡</a>
+        </nav>
+      </header>
       <section class="hero hero--compact">
         <div class="hero-inner">
-          <p class="eyebrow">聯絡</p>
-          <h1>有製作、系統或演出技術問題，可以由這裡開始。</h1>
-          <p class="hero-copy">可以由這裡開始討論虛擬製作規劃、現場製作系統、影像與視覺特效工作、製作軟件、教學項目，或同時需要創作與工程判斷的技術總監工作。</p>
+          <h1>聯絡我</h1>
+          <p class="hero-copy">如有拍攝、演出或技術製作計劃，歡迎電郵聯絡我。你亦可以下載作品集和履歷，或到 GitHub 查看我的程式碼。</p>
         </div>
       </section>
-
+      <div id="record-source">
       <section class="section" aria-labelledby="contact-title">
         <div class="section-inner contact-grid">
           <article class="contact-panel">
             <p class="eyebrow">直接聯絡</p>
             <h2 id="contact-title">電郵</h2>
-            <p>適合洽談合作、技術總監、虛擬製作、活動製作、系統工程或軟件項目。</p>
+            <p>一般合作可用個人電郵聯絡我。影棚項目請用 Imagine Division 的電郵。</p>
             <ul class="contact-list">
               <li><a href="mailto:hello@noodledostuff.com">hello@noodledostuff.com</a></li>
               <li><a href="mailto:timothy.yu@imaginedivision.com">timothy.yu@imaginedivision.com</a></li>
@@ -99,8 +82,8 @@
         <div class="section-inner split">
           <div class="split-copy">
             <p class="eyebrow">聯絡前</p>
-            <h2 id="prep-title">告訴我你的項目。</h2>
-            <p>請提供預期成果、時程、場地限制、拍攝或顯示格式、現有技術棧、預算概況，以及將會操作系統的人員。這些資料會令方案更容易同時滿足現場穩定度與作品表達。</p>
+            <h2 id="prep-title">第一封電郵可以寫甚麼？</h2>
+            <p>簡單介紹想製作的內容、地點和預計日期便可。如果已有場地平面圖、器材清單或預算範圍，也歡迎一併附上。</p>
           </div>
           <figure class="media-frame media-frame--wide">
             <img src="../assets/media/portfolio/contact-control-room-800.jpg" srcset="../assets/media/portfolio/contact-control-room-480.jpg 480w, ../assets/media/portfolio/contact-control-room-800.jpg 800w" sizes="(min-width: 760px) 50vw, 100vw" alt="製作團隊在活動現場操作監視器和控制軟件" width="800" height="450" loading="lazy">
@@ -108,7 +91,9 @@
           </figure>
         </div>
       </section>
-    </template>
-    <noscript><main class="offline"><h1>NoodleDoStuff</h1><p>請啟用 JavaScript 進入互動大廳。</p><a href="../assets/docs/portfolio-yu-kwan-yin-noodledostuff-2025.pdf">作品集</a> · <a href="mailto:hello@noodledostuff.com">Contact</a></main></noscript>
+      </div>
+      <footer class="reader-foot"><a href="mailto:hello@noodledostuff.com">hello@noodledostuff.com</a><a href="links/">個人連結</a><a href="../assets/portfolio.json" type="application/json">作品集 JSON</a></footer>
+    </main>
+    <script src="../assets/js/hud.js?v=lobby-14"></script>
   </body>
 </html>

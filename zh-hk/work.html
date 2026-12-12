@@ -3,115 +3,64 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <link rel="modulepreload" href="../assets/js/street-packet.js">
-    <script>
-      if ('DecompressionStream' in window && new URLSearchParams(location.search).get('scene') !== 'light') {
-        const models = new URL('../assets/models/',document.baseURI);
-        const threaded=window.Worker && window.OffscreenCanvas && window.createImageBitmap &&
-          HTMLCanvasElement.prototype.transferControlToOffscreen && matchMedia('(pointer:coarse)').matches;
-        if(threaded){
-          try {
-            const canvas=document.createElement('canvas'),offscreen=canvas.transferControlToOffscreen();
-            const worker=new Worker(new URL('../js/street-gpu.js?v=cleanup-1-stream',models),{name:'street-render'});
-            worker.onerror=event=>{window.streetRenderFailure=event.message || 'GPU worker failed to start';};
-            worker.postMessage({type:'warm',canvas:offscreen},[offscreen]);
-            window.streetWarmCanvas=canvas;
-            window.streetRenderWorker=worker;
-          }catch { /* Continue on the UI thread. */ }
-        }
-        if(!window.streetRenderWorker){
-          const gpu=document.createElement('script');
-          gpu.src=new URL('../js/street-gpu.js?v=cleanup-1-stream',models);
-          gpu.fetchPriority='high';
-          window.streetGPUReady=new Promise(resolve=>{gpu.onload=gpu.onerror=resolve;});
-          document.head.append(gpu);
-        }
-        window.streetRequests = new Map(['portrait-v9-start.glb.gz','hong-kong-street/Maps/opening-images-v3.bin',
-          'hong-kong-street/Maps/street-layout-v1.bin.gz','hong-kong-street/Maps/street-surfaces-v1.glb.gz',
-          'portrait-v9-geometry.bin.gz'].map(file => {
-          const url = new URL(file,models).href;
-          return [url,fetch(url).catch(() => null)];
-        }));
-      }
-    </script>
-    <script src="../assets/js/street-preload.js?v=stream-2"></script>
-    <script type="module" async data-street-boot src="../assets/js/street-boot.js?v=roof-1"></script>
-    <title>作品 | YU Kwan Yin Timothy</title>
-    <meta name="description" content="YU Kwan Yin Timothy 的作品案例，涵蓋 LED ICVFX、虛擬藝人、動作捕捉、影像製作、現場活動系統、教育及製作軟件。">
+    <script src="../assets/js/street-preload.js?v=lobby-14"></script>
+    <script type="module" async data-street-boot src="../assets/js/street-boot.js?v=roof-2"></script>
+    <title>Timothy Yu｜虛擬製作、現場演出及影像作品 | 麵仔開工</title>
+    <meta name="description" content="從 LED 影棚、動作捕捉、攝影燈光到現場演出及教學，了解我在各個製作環節的工作，並瀏覽四部音樂錄像。">
     <link rel="canonical" href="https://www.noodledostuff.com/zh-hk/work.html">
     <meta property="og:type" content="website">
-    <meta property="og:site_name" content="NoodleDoStuff">
-    <meta property="og:title" content="作品 | YU Kwan Yin Timothy">
-    <meta property="og:description" content="虛擬製作、動作捕捉、影像製作、現場系統及創作科技案例。">
+    <meta property="og:site_name" content="麵仔開工">
+    <meta property="og:title" content="Timothy Yu｜虛擬製作、現場演出及影像作品 | 麵仔開工">
+    <meta property="og:description" content="從 LED 影棚、動作捕捉、攝影燈光到現場演出及教學，了解我在各個製作環節的工作，並瀏覽四部音樂錄像。">
     <meta property="og:url" content="https://www.noodledostuff.com/zh-hk/work.html">
     <meta property="og:image" content="https://www.noodledostuff.com/assets/media/portfolio/virtual-production-led-stage.jpg">
     <meta name="twitter:card" content="summary_large_image">
-    <link rel="icon" href="../assets/portfolio-mark.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="../assets/css/site.css">
+    <link rel="icon" href="../assets/portfolio-favicon.svg?v=mien-3" type="image/svg+xml">
+    <link rel="stylesheet" href="../assets/css/site.css?v=brand-4">
     <link rel="alternate" hreflang="en-HK" href="https://www.noodledostuff.com/work.html">
     <link rel="alternate" hreflang="zh-HK" href="https://www.noodledostuff.com/zh-hk/work.html">
     <link rel="alternate" hreflang="x-default" href="https://www.noodledostuff.com/work.html">
-    <link rel="stylesheet" href="../assets/css/lobby.css?v=cleanup-1">
+    <link rel="stylesheet" href="../assets/css/lobby.css?v=lobby-14">
     <script src="../assets/js/skill-meta.js" defer></script>
-    <script src="../assets/js/site.js" defer></script>
-    <script src="../assets/js/lobby.js?v=cleanup-1" defer></script>
-    <link rel="modulepreload" fetchpriority="high" href="../assets/js/street-runtime.js?v=cleanup-1-stream">
-    <script type="module" src="../assets/js/street-view.js?v=cleanup-1-stream"></script>
+    <script src="../assets/js/site.js?v=reader-1" defer></script>
+    <script src="../assets/js/lobby.js?v=lobby-14" defer></script>
+    <script type="module" src="../assets/js/street-view.js?v=lobby-14"></script>
+    <meta property="og:locale" content="zh_HK">
+    <meta property="og:locale:alternate" content="en_HK">
+    <meta name="author" content="YU Kwan Yin Timothy">
+    <script type="application/ld+json">
+      {"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://www.noodledostuff.com/#website","name":"NoodleDoStuff","alternateName":"麵仔開工","url":"https://www.noodledostuff.com/"},{"@type":"Person","@id":"https://www.noodledostuff.com/#timothy-yu","name":"YU Kwan Yin Timothy","alternateName":["Timothy Yu","NoodleDoStuff","麵仔開工"],"url":"https://www.noodledostuff.com/about.html","jobTitle":["Technical Director","Filmmaker"],"sameAs":["https://github.com/noodledostuff"]},{"@type":"CollectionPage","@id":"https://www.noodledostuff.com/zh-hk/work.html#page","name":"Timothy Yu｜虛擬製作、現場演出及影像作品","url":"https://www.noodledostuff.com/zh-hk/work.html","inLanguage":"zh-HK","description":"從 LED 影棚、動作捕捉、攝影燈光到現場演出及教學，了解我在各個製作環節的工作，並瀏覽四部音樂錄像。","image":"https://www.noodledostuff.com/assets/media/portfolio/virtual-production-led-stage.jpg","isPartOf":{"@id":"https://www.noodledostuff.com/#website"},"about":{"@id":"https://www.noodledostuff.com/#timothy-yu"},"mainEntity":{"@type":"ItemList","itemListElement":[{"@type":"ListItem","position":1,"name":"搭建 LED 虛擬影棚","url":"https://www.noodledostuff.com/zh-hk/work.html#vp-title"},{"@type":"ListItem","position":2,"name":"讓虛擬藝人登上舞台","url":"https://www.noodledostuff.com/zh-hk/work.html#mocap-title"},{"@type":"ListItem","position":3,"name":"攝影、燈光與後期製作","url":"https://www.noodledostuff.com/zh-hk/work.html#film-title"},{"@type":"ListItem","position":4,"name":"現場演出的影音控制","url":"https://www.noodledostuff.com/zh-hk/work.html#event-title"},{"@type":"ListItem","position":5,"name":"影像製作與互動教學","url":"https://www.noodledostuff.com/zh-hk/work.html#learn-title"},{"@type":"ListItem","position":6,"name":"平行幻想","url":"https://www.noodledostuff.com/zh-hk/work.html#project-parallel-phantasia"},{"@type":"ListItem","position":7,"name":"戀愛禁止","url":"https://www.noodledostuff.com/zh-hk/work.html#project-dopamine"},{"@type":"ListItem","position":8,"name":"Stellar Stellar","url":"https://www.noodledostuff.com/zh-hk/work.html#project-stellar-stellar"},{"@type":"ListItem","position":9,"name":"彭家麗","url":"https://www.noodledostuff.com/zh-hk/work.html#project-angela-pang-growth"}]}}]}
+    </script>
   </head>
-  <body class="game-page">
-    <main id="main" class="rooftop" data-pose="turn" data-entry="missions" aria-label="旺角街景大廳"></main>
-    <script src="../assets/js/hud.js?v=cleanup-1"></script>
-    <template id="record-source">
+  <body class="reading-page">
+    <main id="main" data-entry="missions">
+      <header class="reader-head">
+        <a class="reader-brand" href="./"><img src="../assets/portfolio-mark.svg?v=mien-3" alt="" width="44" height="42"><img src="../assets/mien/stencil-zh.svg" alt="麵仔開工" height="24"></a>
+        <a href="../work.html" lang="en-HK">English</a>
+        <a class="enter-scene" href="work.html">3D 模式</a>
+        <nav aria-label="作品集">
+          <a href="./">首頁</a>
+          <a href="work.html" aria-current="page">作品</a>
+          <a href="skillset.html">技能</a>
+          <a href="about.html">簡介</a>
+          <a href="contact.html">聯絡</a>
+        </nav>
+      </header>
       <section class="hero hero--compact">
         <div class="hero-inner">
-          <p class="eyebrow">作品集</p>
-          <h1>橫跨畫面、舞台與系統的作品。</h1>
-          <p class="hero-copy">以下整理幾類系統與影像製作案例：重點不只在畫面，也在場地、工具、操作流程和交付路徑是否可靠。</p>
+          <h1>精選作品</h1>
+          <p class="hero-copy">從 LED 影棚、動作捕捉、攝影燈光到現場演出及教學，了解我在各個製作環節的工作，並瀏覽四部音樂錄像。</p>
+          <div class="reader-jump"><a href="#vp-title">搭建 LED 虛擬影棚</a><a href="#mocap-title">讓虛擬藝人登上舞台</a><a href="#film-title">攝影、燈光與後期製作</a><a href="#event-title">現場演出的影音控制</a><a href="#learn-title">影像製作與互動教學</a><a href="#credits-title">音樂錄像</a></div>
         </div>
       </section>
-
-      <section class="section section--tight" aria-labelledby="work-index-title">
-        <div class="section-inner">
-          <div class="section-heading">
-            <h2 id="work-index-title">主要交付方向。</h2>
-            <p>作品集中在四類製作問題：建立虛擬製作棚、運行即時表演流程、交付最終畫面，以及讓現場系統在演出壓力下保持穩定。</p>
-          </div>
-          <div class="grid grid--3">
-            <article class="feature">
-              <h3>虛擬製作與 ICVFX</h3>
-              <p>LED 製作棚、Unreal Engine、nDisplay、攝影機追蹤、鏡頭校正、OCIO、同步鎖相、時碼及現場操作流程。</p>
-            </article>
-            <article class="feature">
-              <h3>即時合成</h3>
-              <p>Unreal Engine、Blackmagic Ultimatte、DeckLink、LiveLink、NDI、Spout、去背攝影機訊號及色彩顯示流程。</p>
-            </article>
-            <article class="feature">
-              <h3>表演捕捉</h3>
-              <p>Rokoko、CHINGMU、AI 視覺動作捕捉、虛擬攝影機、LiveLink Face、MetaHuman 流程及多操作員演出控制。</p>
-            </article>
-            <article class="feature">
-              <h3>影像製作、視覺特效與後期</h3>
-              <p>電影攝影、攝影組、燈光、剪接、視覺特效、動態圖像、3D 動畫及最終畫面輸出。</p>
-            </article>
-            <article class="feature">
-              <h3>現場活動與互動媒體</h3>
-              <p>投影映射、LED 播放、vMix、Resolume、HiRender、NDI 串流、Dante 音頻、燈光控制，以及 TouchDesigner / Unity 互動製作。</p>
-            </article>
-            <article class="feature">
-              <h3>製作軟件與基建</h3>
-              <p>Go、C++、JavaScript、Python、C#、Linux、Docker、Proxmox、TrueNAS、自訂工具、AI 輔助流程及製作網絡。</p>
-            </article>
-          </div>
-        </div>
-      </section>
-
+      <div id="record-source">
       <section class="section" aria-labelledby="vp-title">
         <div class="section-inner split">
           <div class="split-copy">
             <p class="eyebrow">虛擬製作</p>
-            <h2 id="vp-title">LED ICVFX 與即時製作棚基建。</h2>
-            <p>我親自建立香港早期 LED ICVFX 製作棚之一：從高解像 LED 面板選型、刷新表現測試，到實體吊掛搭建，讓場景真正可以面向攝影機使用。</p>
-            <p>基建範圍包括渲染節點、同步鎖相、製作網絡、Unreal Engine / nDisplay、硬件攝影機追蹤、鏡頭校正，以及用於控制虛擬攝影機的自訂流動應用程式。</p>
+            <h2 id="vp-title">搭建 LED 虛擬影棚</h2>
+            <p>2021 年，我搭建了香港早期的 LED 鏡內視覺特效（ICVFX）影棚之一。我用攝影機測試面板的刷新表現，再吊裝屏幕及連接渲染節點。</p>
+            <p>我校準鏡頭，透過 nDisplay 把攝影機追蹤數據接入 Unreal Engine，讓背景跟隨實體攝影機移動。我亦開發了控制虛擬攝影機的手機應用程式。</p>
             <dl class="case-facts" aria-label="LED ICVFX 案例資料">
               <div>
                 <dt>角色</dt>
@@ -123,7 +72,7 @@
               </div>
               <div>
                 <dt>成果</dt>
-                <dd>一套可供拍攝、測試及團隊操作的 ICVFX 製作棚流程。</dd>
+                <dd>攝影組可以即場試鏡，直接在鏡頭內拍下虛擬背景。</dd>
               </div>
             </dl>
             <ul class="tag-list" aria-label="虛擬製作能力">
@@ -135,8 +84,8 @@
             </ul>
           </div>
           <figure class="media-frame">
-            <img src="../assets/media/portfolio/virtual-production-vcam-controller-800.jpg" srcset="../assets/media/portfolio/virtual-production-vcam-controller-480.jpg 480w, ../assets/media/portfolio/virtual-production-vcam-controller-800.jpg 800w" sizes="(min-width: 760px) 50vw, 100vw" alt="製作設備上的虛擬攝影機監看畫面和自訂流動控制器" width="800" height="450">
-            <figcaption class="caption">製作設備上的虛擬攝影機控制，接入即時製作棚流程。</figcaption>
+            <img src="../assets/media/portfolio/cover-led-stage-800.jpg" srcset="../assets/media/portfolio/cover-led-stage-480.jpg 480w, ../assets/media/portfolio/cover-led-stage-800.jpg 800w" sizes="(min-width: 760px) 50vw, 100vw" alt="一名工作人員站在顯示彩色測試畫面的弧形 LED 牆前" width="800" height="533" loading="lazy">
+            <figcaption class="caption">Imagine Division 的 LED 虛擬影棚。</figcaption>
           </figure>
         </div>
       </section>
@@ -145,9 +94,9 @@
         <div class="section-inner split split--reverse">
           <div class="split-copy">
             <p class="eyebrow">動作捕捉與虛擬藝人</p>
-            <h2 id="mocap-title">即時表演製作流程。</h2>
-            <p>為虛擬藝人及 VTuber 製作時，我把動作捕捉資料與 Unreal Engine 即時渲染同步，令現場表演可以變成可直播的角色演出。</p>
-            <p>活動技術經驗會直接進入流程設計：媒體伺服器、NDI 串流、低延遲路由、虛擬攝影機及多操作員控制室規劃。</p>
+            <h2 id="mocap-title">讓虛擬藝人登上舞台</h2>
+            <p>我把表演者的動作捕捉數據送入 Unreal Engine，即時驅動角色。虛擬攝影機負責取景，再透過 NDI 把畫面傳送到媒體伺服器。</p>
+            <p>設計控制室時，我會按團隊的分工安排切換鏡頭、監看動作和輸出畫面的工序。</p>
             <dl class="case-facts" aria-label="虛擬藝人案例資料">
               <div>
                 <dt>角色</dt>
@@ -180,8 +129,8 @@
       <section class="section" aria-labelledby="film-title">
         <div class="section-inner">
           <div class="section-heading">
-            <h2 id="film-title">影像製作、視覺特效與後期。</h2>
-            <p>商業項目和音樂錄像讓我以多種角色參與，包括攝影指導、攝影助理、燈光師、剪接、視覺特效、動態圖像及 3D 動畫。</p>
+            <h2 id="film-title">攝影、燈光與後期製作</h2>
+            <p>在廣告及音樂錄像製作中，我曾擔任攝影指導、攝影助理、燈光師、剪接師、視覺特效師及三維動畫師。</p>
           </div>
           <div class="grid grid--3">
             <article class="work-card">
@@ -216,9 +165,9 @@
         <div class="section-inner split">
           <div class="split-copy">
             <p class="eyebrow">現場活動與互動系統</p>
-            <h2 id="event-title">現場視訊、音訊及燈光。</h2>
-            <p>活動製作經驗由企業晚宴到高強度音樂節，涵蓋現場視覺、音頻工程及舞台支援。</p>
-            <p>工作包括 Resolume Arena LED 播放、投影映射、燈光控制台、NDI 串流及 Dante 音訊。</p>
+            <h2 id="event-title">現場演出的影音控制</h2>
+            <p>從企業晚宴到音樂節，我參與舞台搭建，亦負責演出期間的畫面切換及音訊傳輸。</p>
+            <p>我用 Resolume Arena 控制 LED 播放及投影映射，透過 NDI 傳送影像，並以 Dante 傳輸音訊。</p>
             <dl class="case-facts" aria-label="現場活動系統案例資料">
               <div>
                 <dt>角色</dt>
@@ -230,7 +179,7 @@
               </div>
               <div>
                 <dt>成果</dt>
-                <dd>為不能暫停的現場活動提供穩定的視覺、串流、音頻及燈光路徑。</dd>
+                <dd>操作人員能監看舞台訊號，切換節目畫面，再輸出至屏幕及直播平台。</dd>
               </div>
             </dl>
           </div>
@@ -245,9 +194,9 @@
         <div class="section-inner split split--reverse">
           <div class="split-copy">
             <p class="eyebrow">教學與培訓</p>
-            <h2 id="learn-title">教育、擴增實境／混合實境與媒體培訓。</h2>
-            <p>我為 NGO 和學校教授媒體製作課程，帶領不同年齡的學生學習剪接、DaVinci Resolve、多機廣播和影像製作技巧。</p>
-            <p>在香港城市大學，我亦曾為化學教學開發擴增實境／混合實境工具並支援學生項目。教學會迫使流程變得清楚：它必須可以解釋、可以重複，而且真正有用。</p>
+            <h2 id="learn-title">影像製作與互動教學</h2>
+            <p>我在學校和非牟利機構教授剪接、多機位直播及拍攝技巧，讓學生用 DaVinci Resolve 剪片，並實習現場製作。</p>
+            <p>在香港城市大學，我為化學課開發擴增實境及混合實境教學工具，並指導學生專題。</p>
             <dl class="case-facts" aria-label="教學案例資料">
               <div>
                 <dt>角色</dt>
@@ -259,7 +208,7 @@
               </div>
               <div>
                 <dt>成果</dt>
-                <dd>學生透過可理解、可操作的系統學習媒體製作流程。</dd>
+                <dd>學生學習剪輯片段，並在直播期間切換不同機位。</dd>
               </div>
             </dl>
           </div>
@@ -273,8 +222,8 @@
       <section class="section section--surface" aria-labelledby="credits-title">
         <div class="section-inner">
           <div class="section-heading">
-            <h2 id="credits-title">音樂錄像。</h2>
-            <p>音樂錄像及表演項目，展示攝影、燈光、後期及即時系統如何共同推動最終畫面。</p>
+            <h2 id="credits-title">音樂錄像</h2>
+            <p>精選官方作品及同人製作。</p>
           </div>
           <div class="grid grid--3">
             <article id="project-parallel-phantasia" data-project="平行幻想" class="work-card work-card--framed-still">
@@ -292,7 +241,7 @@
               <div class="work-card-body">
                 <p class="meta">官方音樂錄像</p>
                 <h3 lang="ja">乙女シンドリーム - 乙女新夢</h3>
-                <p><span lang="zh-HK">【戀愛禁止 DOPAMINE】</span> 官方音樂錄像，以製作劇照呈現畫面方向與後期風格。</p>
+                <p><span lang="zh-HK">【戀愛禁止 DOPAMINE】</span> 乙女新夢的官方音樂錄像。</p>
               </div>
             </article>
             <article id="project-stellar-stellar" data-project="Stellar Stellar" class="work-card work-card--framed-still">
@@ -300,7 +249,7 @@
               <div class="work-card-body">
                 <p class="meta">同人音樂錄像</p>
                 <h3>星街すいせい - STELLAR STELLAR 同人音樂錄像</h3>
-                <p>同人音樂錄像精選，使用藍色舞台視覺語言與以表演為中心的燈光設計。</p>
+                <p>這部同人音樂錄像以藍色舞台燈光，從深色背景中勾勒出表演者的輪廓。</p>
               </div>
             </article>
             <article id="project-angela-pang-growth" data-project="彭家麗" class="work-card work-card--framed-still">
@@ -314,19 +263,11 @@
               </div>
             </article>
           </div>
-          <div class="credit-list" aria-label="其他項目與工作背景">
-            <article>
-              <h3>製作背景</h3>
-              <p>更完整的作品集涵蓋技術總監、攝影、活動工程、教學、系統架構及創作軟件等不同製作和教育環境。</p>
-            </article>
-            <article>
-              <h3>其他履歷背景</h3>
-              <p>Imagine Division、innoneer.TV、HealthMutual Group、香港城市大學、香港電競音樂節、TVB，以及場地和活動相關職務，補充了更多工作和項目背景。</p>
-            </article>
-          </div>
         </div>
       </section>
-    </template>
-    <noscript><main class="offline"><h1>NoodleDoStuff</h1><p>請啟用 JavaScript 進入互動大廳。</p><a href="../assets/docs/portfolio-yu-kwan-yin-noodledostuff-2025.pdf">作品集</a> · <a href="mailto:hello@noodledostuff.com">Contact</a></main></noscript>
+      </div>
+      <footer class="reader-foot"><a href="mailto:hello@noodledostuff.com">hello@noodledostuff.com</a><a href="links/">個人連結</a><a href="../assets/portfolio.json" type="application/json">作品集 JSON</a></footer>
+    </main>
+    <script src="../assets/js/hud.js?v=lobby-14"></script>
   </body>
 </html>

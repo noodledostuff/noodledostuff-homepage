@@ -1,17 +1,16 @@
 import * as T from '../vendor/three/three.module.min.js';
-import {createOperator} from './operator.js?v=opening-11';
+import {createOperator} from './operator.js?v=opening-13';
 import {studioGear,studioLights,loadStudioEquipment,disciplines} from './studio-gear.js?v=studio-3';
 import {cameraShot, lobbyAngle, lobbyDuration} from './shots.js';
 
 const streetViews = {
-  missions:[1,3.45,2.35,Math.PI/4,46], story:[1.32,2.24,.32,.03,40],
+  missions:[1.14,3.45,-.48,.69,46], story:[1.32,2.24,.32,.03,40],
   contact:[1.18,2.76,-.72,.08,46], archive:[1,3.35,-1.72,.54,48],
   news:[1.10,3.02,1.05,.19,51], settings:[1.08,2.72,.1,.04,53]
 };
 
 export async function streetOperator(stage, world, compact = false, scene = new T.Scene(), equipmentReady) {
-  const operator = await createOperator(compact,true);
-  if (stage.dataset.skill) await Promise.all([operator.restoreExpressions(),operator.restoreHair()]);
+  const operator = await createOperator();
   const mark = new T.Group();
   // On the near side of the Main street crossing, with the avenue behind the performer.
   mark.position.set(191.72, -.100, -5.5);
@@ -35,7 +34,7 @@ export async function streetOperator(stage, world, compact = false, scene = new 
   }
   scene.add(new T.HemisphereLight(0xc5d4e9, 0x766a73, .95));
   const key = new T.DirectionalLight(0xffd2ad, 1.65);
-  const rim = new T.DirectionalLight(0x9addf3, 1.25);
+  const rim = new T.DirectionalLight(0x79cbff, 2.9);
   key.position.set(-3,3,2); rim.position.set(3,2,-3);
   const fill = new T.DirectionalLight(0xf1ebff, .72);
   fill.position.set(1,1.7,3);
@@ -51,30 +50,36 @@ export async function streetOperator(stage, world, compact = false, scene = new 
   let skill = '', inspecting = false, time = 0, entry = -Infinity;
   stage.addEventListener('recordchange',() => {
     loadGear(stage.dataset.skill);
-    if (stage.dataset.skill && !operator.expressionsReady) {
-      operator.restoreExpressions().then(() => stage.dispatchEvent(new Event('posechange')))
-        .catch(error => console.warn('Discipline expressions unavailable',error));
-    }
   });
 
-  let lastKit='';
+  let lastKit='', sampledMotion=false,turnFrom=0,turnTo=0,turnStart=0;
   let revealAt = Infinity, lobbyStart = 0, inLobby = false, idleCycle = -1;
   function pose(seconds, dt, paused) {
     time = seconds;
-    const selected = operator.expressionsReady ? stage.dataset.skill || '' : '', open = stage.dataset.open === 'discipline';
+    const selected = stage.dataset.skill || '', open = stage.dataset.open === 'discipline';
     const lobby = !stage.dataset.open;
     if (lobby && !inLobby) { lobbyStart = time; idleCycle = -1; }
     const cycle = Math.floor((time-lobbyStart)/lobbyDuration);
     if (skill !== selected || (open && !inspecting) || (lobby && cycle !== idleCycle)) {
       operator.begin(selected || open); entry = time; revealAt = paused ? Infinity : time+.65;
+      sampledMotion=false;
     }
     if (lobby) idleCycle = cycle;
     if(selected && selected!==skill)loadGear(selected);
     inLobby = lobby; skill = selected; inspecting = open;
     // Face the remote monitor for picture review and present its front across the shoulder.
     const facing=skill==='edit' ? 2.50 : 0;
-    operator.root.rotation.y=paused ? facing : T.MathUtils.damp(operator.root.rotation.y,facing,6,dt);
-    operator.pose(time,time-entry,paused);
+    if(facing!==turnTo){
+      turnFrom=operator.root.rotation.y;turnTo=facing;turnStart=time;
+    }
+    // A deliberate pause holds the exact pose, including during a grip change.
+    // A fresh selection under reduced motion still goes to its posed keyframe.
+    if(!paused || !sampledMotion){
+      if(paused)turnFrom=turnTo;
+      operator.root.rotation.y=T.MathUtils.lerp(turnFrom,turnTo,T.MathUtils.smootherstep(time-turnStart,0,.88));
+      operator.pose(time,time-entry,paused,stage.dataset.reaction);
+      sampledMotion=!paused;
+    }
     kit.show(skill,time,dt,paused,inspecting && stage.dataset.inspection==='technique',stage.dataset.demo);
     const visibleKit=ready.has(skill) ? skill : '';
     if(visibleKit!==lastKit){lastKit=visibleKit;equipmentReady?.(visibleKit);}
@@ -264,6 +269,8 @@ export async function streetOperator(stage, world, compact = false, scene = new 
     }else if(reading){
       operator.head.getWorldPosition(head).sub(mark.position);
       back.subVectors(head,centre);eyeDistance=Math.max(.16,back.length()*.78);back.normalize();
+      // Look across the working hand instead of directly down the pen shaft.
+      if(key==='model')back.set(-.52,.24,1).transformDirection(item.root.matrixWorld);
       angle=Math.atan2(back.x,back.z);pitch=Math.asin(T.MathUtils.clamp(back.y,-1,1));
     }else back.set(Math.sin(angle)*Math.cos(pitch),Math.sin(pitch),Math.cos(angle)*Math.cos(pitch));
     right.set(Math.cos(angle),0,-Math.sin(angle));up.crossVectors(back,right);
@@ -294,7 +301,7 @@ export async function streetOperator(stage, world, compact = false, scene = new 
   }
 
   // A transition starts at the currently displayed orbit, including an interrupted move.
-  let displayed, start, framingKey, startedAt, sampledAt, velocity, incoming;
+  let displayed, start, framingKey, startedAt, sampledAt, velocity, incoming, orbitShot;
   const moveDuration=1.45;
   const delta=(a,b,i)=>i===2 ? Math.atan2(Math.sin(a-b),Math.cos(a-b)) : a-b;
   function framing(camera, w, h, paused, openingGeometry=false) {
@@ -305,16 +312,28 @@ export async function streetOperator(stage, world, compact = false, scene = new 
     const measured=fitPanel && record>header && record<=h;
     const frameHeight=measured ? Math.min(.72,Math.max(.2,(record-header-40)/h)) : .59;
     const inspectX=skill==='model' && view==='equipment' ? .48 : skill==='cinema' && view==='technique' ? .40 : .44;
-    const fraction=portrait ? .5 : inspecting ? inspectX : stage.hasAttribute('data-tree') ? .33 : panel ? .37 : .42;
+    const fraction=portrait ? (panel ? .5 : .535) : inspecting ? inspectX : stage.hasAttribute('data-tree') ? .33 : panel ? .37 : .46;
+    const cameraMode = stage.dataset.camera || 'auto';
     let shot, aimX = 0, aimZ = 0;
     if (!panel){
-      const elapsed=paused ? 0 : time-lobbyStart;
+      const elapsed=paused && !sampledMotion ? 0 : time-lobbyStart;
       // If the rest of the street is in flight, drift within the covered opening orbit.
       const phase=openingGeometry && elapsed>2.75 ? 2.75+2.75*Math.sin((elapsed-2.75)/2.75) : elapsed;
-      shot=lobbyAngle(phase);
+      if (openingGeometry || cameraMode==='auto') shot=lobbyAngle(phase);
+      else if(cameraMode==='wide') shot=[1.01,2.68,-.06,.015,55];
+      else shot=[1.47,1.52,.26,.04,34];
+      // The controls occupy the lower part of the phone. Keep the eyes above the name.
+      if(portrait){
+        const [height,radius,yaw,pitch,fov]=shot;
+        const span=cameraMode==='portrait' ? .22 : .33;
+        shot=[height,Math.max(radius,span/(w/h*Math.tan(fov*Math.PI/360))),yaw,pitch,fov];
+      }
     }
     else if (panel === 'skills') {
       shot = [1.05,2.84,-.42,.16,54];
+    } else if (portrait && panel==='missions') {
+      // Leave the face in the strip above the project sheet.
+      shot = [1.19,2.58,-.22,.05,49];
     } else if (inspecting && stations[skill]) {
       const [height,distance,angle] = cameraShot('turn',paused ? 0 : time,skill,view);
       const kit = view === 'equipment', detail = view === 'technique';
@@ -341,19 +360,29 @@ export async function streetOperator(stage, world, compact = false, scene = new 
     }
     const techniqueInset=inspecting && view==='technique' && (skill==='cinema' || skill==='mocap');
     const offset=measured ? .5-(header+record)/(2*h) : techniqueInset ? .15 : inspecting && skill==='model' && view==='technique' ? .15 : inspecting ? .085 : panel ? .15 : .035;
-    const target = [...shot,aimX,fraction,portrait ? offset : 0,aimZ];
-    const key = [openingGeometry,panel,skill,view,stage.dataset.equipmentItem,stage.dataset.demo==='go' || stage.dataset.demo==='right',portrait,stage.hasAttribute('data-tree')].join('/');
+    const manual=!panel && !openingGeometry && stage.dataset.orbit!==undefined;
+    if(manual){
+      // Hold the current lens and elevation, even halfway through an automatic move.
+      orbitShot ??= (displayed || shot).slice(0,5);
+      shot=orbitShot.slice();
+      shot[2]+=Number(stage.dataset.orbit);
+    }else orbitShot=undefined;
+    const lobbyOffset=portrait && !panel ? (cameraMode==='wide' ? .08 : .045) : offset;
+    const target = [...shot,aimX,fraction,portrait ? lobbyOffset : 0,aimZ];
+    const key = [openingGeometry,panel,cameraMode,manual,skill,lastKit,view,stage.dataset.equipmentItem,stage.dataset.demo==='go' || stage.dataset.demo==='right',portrait,stage.hasAttribute('data-tree')].join('/');
+    if(paused && sampledMotion && sampledAt===time && key===framingKey && !manual &&
+       camera.view?.fullWidth===w && camera.view.fullHeight===h)return false;
     if (key !== framingKey) {
       start=displayed || target;incoming=velocity;
       startedAt=displayed ? time : time-moveDuration;framingKey=key;
     }
     const progress=T.MathUtils.clamp((time-startedAt)/moveDuration,0,1);
-    const blend = paused ? 1 : T.MathUtils.smootherstep(progress,0,1);
+    const blend = paused || manual ? 1 : T.MathUtils.smootherstep(progress,0,1);
     const next = blend === 1 ? target : target.map((v,i)=>{
       const carry=(incoming?.[i] || 0)*moveDuration*progress*(1-progress)**3;
       return start[i]+carry+blend*delta(v,start[i],i);
     });
-    if(paused)velocity=undefined;
+    if(paused || manual)velocity=undefined;
     else if(displayed && time>sampledAt)velocity=next.map((v,i)=>delta(v,displayed[i],i)/(time-sampledAt));
     sampledAt=time;
     const changed = !displayed || next.some((v,i)=>Math.abs(v-displayed[i])>1e-7);
@@ -371,5 +400,5 @@ export async function streetOperator(stage, world, compact = false, scene = new 
     camera.updateMatrixWorld();
     return true;
   }
-  return {scene,rigs,pose,framing,restoreHair:operator.restoreHair,restoreExpressions:operator.restoreExpressions,portraitParser:operator.parser};
+  return {scene,rigs,pose,framing,portraitParser:operator.parser};
 }

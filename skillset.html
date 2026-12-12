@@ -3,69 +3,61 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <link rel="modulepreload" href="assets/js/street-packet.js">
-    <script>
-      if ('DecompressionStream' in window && new URLSearchParams(location.search).get('scene') !== 'light') {
-        const models = new URL('assets/models/',document.baseURI);
-        const threaded=window.Worker && window.OffscreenCanvas && window.createImageBitmap &&
-          HTMLCanvasElement.prototype.transferControlToOffscreen && matchMedia('(pointer:coarse)').matches;
-        if(threaded){
-          try {
-            const canvas=document.createElement('canvas'),offscreen=canvas.transferControlToOffscreen();
-            const worker=new Worker(new URL('../js/street-gpu.js?v=cleanup-1-stream',models),{name:'street-render'});
-            worker.onerror=event=>{window.streetRenderFailure=event.message || 'GPU worker failed to start';};
-            worker.postMessage({type:'warm',canvas:offscreen},[offscreen]);
-            window.streetWarmCanvas=canvas;
-            window.streetRenderWorker=worker;
-          }catch { /* Continue on the UI thread. */ }
-        }
-        if(!window.streetRenderWorker){
-          const gpu=document.createElement('script');
-          gpu.src=new URL('../js/street-gpu.js?v=cleanup-1-stream',models);
-          gpu.fetchPriority='high';
-          window.streetGPUReady=new Promise(resolve=>{gpu.onload=gpu.onerror=resolve;});
-          document.head.append(gpu);
-        }
-        window.streetRequests = new Map(['portrait-v9-start.glb.gz','hong-kong-street/Maps/opening-images-v3.bin',
-          'hong-kong-street/Maps/street-layout-v1.bin.gz','hong-kong-street/Maps/street-surfaces-v1.glb.gz',
-          'portrait-v9-geometry.bin.gz'].map(file => {
-          const url = new URL(file,models).href;
-          return [url,fetch(url).catch(() => null)];
-        }));
-      }
-    </script>
-    <script src="assets/js/street-preload.js?v=stream-2"></script>
-    <script type="module" async data-street-boot src="assets/js/street-boot.js?v=roof-1"></script>
-    <title>Skillset | YU Kwan Yin Timothy</title>
-    <meta name="description" content="Evidence-based skill map for YU Kwan Yin Timothy across virtual production, capture, post-production, live events, software, infrastructure and AI tools.">
+    <script src="assets/js/street-preload.js?v=lobby-14"></script>
+    <script type="module" async data-street-boot src="assets/js/street-boot.js?v=roof-2"></script>
+    <title>Timothy Yu | Production tools &amp; technical skills | NoodleDoStuff</title>
+    <meta name="description" content="See how I use Unreal Engine, camera tracking, motion capture, editing software and code on set and in the control room.">
     <link rel="canonical" href="https://www.noodledostuff.com/skillset.html">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="NoodleDoStuff">
-    <meta property="og:title" content="Skillset | YU Kwan Yin Timothy">
-    <meta property="og:description" content="Production-used tools and systems across virtual production, media, live events, software and AI workflows.">
+    <meta property="og:title" content="Timothy Yu | Production tools &amp; technical skills | NoodleDoStuff">
+    <meta property="og:description" content="See how I use Unreal Engine, camera tracking, motion capture, editing software and code on set and in the control room.">
     <meta property="og:url" content="https://www.noodledostuff.com/skillset.html">
     <meta property="og:image" content="https://www.noodledostuff.com/assets/media/virtual-camera-monitor.jpg">
     <meta name="twitter:card" content="summary_large_image">
-    <link rel="icon" href="assets/portfolio-mark.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="assets/css/site.css">
+    <link rel="icon" href="assets/portfolio-favicon.svg?v=mien-3" type="image/svg+xml">
+    <link rel="stylesheet" href="assets/css/site.css?v=brand-4">
     <link rel="alternate" hreflang="zh-HK" href="https://www.noodledostuff.com/zh-hk/skillset.html">
     <link rel="alternate" hreflang="en-HK" href="https://www.noodledostuff.com/skillset.html">
     <link rel="alternate" hreflang="x-default" href="https://www.noodledostuff.com/skillset.html">
-    <link rel="stylesheet" href="assets/css/lobby.css?v=cleanup-1">
+    <link rel="stylesheet" href="assets/css/lobby.css?v=lobby-14">
     <script src="assets/js/skill-meta.js" defer></script>
-    <script src="assets/js/site.js" defer></script>
-    <script src="assets/js/lobby.js?v=cleanup-1" defer></script>
-    <link rel="modulepreload" fetchpriority="high" href="assets/js/street-runtime.js?v=cleanup-1-stream">
-    <script type="module" src="assets/js/street-view.js?v=cleanup-1-stream"></script>
+    <script src="assets/js/site.js?v=reader-1" defer></script>
+    <script src="assets/js/lobby.js?v=lobby-14" defer></script>
+    <script type="module" src="assets/js/street-view.js?v=lobby-14"></script>
+    <meta property="og:locale" content="en_HK">
+    <meta property="og:locale:alternate" content="zh_HK">
+    <meta name="author" content="YU Kwan Yin Timothy">
+    <script type="application/ld+json">
+      {"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://www.noodledostuff.com/#website","name":"NoodleDoStuff","alternateName":"麵仔開工","url":"https://www.noodledostuff.com/"},{"@type":"Person","@id":"https://www.noodledostuff.com/#timothy-yu","name":"YU Kwan Yin Timothy","alternateName":["Timothy Yu","NoodleDoStuff","麵仔開工"],"url":"https://www.noodledostuff.com/about.html","jobTitle":["Technical Director","Filmmaker"],"sameAs":["https://github.com/noodledostuff"]},{"@type":"CollectionPage","@id":"https://www.noodledostuff.com/skillset.html#page","name":"Timothy Yu | Production tools & technical skills","url":"https://www.noodledostuff.com/skillset.html","inLanguage":"en-HK","description":"See how I use Unreal Engine, camera tracking, motion capture, editing software and code on set and in the control room.","image":"https://www.noodledostuff.com/assets/media/virtual-camera-monitor.jpg","isPartOf":{"@id":"https://www.noodledostuff.com/#website"},"about":{"@id":"https://www.noodledostuff.com/#timothy-yu"}}]}
+    </script>
   </head>
-  <body class="game-page">
-    <main id="main" class="rooftop" data-pose="turn" data-entry="skills" aria-label="Mong Kok Main street lobby"></main>
-    <script src="assets/js/hud.js?v=cleanup-1"></script>
-    <template id="record-source"><section class="section" id="catalogue" aria-labelledby="skillset-title" data-skillset data-all-label="skills">
+  <body class="reading-page">
+    <main id="main" data-entry="skills">
+      <header class="reader-head">
+        <a class="reader-brand" href="./"><img src="assets/portfolio-mark.svg?v=mien-3" alt="" width="44" height="42"><img src="assets/mien/stencil-en.svg" alt="NoodleDoStuff" height="24"></a>
+        <a href="zh-hk/skillset.html" lang="zh-HK">繁中</a>
+        <a class="enter-scene" href="skillset.html">3D view</a>
+        <nav aria-label="Portfolio">
+          <a href="./">Home</a>
+          <a href="work.html">Projects</a>
+          <a href="skillset.html" aria-current="page">Skills</a>
+          <a href="about.html">Profile</a>
+          <a href="contact.html">Contact</a>
+        </nav>
+      </header>
+      <section class="hero hero--compact">
+        <div class="hero-inner">
+          <h1>Production tools &amp; skills</h1>
+          <p class="hero-copy">See how I use Unreal Engine, camera tracking, motion capture, editing software and code on set and in the control room.</p>
+        </div>
+      </section>
+      <div id="record-source">
+      <section class="section" id="catalogue" aria-labelledby="skillset-title" data-skillset data-all-label="skills">
         <div class="section-inner">
           <div class="section-heading">
-            <h2 id="skillset-title">Interactive evidence map.</h2>
-            <p>Use search or filters to see the stack by production domain. The labels describe how each tool tends to appear in real work: core production use, frequent delivery use or supporting knowledge.</p>
+            <h2 id="skillset-title">Tools by discipline</h2>
+            <p>Search for a tool or filter by discipline. Select a result to see where I use it.</p>
           </div>
 
           <div class="skill-controls">
@@ -90,60 +82,60 @@
           <div class="skill-layout">
             <div>
               <div class="skill-grid" aria-label="Skill cards">
-                <button class="skill-card" type="button" data-skill-card data-skill-name="Unreal Engine" data-groups="vp capture media events" data-search="rendering ndisplay realtime virtual production" data-detail="Real-time rendering, virtual production scenes, nDisplay workflows, virtual camera work and rendered screen content."><span class="skill-name">Unreal Engine</span><span class="skill-kind">Real-time production core</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="nDisplay" data-groups="vp" data-detail="Multi-display Unreal Engine setup for LED stages and synchronized virtual production playback."><span class="skill-name">nDisplay</span><span class="skill-kind">LED volume display</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="LED Walls" data-groups="vp events" data-search="LED volume panels hardware software" data-detail="Hardware and software operation for LED walls, LED volumes and live display environments."><span class="skill-name">LED Walls</span><span class="skill-kind">Display hardware</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="Camera Tracking" data-groups="vp capture" data-detail="Camera-tracking integration for ICVFX, virtual cameras and real-time compositing workflows."><span class="skill-name">Camera Tracking</span><span class="skill-kind">Spatial sync</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="Lens Calibration" data-groups="vp capture" data-detail="Lens and camera calibration work for matching real camera behavior with virtual scenes."><span class="skill-name">Lens Calibration</span><span class="skill-kind">Camera pipeline</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="OCIO" data-groups="vp media" data-search="color display pipeline" data-detail="OpenColorIO and color display pipeline work for consistent camera, LED and post-production output."><span class="skill-name">OCIO</span><span class="skill-kind">Color pipeline</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="Timecode & Genlock" data-groups="vp events" data-search="sync synchronization" data-detail="Synchronization workflow for cameras, render nodes, LED playback and live production systems."><span class="skill-name">Timecode &amp; Genlock</span><span class="skill-kind">System sync</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="LiveLink" data-groups="vp capture" data-detail="Unreal Engine data link for tracking, animation, face capture and real-time production inputs."><span class="skill-name">LiveLink</span><span class="skill-kind">Realtime data link</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="NDI" data-groups="vp capture events" data-search="media pipeline streaming video over network" data-detail="Network video routing for virtual events, streaming pipelines and control-room workflows."><span class="skill-name">NDI</span><span class="skill-kind">Network video</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="Blackmagic Ultimatte" data-groups="vp media" data-search="real-time compositing keying" data-detail="Realtime keying and compositing hardware for virtual production and live camera workflows."><span class="skill-name">Blackmagic Ultimatte</span><span class="skill-kind">Realtime compositing</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="Blackmagic DeckLink" data-groups="vp media events" data-search="capture card video io" data-detail="Video input/output integration for capture, playback, monitoring and realtime compositing."><span class="skill-name">Blackmagic DeckLink</span><span class="skill-kind">Video I/O</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="Spout" data-groups="vp events" data-detail="Realtime texture sharing for local media, visual and interactive workflows."><span class="skill-name">Spout</span><span class="skill-kind">Realtime media bridge</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="Rokoko" data-groups="capture" data-detail="Motion capture system used in virtual artist and full virtual production workflows."><span class="skill-name">Rokoko</span><span class="skill-kind">Motion capture</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="CHINGMU" data-groups="capture" data-detail="Optical motion capture system used for performance capture and virtual production work."><span class="skill-name">CHINGMU</span><span class="skill-kind">Motion capture</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="AI Visual Mocap" data-groups="capture ai" data-detail="AI-assisted motion capture workflows for virtual performance and content production."><span class="skill-name">AI Visual Mocap</span><span class="skill-kind">Capture / AI</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="Virtual Camera" data-groups="vp capture media" data-detail="Virtual camera operation and control for Unreal Engine, Simu-Cam and full virtual production."><span class="skill-name">Virtual Camera</span><span class="skill-kind">Camera system</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="LiveLink Face" data-groups="capture" data-detail="Face capture input for MetaHuman and realtime character performance workflows."><span class="skill-name">LiveLink Face</span><span class="skill-kind">Face capture</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="MetaHuman" data-groups="capture media" data-detail="Character pipeline work for virtual artists, full virtual scenes and Unreal Engine output."><span class="skill-name">MetaHuman</span><span class="skill-kind">Character pipeline</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="DaVinci Resolve" data-groups="media" data-detail="Editing, finishing and color-oriented post-production workflow."><span class="skill-name">DaVinci Resolve</span><span class="skill-kind">Editing / finishing</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="Adobe Premiere Pro" data-groups="media" data-detail="Editing workflow for screen content, courses, events and commercial production."><span class="skill-name">Adobe Premiere Pro</span><span class="skill-kind">Editing</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="Adobe After Effects" data-groups="media" data-detail="Visual effects, motion graphics and television post-production work."><span class="skill-name">Adobe After Effects</span><span class="skill-kind">VFX / motion graphics</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="Photoshop" data-groups="media" data-detail="Image preparation, compositing support and design asset work."><span class="skill-name">Photoshop</span><span class="skill-kind">Image work</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="Illustrator" data-groups="media" data-detail="Vector artwork, production graphics and layout support."><span class="skill-name">Illustrator</span><span class="skill-kind">Vector graphics</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="Fusion" data-groups="media" data-detail="Node-based compositing and VFX workflows inside the Blackmagic toolchain."><span class="skill-name">Fusion</span><span class="skill-kind">Compositing</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="Blender" data-groups="media" data-detail="3D animation, rendering support and visual effects production."><span class="skill-name">Blender</span><span class="skill-kind">3D / VFX</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="Lightroom" data-groups="media" data-detail="Photography editing and image finishing workflow."><span class="skill-name">Lightroom</span><span class="skill-kind">Photography</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="Camera Operation & Lighting" data-groups="media" data-search="cinematography gaffer dop" data-detail="Hands-on camera, lighting, gaffer and cinematography work for screen production."><span class="skill-name">Camera Operation &amp; Lighting</span><span class="skill-kind">Production craft</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="Resolume Arena" data-groups="events" data-detail="Live visual playback and mixing workflow for events and stage environments."><span class="skill-name">Resolume Arena</span><span class="skill-kind">Live visuals</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="vMix" data-groups="events" data-detail="Live video production, switching and streaming workflows."><span class="skill-name">vMix</span><span class="skill-kind">Live production</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="HiRender" data-groups="events" data-detail="Event playback and visual production system experience."><span class="skill-name">HiRender</span><span class="skill-kind">Event playback</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="Projection Mapping" data-groups="events" data-detail="Projection planning and playback workflows for live events and installations."><span class="skill-name">Projection Mapping</span><span class="skill-kind">Live visuals</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="Dante" data-groups="events" data-search="audio network" data-detail="Network audio workflow for live event and production environments."><span class="skill-name">Dante</span><span class="skill-kind">Audio network</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="Sonobus" data-groups="events" data-detail="Networked audio tool experience for remote and production audio workflows."><span class="skill-name">Sonobus</span><span class="skill-kind">Network audio</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="Avolites" data-groups="events" data-search="lighting console dmx" data-detail="Lighting-console experience for stage and event production."><span class="skill-name">Avolites</span><span class="skill-kind">Lighting console</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="DMX" data-groups="vp events" data-detail="Lighting and control protocol used across event and production systems."><span class="skill-name">DMX</span><span class="skill-kind">Lighting control</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="TouchDesigner" data-groups="events" data-detail="Interactive media and realtime visual system development."><span class="skill-name">TouchDesigner</span><span class="skill-kind">Interactive media</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="Unity" data-groups="events software" data-detail="Interactive and AR/MR development experience."><span class="skill-name">Unity</span><span class="skill-kind">Interactive engine</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="SteamVR / Vive" data-groups="events capture" data-search="vr ar mr tracking" data-detail="VR hardware and tracking ecosystem experience for interactive and AR/MR work."><span class="skill-name">SteamVR / Vive</span><span class="skill-kind">VR / tracking</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="Go" data-groups="software" data-detail="Primary programming language for production tools and systems work."><span class="skill-name">Go</span><span class="skill-kind">Programming</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="C++" data-groups="software" data-detail="Systems and performance-oriented programming experience."><span class="skill-name">C++</span><span class="skill-kind">Programming</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="JavaScript" data-groups="software" data-detail="Web and tool development work, including this static site."><span class="skill-name">JavaScript</span><span class="skill-kind">Programming</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="Python" data-groups="software ai" data-detail="Automation, scripting and AI-adjacent workflow support."><span class="skill-name">Python</span><span class="skill-kind">Programming</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="C#" data-groups="software events" data-detail="Programming experience connected to Unity and interactive workflows."><span class="skill-name">C#</span><span class="skill-kind">Programming</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="Linux CLI" data-groups="software" data-detail="Server, workstation and production-system administration."><span class="skill-name">Linux CLI</span><span class="skill-kind">System administration</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="Networking" data-groups="software vp events" data-detail="Production networking for media routing, render nodes, control systems and infrastructure."><span class="skill-name">Networking</span><span class="skill-kind">Infrastructure</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="Docker" data-groups="software" data-detail="Containerized infrastructure and software deployment workflow."><span class="skill-name">Docker</span><span class="skill-kind">Infrastructure</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="Proxmox" data-groups="software" data-detail="Virtualization and infrastructure management experience."><span class="skill-name">Proxmox</span><span class="skill-kind">Virtualization</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="TrueNAS" data-groups="software" data-detail="Storage and network infrastructure experience for production environments."><span class="skill-name">TrueNAS</span><span class="skill-kind">Storage infrastructure</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="Git / Perforce" data-groups="software" data-detail="Version-control workflows for software and production teams."><span class="skill-name">Git / Perforce</span><span class="skill-kind">Version control</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="ComfyUI" data-groups="ai" data-detail="Node-based generative AI workflow experience."><span class="skill-name">ComfyUI</span><span class="skill-kind">Generative AI</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="Stable Diffusion / Flux" data-groups="ai media" data-detail="Image-generation workflows for visual exploration and production support."><span class="skill-name">Stable Diffusion / Flux</span><span class="skill-kind">Generative AI</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="Kling" data-groups="ai media" data-detail="AI video-generation workflow experience."><span class="skill-name">Kling</span><span class="skill-kind">Generative AI video</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="LLMs" data-groups="ai software" data-detail="Language-model workflow use for automation, tooling and agentic development."><span class="skill-name">LLMs</span><span class="skill-kind">AI systems</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="Agentic Development" data-groups="ai software" data-detail="Using AI agents and automation to build, test and reason through technical workflows."><span class="skill-name">Agentic Development</span><span class="skill-kind">Software workflow</span></button>
+                <details class="tool-entry" data-skill-card data-skill-name="Unreal Engine" data-groups="vp capture media events" data-search="rendering ndisplay realtime virtual production"><summary><span class="skill-name">Unreal Engine</span><span class="skill-kind">Real-time production core</span></summary><p>I build the virtual set, connect the tracked camera and render the background across the LED wall.</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="nDisplay" data-groups="vp"><summary><span class="skill-name">nDisplay</span><span class="skill-kind">LED volume display</span></summary><p>I split the scene across render nodes so each section of the LED wall shows the same frame in sync.</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="LED Walls" data-groups="vp events" data-search="LED volume panels hardware software"><summary><span class="skill-name">LED Walls</span><span class="skill-kind">Display hardware</span></summary><p>I test panel refresh on camera, rig the wall and set up playback for the shoot or show.</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="Camera Tracking" data-groups="vp capture"><summary><span class="skill-name">Camera Tracking</span><span class="skill-kind">Spatial sync</span></summary><p>I match the virtual camera to the physical rig so the background shifts as the operator moves.</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="Lens Calibration" data-groups="vp capture"><summary><span class="skill-name">Lens Calibration</span><span class="skill-kind">Camera pipeline</span></summary><p>I match the virtual lens to the field of view and distortion of the lens on set.</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="OCIO" data-groups="vp media" data-search="color display pipeline"><summary><span class="skill-name">OCIO</span><span class="skill-kind">Color pipeline</span></summary><p>I use OpenColorIO to keep colour consistent between the camera, LED wall and grading suite.</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="Timecode & Genlock" data-groups="vp events" data-search="sync synchronization"><summary><span class="skill-name">Timecode &amp; Genlock</span><span class="skill-kind">System sync</span></summary><p>Timecode identifies the frame. Genlock keeps the cameras, render nodes and displays in step.</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="LiveLink" data-groups="vp capture"><summary><span class="skill-name">LiveLink</span><span class="skill-kind">Realtime data link</span></summary><p>I stream camera tracking, body motion and facial performance into Unreal Engine.</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="NDI" data-groups="vp capture events" data-search="media pipeline streaming video over network"><summary><span class="skill-name">NDI</span><span class="skill-kind">Network video</span></summary><p>I route video between the render machines, control room and live stream over the production network.</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="Blackmagic Ultimatte" data-groups="vp media" data-search="real-time compositing keying"><summary><span class="skill-name">Blackmagic Ultimatte</span><span class="skill-kind">Realtime compositing</span></summary><p>I key a performer out of a green screen and combine the live camera feed with a virtual set.</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="Blackmagic DeckLink" data-groups="vp media events" data-search="capture card video io"><summary><span class="skill-name">Blackmagic DeckLink</span><span class="skill-kind">Video I/O</span></summary><p>I bring camera feeds into a workstation and send the finished picture back to the monitors.</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="Spout" data-groups="vp events"><summary><span class="skill-name">Spout</span><span class="skill-kind">Realtime media bridge</span></summary><p>I share rendered frames between visual applications running on the same computer.</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="Rokoko" data-groups="capture"><summary><span class="skill-name">Rokoko</span><span class="skill-kind">Motion capture</span></summary><p>I capture a performer’s body movement to drive a virtual artist in real time.</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="CHINGMU" data-groups="capture"><summary><span class="skill-name">CHINGMU</span><span class="skill-kind">Motion capture</span></summary><p>I use optical tracking to capture a performance for a virtual character or set.</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="AI Visual Mocap" data-groups="capture ai"><summary><span class="skill-name">AI Visual Mocap</span><span class="skill-kind">Capture / AI</span></summary><p>I extract body motion from video for character animation and virtual performance.</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="Virtual Camera" data-groups="vp capture media"><summary><span class="skill-name">Virtual Camera</span><span class="skill-kind">Camera system</span></summary><p>I frame and move a shot inside an Unreal scene using a physical controller.</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="LiveLink Face" data-groups="capture"><summary><span class="skill-name">LiveLink Face</span><span class="skill-kind">Face capture</span></summary><p>I capture facial expressions and pass them to a MetaHuman character during a performance.</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="MetaHuman" data-groups="capture media"><summary><span class="skill-name">MetaHuman</span><span class="skill-kind">Character pipeline</span></summary><p>I connect digital human characters to live performance data inside Unreal Engine.</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="DaVinci Resolve" data-groups="media"><summary><span class="skill-name">DaVinci Resolve</span><span class="skill-kind">Editing / finishing</span></summary><p>I edit, grade and finish footage here. I also teach students how to cut their own films.</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="Adobe Premiere Pro" data-groups="media"><summary><span class="skill-name">Adobe Premiere Pro</span><span class="skill-kind">Editing</span></summary><p>I assemble camera footage into commercials, event edits and course videos.</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="Adobe After Effects" data-groups="media"><summary><span class="skill-name">Adobe After Effects</span><span class="skill-kind">VFX / motion graphics</span></summary><p>I create motion graphics, composite effects and prepare shots for television.</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="Photoshop" data-groups="media"><summary><span class="skill-name">Photoshop</span><span class="skill-kind">Image work</span></summary><p>I prepare stills and separate image elements for compositing and design.</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="Illustrator" data-groups="media"><summary><span class="skill-name">Illustrator</span><span class="skill-kind">Vector graphics</span></summary><p>I draw vector graphics and lay out artwork for screen and event production.</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="Fusion" data-groups="media"><summary><span class="skill-name">Fusion</span><span class="skill-kind">Compositing</span></summary><p>I combine footage, masks and effects in a node graph so I can adjust each pass separately.</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="Blender" data-groups="media"><summary><span class="skill-name">Blender</span><span class="skill-kind">3D / VFX</span></summary><p>I animate and render 3D elements for effects shots.</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="Lightroom" data-groups="media"><summary><span class="skill-name">Lightroom</span><span class="skill-kind">Photography</span></summary><p>I adjust exposure and colour across a set of photographs before delivery.</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="Camera Operation & Lighting" data-groups="media" data-search="cinematography gaffer dop"><summary><span class="skill-name">Camera Operation &amp; Lighting</span><span class="skill-kind">Production craft</span></summary><p>I plan the lighting, operate the camera or lead the lighting crew on commercials and music videos.</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="Resolume Arena" data-groups="events"><summary><span class="skill-name">Resolume Arena</span><span class="skill-kind">Live visuals</span></summary><p>I mix visuals live and map playback onto stage screens and projection surfaces.</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="vMix" data-groups="events"><summary><span class="skill-name">vMix</span><span class="skill-kind">Live production</span></summary><p>I switch camera feeds, mix the programme and send it to the live stream.</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="HiRender" data-groups="events"><summary><span class="skill-name">HiRender</span><span class="skill-kind">Event playback</span></summary><p>I cue and play visual content for live events.</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="Projection Mapping" data-groups="events"><summary><span class="skill-name">Projection Mapping</span><span class="skill-kind">Live visuals</span></summary><p>I align video with the shape of a set or installation before running the show.</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="Dante" data-groups="events" data-search="audio network"><summary><span class="skill-name">Dante</span><span class="skill-kind">Audio network</span></summary><p>I route multiple audio channels over the venue network between stage and control room.</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="Sonobus" data-groups="events"><summary><span class="skill-name">Sonobus</span><span class="skill-kind">Network audio</span></summary><p>I send and monitor audio between remote production positions.</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="Avolites" data-groups="events" data-search="lighting console dmx"><summary><span class="skill-name">Avolites</span><span class="skill-kind">Lighting console</span></summary><p>I programme and operate lighting cues for stages and live events.</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="DMX" data-groups="vp events"><summary><span class="skill-name">DMX</span><span class="skill-kind">Lighting control</span></summary><p>I send lighting levels and fixture commands from the console to the stage.</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="TouchDesigner" data-groups="events"><summary><span class="skill-name">TouchDesigner</span><span class="skill-kind">Interactive media</span></summary><p>I build interactive visuals that respond to inputs in real time.</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="Unity" data-groups="events software"><summary><span class="skill-name">Unity</span><span class="skill-kind">Interactive engine</span></summary><p>I prototype interactive scenes and augmented and mixed reality experiences.</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="SteamVR / Vive" data-groups="events capture" data-search="vr ar mr tracking"><summary><span class="skill-name">SteamVR / Vive</span><span class="skill-kind">VR / tracking</span></summary><p>I connect tracked VR hardware to interactive and mixed reality projects.</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="Go" data-groups="software"><summary><span class="skill-name">Go</span><span class="skill-kind">Programming</span></summary><p>My main language for building production tools and the services behind them.</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="C++" data-groups="software"><summary><span class="skill-name">C++</span><span class="skill-kind">Programming</span></summary><p>I use C++ for system components where execution speed matters.</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="JavaScript" data-groups="software"><summary><span class="skill-name">JavaScript</span><span class="skill-kind">Programming</span></summary><p>I build web tools and interactive interfaces, including this 3D portfolio.</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="Python" data-groups="software ai"><summary><span class="skill-name">Python</span><span class="skill-kind">Programming</span></summary><p>I automate repetitive tasks and connect tools in AI production scripts.</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="C#" data-groups="software events"><summary><span class="skill-name">C#</span><span class="skill-kind">Programming</span></summary><p>I script interactions and scene behaviour in Unity.</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="Linux CLI" data-groups="software"><summary><span class="skill-name">Linux CLI</span><span class="skill-kind">System administration</span></summary><p>I manage servers, workstations and production services from the command line.</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="Networking" data-groups="software vp events"><summary><span class="skill-name">Networking</span><span class="skill-kind">Infrastructure</span></summary><p>I connect render nodes, media servers and show controls so the right feeds reach each operator.</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="Docker" data-groups="software"><summary><span class="skill-name">Docker</span><span class="skill-kind">Infrastructure</span></summary><p>I package tools with their dependencies so they run consistently across machines.</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="Proxmox" data-groups="software"><summary><span class="skill-name">Proxmox</span><span class="skill-kind">Virtualization</span></summary><p>I run and manage virtual machines for production services.</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="TrueNAS" data-groups="software"><summary><span class="skill-name">TrueNAS</span><span class="skill-kind">Storage infrastructure</span></summary><p>I manage shared storage for production files on the network.</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="Git / Perforce" data-groups="software"><summary><span class="skill-name">Git / Perforce</span><span class="skill-kind">Version control</span></summary><p>I track revisions to code and production assets when several people share a project.</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="ComfyUI" data-groups="ai"><summary><span class="skill-name">ComfyUI</span><span class="skill-kind">Generative AI</span></summary><p>I connect image generation steps in a node graph that I can adjust and reuse.</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="Stable Diffusion / Flux" data-groups="ai media"><summary><span class="skill-name">Stable Diffusion / Flux</span><span class="skill-kind">Generative AI</span></summary><p>I explore visual directions and generate reference images for production.</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="Kling" data-groups="ai media"><summary><span class="skill-name">Kling</span><span class="skill-kind">Generative AI video</span></summary><p>I generate video tests to explore movement and timing.</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="LLMs" data-groups="ai software"><summary><span class="skill-name">LLMs</span><span class="skill-kind">AI systems</span></summary><p>I use language models to assist with scripting, automation and tool development.</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="Agentic Development" data-groups="ai software"><summary><span class="skill-name">Agentic Development</span><span class="skill-kind">Software workflow</span></summary><p>I work with coding agents to build tools, run tests and investigate unexpected behaviour.</p></details>
               </div>
               <p class="skill-empty" data-skill-empty>No matching skills.</p>
             </div>
@@ -155,7 +147,9 @@
           </div>
         </div>
       </section>
-    </template>
-    <noscript><main class="offline"><h1>NoodleDoStuff</h1><p>Enable JavaScript to enter the interactive lobby.</p><a href="assets/docs/portfolio-yu-kwan-yin-noodledostuff-2025.pdf">Portfolio PDF</a> · <a href="mailto:hello@noodledostuff.com">Contact</a></main></noscript>
+      </div>
+      <footer class="reader-foot"><a href="mailto:hello@noodledostuff.com">hello@noodledostuff.com</a><a href="links/">All links</a><a href="assets/portfolio.json" type="application/json">Portfolio JSON</a></footer>
+    </main>
+    <script src="assets/js/hud.js?v=lobby-14"></script>
   </body>
 </html>

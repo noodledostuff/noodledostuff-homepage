@@ -4,11 +4,13 @@
   "type": "module",
   "scripts": {
     "build": "node scripts/build.mjs",
+    "build:character": "node scripts/build-operator.mjs",
     "test": "node --test",
     "test:browser": "node tests/street-hud.browser.mjs",
     "test:loading": "node tests/street-loading.browser.mjs"
   },
   "devDependencies": {
-    "esbuild": "0.25.12"
+    "esbuild": "0.25.12",
+    "meshoptimizer": "0.20.0"
   }
 }

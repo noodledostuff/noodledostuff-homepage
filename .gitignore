@@ -6,5 +6,6 @@ Thumbs.db
 *.log
 
 node_modules/
+output/playwright/
 .impeccable/hook.cache.json
 .impeccable/design.json

@@ -8,7 +8,19 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://www.noodledostuff.com/" />
   </url>
   <url>
+    <loc>https://www.noodledostuff.com/zh-hk/</loc>
+    <xhtml:link rel="alternate" hreflang="en-HK" href="https://www.noodledostuff.com/" />
+    <xhtml:link rel="alternate" hreflang="zh-HK" href="https://www.noodledostuff.com/zh-hk/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.noodledostuff.com/" />
+  </url>
+  <url>
     <loc>https://www.noodledostuff.com/work.html</loc>
+    <xhtml:link rel="alternate" hreflang="en-HK" href="https://www.noodledostuff.com/work.html" />
+    <xhtml:link rel="alternate" hreflang="zh-HK" href="https://www.noodledostuff.com/zh-hk/work.html" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.noodledostuff.com/work.html" />
+  </url>
+  <url>
+    <loc>https://www.noodledostuff.com/zh-hk/work.html</loc>
     <xhtml:link rel="alternate" hreflang="en-HK" href="https://www.noodledostuff.com/work.html" />
     <xhtml:link rel="alternate" hreflang="zh-HK" href="https://www.noodledostuff.com/zh-hk/work.html" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://www.noodledostuff.com/work.html" />
@@ -20,13 +32,31 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://www.noodledostuff.com/skillset.html" />
   </url>
   <url>
+    <loc>https://www.noodledostuff.com/zh-hk/skillset.html</loc>
+    <xhtml:link rel="alternate" hreflang="en-HK" href="https://www.noodledostuff.com/skillset.html" />
+    <xhtml:link rel="alternate" hreflang="zh-HK" href="https://www.noodledostuff.com/zh-hk/skillset.html" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.noodledostuff.com/skillset.html" />
+  </url>
+  <url>
     <loc>https://www.noodledostuff.com/about.html</loc>
     <xhtml:link rel="alternate" hreflang="en-HK" href="https://www.noodledostuff.com/about.html" />
     <xhtml:link rel="alternate" hreflang="zh-HK" href="https://www.noodledostuff.com/zh-hk/about.html" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://www.noodledostuff.com/about.html" />
   </url>
   <url>
+    <loc>https://www.noodledostuff.com/zh-hk/about.html</loc>
+    <xhtml:link rel="alternate" hreflang="en-HK" href="https://www.noodledostuff.com/about.html" />
+    <xhtml:link rel="alternate" hreflang="zh-HK" href="https://www.noodledostuff.com/zh-hk/about.html" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.noodledostuff.com/about.html" />
+  </url>
+  <url>
     <loc>https://www.noodledostuff.com/contact.html</loc>
+    <xhtml:link rel="alternate" hreflang="en-HK" href="https://www.noodledostuff.com/contact.html" />
+    <xhtml:link rel="alternate" hreflang="zh-HK" href="https://www.noodledostuff.com/zh-hk/contact.html" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.noodledostuff.com/contact.html" />
+  </url>
+  <url>
+    <loc>https://www.noodledostuff.com/zh-hk/contact.html</loc>
     <xhtml:link rel="alternate" hreflang="en-HK" href="https://www.noodledostuff.com/contact.html" />
     <xhtml:link rel="alternate" hreflang="zh-HK" href="https://www.noodledostuff.com/zh-hk/contact.html" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://www.noodledostuff.com/contact.html" />

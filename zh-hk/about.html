@@ -3,83 +3,66 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <link rel="modulepreload" href="../assets/js/street-packet.js">
-    <script>
-      if ('DecompressionStream' in window && new URLSearchParams(location.search).get('scene') !== 'light') {
-        const models = new URL('../assets/models/',document.baseURI);
-        const threaded=window.Worker && window.OffscreenCanvas && window.createImageBitmap &&
-          HTMLCanvasElement.prototype.transferControlToOffscreen && matchMedia('(pointer:coarse)').matches;
-        if(threaded){
-          try {
-            const canvas=document.createElement('canvas'),offscreen=canvas.transferControlToOffscreen();
-            const worker=new Worker(new URL('../js/street-gpu.js?v=cleanup-1-stream',models),{name:'street-render'});
-            worker.onerror=event=>{window.streetRenderFailure=event.message || 'GPU worker failed to start';};
-            worker.postMessage({type:'warm',canvas:offscreen},[offscreen]);
-            window.streetWarmCanvas=canvas;
-            window.streetRenderWorker=worker;
-          }catch { /* Continue on the UI thread. */ }
-        }
-        if(!window.streetRenderWorker){
-          const gpu=document.createElement('script');
-          gpu.src=new URL('../js/street-gpu.js?v=cleanup-1-stream',models);
-          gpu.fetchPriority='high';
-          window.streetGPUReady=new Promise(resolve=>{gpu.onload=gpu.onerror=resolve;});
-          document.head.append(gpu);
-        }
-        window.streetRequests = new Map(['portrait-v9-start.glb.gz','hong-kong-street/Maps/opening-images-v3.bin',
-          'hong-kong-street/Maps/street-layout-v1.bin.gz','hong-kong-street/Maps/street-surfaces-v1.glb.gz',
-          'portrait-v9-geometry.bin.gz'].map(file => {
-          const url = new URL(file,models).href;
-          return [url,fetch(url).catch(() => null)];
-        }));
-      }
-    </script>
-    <script src="../assets/js/street-preload.js?v=stream-2"></script>
-    <script type="module" async data-street-boot src="../assets/js/street-boot.js?v=roof-1"></script>
-    <title>關於 | YU Kwan Yin Timothy</title>
-    <meta name="description" content="關於 YU Kwan Yin Timothy：香港技術總監、系統工程師、影像製作人、視覺特效師及製作科技軟件開發者。">
+    <script src="../assets/js/street-preload.js?v=lobby-14"></script>
+    <script type="module" async data-street-boot src="../assets/js/street-boot.js?v=roof-2"></script>
+    <title>Timothy Yu｜個人簡介及工作經驗 | 麵仔開工</title>
+    <meta name="description" content="我從現場音響、活動製作及電視特效入行，現於香港的 Imagine Division 及 innoneer.TV 擔任技術總監。">
     <link rel="canonical" href="https://www.noodledostuff.com/zh-hk/about.html">
     <meta property="og:type" content="profile">
-    <meta property="og:site_name" content="NoodleDoStuff">
-    <meta property="og:title" content="關於 | YU Kwan Yin Timothy">
-    <meta property="og:description" content="技術總監、系統工程師與影像製作人，工作橫跨虛擬製作、現場系統及創作軟件。">
+    <meta property="og:site_name" content="麵仔開工">
+    <meta property="og:title" content="Timothy Yu｜個人簡介及工作經驗 | 麵仔開工">
+    <meta property="og:description" content="我從現場音響、活動製作及電視特效入行，現於香港的 Imagine Division 及 innoneer.TV 擔任技術總監。">
     <meta property="og:url" content="https://www.noodledostuff.com/zh-hk/about.html">
     <meta property="og:image" content="https://www.noodledostuff.com/assets/media/portfolio/about-camera-operator.jpg">
     <meta name="twitter:card" content="summary_large_image">
-    <link rel="icon" href="../assets/portfolio-mark.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="../assets/css/site.css">
+    <link rel="icon" href="../assets/portfolio-favicon.svg?v=mien-3" type="image/svg+xml">
+    <link rel="stylesheet" href="../assets/css/site.css?v=brand-4">
     <link rel="alternate" hreflang="en-HK" href="https://www.noodledostuff.com/about.html">
     <link rel="alternate" hreflang="zh-HK" href="https://www.noodledostuff.com/zh-hk/about.html">
     <link rel="alternate" hreflang="x-default" href="https://www.noodledostuff.com/about.html">
-    <link rel="stylesheet" href="../assets/css/lobby.css?v=cleanup-1">
+    <link rel="stylesheet" href="../assets/css/lobby.css?v=lobby-14">
     <script src="../assets/js/skill-meta.js" defer></script>
-    <script src="../assets/js/site.js" defer></script>
-    <script src="../assets/js/lobby.js?v=cleanup-1" defer></script>
-    <link rel="modulepreload" fetchpriority="high" href="../assets/js/street-runtime.js?v=cleanup-1-stream">
-    <script type="module" src="../assets/js/street-view.js?v=cleanup-1-stream"></script>
+    <script src="../assets/js/site.js?v=reader-1" defer></script>
+    <script src="../assets/js/lobby.js?v=lobby-14" defer></script>
+    <script type="module" src="../assets/js/street-view.js?v=lobby-14"></script>
+    <meta property="og:locale" content="zh_HK">
+    <meta property="og:locale:alternate" content="en_HK">
+    <meta name="author" content="YU Kwan Yin Timothy">
+    <script type="application/ld+json">
+      {"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://www.noodledostuff.com/#website","name":"NoodleDoStuff","alternateName":"麵仔開工","url":"https://www.noodledostuff.com/"},{"@type":"Person","@id":"https://www.noodledostuff.com/#timothy-yu","name":"YU Kwan Yin Timothy","alternateName":["Timothy Yu","NoodleDoStuff","麵仔開工"],"url":"https://www.noodledostuff.com/about.html","jobTitle":["Technical Director","Filmmaker"],"sameAs":["https://github.com/noodledostuff"]},{"@type":"ProfilePage","@id":"https://www.noodledostuff.com/zh-hk/about.html#page","name":"Timothy Yu｜個人簡介及工作經驗","url":"https://www.noodledostuff.com/zh-hk/about.html","inLanguage":"zh-HK","description":"我從現場音響、活動製作及電視特效入行，現於香港的 Imagine Division 及 innoneer.TV 擔任技術總監。","image":"https://www.noodledostuff.com/assets/media/portfolio/about-camera-operator.jpg","isPartOf":{"@id":"https://www.noodledostuff.com/#website"},"about":{"@id":"https://www.noodledostuff.com/#timothy-yu"},"mainEntity":{"@id":"https://www.noodledostuff.com/#timothy-yu"}}]}
+    </script>
   </head>
-  <body class="game-page">
-    <main id="main" class="rooftop" data-pose="turn" data-entry="story" aria-label="旺角街景大廳"></main>
-    <script src="../assets/js/hud.js?v=cleanup-1"></script>
-    <template id="record-source">
+  <body class="reading-page">
+    <main id="main" data-entry="story">
+      <header class="reader-head">
+        <a class="reader-brand" href="./"><img src="../assets/portfolio-mark.svg?v=mien-3" alt="" width="44" height="42"><img src="../assets/mien/stencil-zh.svg" alt="麵仔開工" height="24"></a>
+        <a href="../about.html" lang="en-HK">English</a>
+        <a class="enter-scene" href="about.html">3D 模式</a>
+        <nav aria-label="作品集">
+          <a href="./">首頁</a>
+          <a href="work.html">作品</a>
+          <a href="skillset.html">技能</a>
+          <a href="about.html" aria-current="page">簡介</a>
+          <a href="contact.html">聯絡</a>
+        </nav>
+      </header>
       <section class="hero hero--compact">
         <div class="hero-inner">
-          <p class="eyebrow">關於</p>
-          <h1>技術總監、系統工程師與影像製作人。</h1>
-          <p class="hero-copy">我是 Timothy Yu，也有很多人叫我 Noodle；一個有十多年經驗的技術型創作者，負責把攝影機、製作棚、即時引擎、活動系統和軟件接成可運作的製作流程。</p>
+          <h1>Timothy Yu</h1>
+          <p class="hero-copy">我從現場音響、活動製作及電視特效入行，現於香港的 Imagine Division 及 innoneer.TV 擔任技術總監。</p>
         </div>
       </section>
-
+      <div id="record-source">
       <section class="section" aria-labelledby="summary-title">
         <div class="section-inner split">
           <div class="split-copy">
             <p class="eyebrow">簡介</p>
-            <h2 id="summary-title">技術指導及製作系統。</h2>
-            <p>我建立的製作系統需要承受真實限制：由零開始搭建 LED 製作棚、在有限預算下為 VTuber 製作虛擬演唱會、開發擴增實境／混合實境教學工具，以及把即時渲染、生成式 AI 和敘事接成可操作的流程。</p>
-            <p>不在測試硬件或寫程式的時候，我多半都在試新流程，或者協助電影、教育、互動技術、活動製作及軟件團隊把想法變成能運作的系統。</p>
+            <h2 id="summary-title">從現場音響到虛擬影棚</h2>
+            <p>我是 Timothy Yu，大家都叫我麵仔。入行十多年，由吊裝 LED 屏幕到校準攝影機追蹤，我的工作是讓鏡頭移動時，虛擬場景的透視依然準確。</p>
+            <p>在 Imagine Division，我負責搭建影棚和互動裝置。在 innoneer.TV，我把動作捕捉、虛擬攝影機和串流系統接起來，讓表演者以虛擬角色的身分直播。</p>
           </div>
           <figure class="media-frame">
-            <img src="../assets/media/portfolio/about-camera-operator-800.jpg" srcset="../assets/media/portfolio/about-camera-operator-480.jpg 480w, ../assets/media/portfolio/about-camera-operator-800.jpg 800w" sizes="(min-width: 760px) 50vw, 100vw" alt="YU Kwan Yin Timothy 在片場的攝影機旁工作" width="800" height="533">
+            <img src="../assets/media/portfolio/about-camera-operator-800.jpg" srcset="../assets/media/portfolio/about-camera-operator-480.jpg 480w, ../assets/media/portfolio/about-camera-operator-800.jpg 800w" sizes="(min-width: 760px) 50vw, 100vw" alt="YU Kwan Yin Timothy 在片場的攝影機旁工作" width="800" height="533" loading="lazy">
             <figcaption class="caption">片場攝影工作。</figcaption>
           </figure>
         </div>
@@ -88,14 +71,14 @@
       <section class="section section--surface" aria-labelledby="timeline-title">
         <div class="section-inner">
           <div class="section-heading">
-            <h2 id="timeline-title">經驗概要。</h2>
-            <p>由活動製作、電視視覺特效、教育科技，到虛擬製作及軟件架構的主要經歷。</p>
+            <h2 id="timeline-title">工作經驗</h2>
+            <p>自 2015 年起在香港參與的製作及技術工作。</p>
           </div>
           <div class="timeline">
             <article class="timeline-item">
               <time>2020 至今</time>
               <h3>技術總監，Imagine Division Limited</h3>
-              <p>建立 LED ICVFX 製作棚基建、互動活動體驗、虛擬製作流程及跨媒體製作系統。</p>
+              <p>搭建 LED 鏡內視覺特效影棚，為現場活動設計互動裝置。</p>
             </article>
             <article class="timeline-item">
               <time>2023 至今</time>
@@ -103,17 +86,17 @@
               <p>為虛擬藝人及棚內製作設計動作捕捉、虛擬演唱會及即時串流流程。</p>
             </article>
             <article class="timeline-item">
-              <time>2022 - 2024</time>
+              <time>2022 – 2024</time>
               <h3>系統架構師 / 系統分析師，HealthMutual Group</h3>
               <p>設計 AI 驅動保險理賠軟件，並為受規管商業環境建立可延伸的基礎軟件架構。</p>
             </article>
             <article class="timeline-item">
-              <time>2021 - 2022</time>
+              <time>2021 – 2022</time>
               <h3>研究助理，香港城市大學</h3>
               <p>開發擴增實境／混合實境（AR/MR）教學工具，支援化學教學、學生項目及教育媒體流程。</p>
             </article>
             <article class="timeline-item">
-              <time>2015 - 2019</time>
+              <time>2015 – 2019</time>
               <h3>活動、音響及視覺特效角色</h3>
               <p>在電競活動、電視視覺特效、場地技術及現場音響工程中累積基礎，再集中發展虛擬製作。</p>
             </article>
@@ -124,8 +107,8 @@
       <section class="section" aria-labelledby="skills-title">
         <div class="section-inner">
           <div class="section-heading">
-            <h2 id="skills-title">技能地圖。</h2>
-            <p>常用工具及工作範圍的簡潔整理。</p>
+            <h2 id="skills-title">片場與後期工具</h2>
+            <p>以下是我用於拍攝、現場控制及軟件開發的工具。</p>
           </div>
           <div class="grid grid--3">
             <article class="feature">
@@ -143,7 +126,9 @@
           </div>
         </div>
       </section>
-    </template>
-    <noscript><main class="offline"><h1>NoodleDoStuff</h1><p>請啟用 JavaScript 進入互動大廳。</p><a href="../assets/docs/portfolio-yu-kwan-yin-noodledostuff-2025.pdf">作品集</a> · <a href="mailto:hello@noodledostuff.com">Contact</a></main></noscript>
+      </div>
+      <footer class="reader-foot"><a href="mailto:hello@noodledostuff.com">hello@noodledostuff.com</a><a href="links/">個人連結</a><a href="../assets/portfolio.json" type="application/json">作品集 JSON</a></footer>
+    </main>
+    <script src="../assets/js/hud.js?v=lobby-14"></script>
   </body>
 </html>

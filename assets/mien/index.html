@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>麵 · Logo pairings — NoodleDoStuff</title>
+  <link rel="icon" href="../portfolio-favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="studies.css?v=type-1">
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Logo pairings</h1>
+      <div class="tools">
+        <button id="language" lang="zh-HK">繁中</button>
+        <button id="swap" aria-pressed="false">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M1 6h17l-4-4M19 14H2l4 4"/></svg>
+          Swap lettering
+        </button>
+        <button id="paper" aria-pressed="false"><i></i> Light</button>
+      </div>
+    </header>
+    <div class="options" role="group" aria-label="Choose a mark">
+      <label>
+        <input type="radio" name="mark" value="a" aria-label="A · Stencil" checked>
+        <span class="name"><b>A</b> Stencil</span>
+        <span class="lockup">
+          <img class="symbol" src="a-stencil.svg" alt="">
+          <img class="word" src="stencil-en.svg" alt="NoodleDoStuff">
+        </span>
+        <span class="scene">
+          <img src="stencil-title.svg" alt="Timothy Yu">
+          <span>Technical Director &amp; Filmmaker</span>
+        </span>
+      </label>
+      <label class="extra">
+        <input type="radio" name="mark" value="b" aria-label="B · Shield">
+        <span class="name"><b>B</b> Shield</span>
+        <span class="lockup">
+          <img class="symbol" src="b-shield.svg" alt="">
+        </span>
+      </label>
+      <label>
+        <input type="radio" name="mark" value="c" aria-label="C · Circuit">
+        <span class="name"><b>C</b> Circuit</span>
+        <span class="lockup">
+          <img class="symbol" src="c-circuit.svg" alt="">
+          <img class="word" src="circuit-en.svg" alt="NoodleDoStuff">
+        </span>
+        <span class="scene">
+          <img src="circuit-title.svg" alt="Timothy Yu">
+          <span>Technical Director &amp; Filmmaker</span>
+        </span>
+      </label>
+      <label class="extra">
+        <input type="radio" name="mark" value="d" aria-label="D · Slash">
+        <span class="name"><b>D</b> Slash</span>
+        <span class="lockup">
+          <img class="symbol" src="d-slash.svg" alt="">
+        </span>
+      </label>
+    </div>
+    <section class="signatures" aria-label="Header previews" hidden>
+      <div><img class="symbol" src="a-stencil.svg" alt=""><img class="word" src="stencil-en.svg" alt="NoodleDoStuff"></div>
+      <div lang="zh-HK"><img class="symbol" src="a-stencil.svg" alt=""><img class="word" src="stencil-zh.svg" alt="麵仔開工"></div>
+    </section>
+    <footer>
+      <button id="other">All four marks</button>
+      <output aria-live="polite">A / Stencil</output>
+      <a href="a-stencil.svg" download>Save SVG
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1v12m-5-5 5 5 5-5M2 13v5h16v-5"/></svg>
+      </a>
+      <button id="preview">Preview in lobby
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 18 18 2M4 2h14v14"/></svg>
+      </button>
+    </footer>
+  </main>
+  <dialog aria-label="Lobby preview">
+    <form method="dialog">
+      <button>‹ Back</button>
+      <nav aria-label="Switch preview">
+        <button type="button" aria-label="A · Stencil">A</button>
+        <button type="button" class="extra" aria-label="B · Shield">B</button>
+        <button type="button" aria-label="C · Circuit">C</button>
+        <button type="button" class="extra" aria-label="D · Slash">D</button>
+      </nav>
+      <button type="button" id="swapLive" aria-pressed="false">Swap lettering</button>
+    </form>
+    <iframe title="Portfolio lobby"></iframe>
+  </dialog>
+  <script src="studies.js?v=type-2"></script>
+</body>
+</html>

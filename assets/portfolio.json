@@ -1,0 +1,266 @@
+{
+  "languages": {
+    "en-HK": {
+      "index": {
+        "name": "Timothy Yu | Hong Kong Technical Director & Filmmaker",
+        "url": "https://www.noodledostuff.com/",
+        "description": "I’m Timothy Yu, a technical director and filmmaker in Hong Kong. I build LED stages, bring virtual performers to live shows and shoot music videos."
+      },
+      "about": {
+        "name": "Timothy Yu | Profile & experience",
+        "url": "https://www.noodledostuff.com/about.html",
+        "description": "I started in live sound, events and television VFX. Today I lead technical production at Imagine Division and innoneer.TV in Hong Kong."
+      },
+      "work": {
+        "name": "Timothy Yu | Virtual production, live shows & film",
+        "url": "https://www.noodledostuff.com/work.html",
+        "description": "Explore my work on LED stages, motion capture, camera and lighting, live events and teaching, plus four music videos.",
+        "projects": [
+          {
+            "name": "Building an LED virtual stage",
+            "url": "https://www.noodledostuff.com/work.html#vp-title"
+          },
+          {
+            "name": "Bringing virtual performers on stage",
+            "url": "https://www.noodledostuff.com/work.html#mocap-title"
+          },
+          {
+            "name": "Camera, lighting and post",
+            "url": "https://www.noodledostuff.com/work.html#film-title"
+          },
+          {
+            "name": "Running a live show",
+            "url": "https://www.noodledostuff.com/work.html#event-title"
+          },
+          {
+            "name": "Teaching film and interactive media",
+            "url": "https://www.noodledostuff.com/work.html#learn-title"
+          },
+          {
+            "name": "Parallel Phantasia",
+            "url": "https://www.noodledostuff.com/work.html#project-parallel-phantasia"
+          },
+          {
+            "name": "Dopamine",
+            "url": "https://www.noodledostuff.com/work.html#project-dopamine"
+          },
+          {
+            "name": "Stellar Stellar",
+            "url": "https://www.noodledostuff.com/work.html#project-stellar-stellar"
+          },
+          {
+            "name": "Angela Pang",
+            "url": "https://www.noodledostuff.com/work.html#project-angela-pang-growth"
+          }
+        ]
+      },
+      "skillset": {
+        "name": "Timothy Yu | Production tools & technical skills",
+        "url": "https://www.noodledostuff.com/skillset.html",
+        "description": "See how I use Unreal Engine, camera tracking, motion capture, editing software and code on set and in the control room.",
+        "tools": [
+          "Unreal Engine",
+          "nDisplay",
+          "LED Walls",
+          "Camera Tracking",
+          "Lens Calibration",
+          "OCIO",
+          "Timecode & Genlock",
+          "LiveLink",
+          "NDI",
+          "Blackmagic Ultimatte",
+          "Blackmagic DeckLink",
+          "Spout",
+          "Rokoko",
+          "CHINGMU",
+          "AI Visual Mocap",
+          "Virtual Camera",
+          "LiveLink Face",
+          "MetaHuman",
+          "DaVinci Resolve",
+          "Adobe Premiere Pro",
+          "Adobe After Effects",
+          "Photoshop",
+          "Illustrator",
+          "Fusion",
+          "Blender",
+          "Lightroom",
+          "Camera Operation & Lighting",
+          "Resolume Arena",
+          "vMix",
+          "HiRender",
+          "Projection Mapping",
+          "Dante",
+          "Sonobus",
+          "Avolites",
+          "DMX",
+          "TouchDesigner",
+          "Unity",
+          "SteamVR / Vive",
+          "Go",
+          "C++",
+          "JavaScript",
+          "Python",
+          "C#",
+          "Linux CLI",
+          "Networking",
+          "Docker",
+          "Proxmox",
+          "TrueNAS",
+          "Git / Perforce",
+          "ComfyUI",
+          "Stable Diffusion / Flux",
+          "Kling",
+          "LLMs",
+          "Agentic Development"
+        ]
+      },
+      "contact": {
+        "name": "Contact Timothy Yu | Portfolio & CV",
+        "url": "https://www.noodledostuff.com/contact.html",
+        "description": "Email me about a shoot, a live show or a technical brief. You can also download my portfolio and CV or browse my code on GitHub."
+      }
+    },
+    "zh-HK": {
+      "index": {
+        "name": "Timothy Yu｜香港技術總監及影像創作人",
+        "url": "https://www.noodledostuff.com/zh-hk/",
+        "description": "我是 Timothy Yu，香港技術總監及影像創作人。我搭建 LED 虛擬影棚，為虛擬藝人設計現場演出系統，亦參與音樂錄像拍攝。"
+      },
+      "about": {
+        "name": "Timothy Yu｜個人簡介及工作經驗",
+        "url": "https://www.noodledostuff.com/zh-hk/about.html",
+        "description": "我從現場音響、活動製作及電視特效入行，現於香港的 Imagine Division 及 innoneer.TV 擔任技術總監。"
+      },
+      "work": {
+        "name": "Timothy Yu｜虛擬製作、現場演出及影像作品",
+        "url": "https://www.noodledostuff.com/zh-hk/work.html",
+        "description": "從 LED 影棚、動作捕捉、攝影燈光到現場演出及教學，了解我在各個製作環節的工作，並瀏覽四部音樂錄像。",
+        "projects": [
+          {
+            "name": "搭建 LED 虛擬影棚",
+            "url": "https://www.noodledostuff.com/zh-hk/work.html#vp-title"
+          },
+          {
+            "name": "讓虛擬藝人登上舞台",
+            "url": "https://www.noodledostuff.com/zh-hk/work.html#mocap-title"
+          },
+          {
+            "name": "攝影、燈光與後期製作",
+            "url": "https://www.noodledostuff.com/zh-hk/work.html#film-title"
+          },
+          {
+            "name": "現場演出的影音控制",
+            "url": "https://www.noodledostuff.com/zh-hk/work.html#event-title"
+          },
+          {
+            "name": "影像製作與互動教學",
+            "url": "https://www.noodledostuff.com/zh-hk/work.html#learn-title"
+          },
+          {
+            "name": "平行幻想",
+            "url": "https://www.noodledostuff.com/zh-hk/work.html#project-parallel-phantasia"
+          },
+          {
+            "name": "戀愛禁止",
+            "url": "https://www.noodledostuff.com/zh-hk/work.html#project-dopamine"
+          },
+          {
+            "name": "Stellar Stellar",
+            "url": "https://www.noodledostuff.com/zh-hk/work.html#project-stellar-stellar"
+          },
+          {
+            "name": "彭家麗",
+            "url": "https://www.noodledostuff.com/zh-hk/work.html#project-angela-pang-growth"
+          }
+        ]
+      },
+      "skillset": {
+        "name": "Timothy Yu｜製作工具及技術",
+        "url": "https://www.noodledostuff.com/zh-hk/skillset.html",
+        "description": "了解我如何在片場及控制室運用 Unreal Engine、攝影機追蹤、動作捕捉、剪接軟件及程式設計。",
+        "tools": [
+          "Unreal Engine",
+          "nDisplay",
+          "LED Walls",
+          "Camera Tracking",
+          "Lens Calibration",
+          "OCIO",
+          "Timecode & Genlock",
+          "LiveLink",
+          "NDI",
+          "Blackmagic Ultimatte",
+          "Blackmagic DeckLink",
+          "Spout",
+          "Rokoko",
+          "CHINGMU",
+          "AI Visual Mocap",
+          "Virtual Camera",
+          "LiveLink Face",
+          "MetaHuman",
+          "DaVinci Resolve",
+          "Adobe Premiere Pro",
+          "Adobe After Effects",
+          "Photoshop",
+          "Illustrator",
+          "Fusion",
+          "Blender",
+          "Lightroom",
+          "Camera Operation & Lighting",
+          "Resolume Arena",
+          "vMix",
+          "HiRender",
+          "Projection Mapping",
+          "Dante",
+          "Sonobus",
+          "Avolites",
+          "DMX",
+          "TouchDesigner",
+          "Unity",
+          "SteamVR / Vive",
+          "Go",
+          "C++",
+          "JavaScript",
+          "Python",
+          "C#",
+          "Linux CLI",
+          "Networking",
+          "Docker",
+          "Proxmox",
+          "TrueNAS",
+          "Git / Perforce",
+          "ComfyUI",
+          "Stable Diffusion / Flux",
+          "Kling",
+          "LLMs",
+          "Agentic Development"
+        ]
+      },
+      "contact": {
+        "name": "聯絡 Timothy Yu｜作品集及履歷",
+        "url": "https://www.noodledostuff.com/zh-hk/contact.html",
+        "description": "如有拍攝、演出或技術製作計劃，歡迎電郵聯絡我。你亦可以下載作品集和履歷，或到 GitHub 查看我的程式碼。"
+      }
+    }
+  },
+  "person": {
+    "name": "YU Kwan Yin Timothy",
+    "alternateName": [
+      "Timothy Yu",
+      "NoodleDoStuff",
+      "麵仔開工"
+    ],
+    "jobTitle": [
+      "Technical Director",
+      "Filmmaker"
+    ],
+    "email": "hello@noodledostuff.com",
+    "sameAs": [
+      "https://github.com/noodledostuff"
+    ]
+  },
+  "documents": [
+    "https://www.noodledostuff.com/assets/docs/portfolio-yu-kwan-yin-noodledostuff-2025.pdf",
+    "https://www.noodledostuff.com/assets/docs/cv-yu-kwan-yin.pdf"
+  ]
+}

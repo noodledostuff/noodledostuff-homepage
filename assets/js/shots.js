@@ -17,8 +17,8 @@ const views = {lean:[1.25,2.40,-.26], gaze:[1.37,1.97,.21], rear:[1.20,2.85,-1.6
 
 // Aim height, distance, azimuth, elevation and vertical field of view at the crossing.
 const lobbyAngles = [
-  [1.06,2.52,-.05,-.02,56],
-  [1.22,2.30,.62,.10,47],
+  [1.32,1.85,-.14,.025,39],
+  [1.24,2.30,.54,.10,47],
   [.91,3.35,2.48,Math.PI/4,49],
   [1.29,2.22,.80,-.09,43],
   [1.04,3.15,-.68,.25,51],

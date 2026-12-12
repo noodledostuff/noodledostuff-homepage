@@ -3,97 +3,65 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <link rel="modulepreload" href="assets/js/street-packet.js">
-    <script>
-      if ('DecompressionStream' in window && new URLSearchParams(location.search).get('scene') !== 'light') {
-        const models = new URL('assets/models/',document.baseURI);
-        const threaded=window.Worker && window.OffscreenCanvas && window.createImageBitmap &&
-          HTMLCanvasElement.prototype.transferControlToOffscreen && matchMedia('(pointer:coarse)').matches;
-        if(threaded){
-          try {
-            const canvas=document.createElement('canvas'),offscreen=canvas.transferControlToOffscreen();
-            const worker=new Worker(new URL('../js/street-gpu.js?v=cleanup-1-stream',models),{name:'street-render'});
-            worker.onerror=event=>{window.streetRenderFailure=event.message || 'GPU worker failed to start';};
-            worker.postMessage({type:'warm',canvas:offscreen},[offscreen]);
-            window.streetWarmCanvas=canvas;
-            window.streetRenderWorker=worker;
-          }catch { /* Continue on the UI thread. */ }
-        }
-        if(!window.streetRenderWorker){
-          const gpu=document.createElement('script');
-          gpu.src=new URL('../js/street-gpu.js?v=cleanup-1-stream',models);
-          gpu.fetchPriority='high';
-          window.streetGPUReady=new Promise(resolve=>{gpu.onload=gpu.onerror=resolve;});
-          document.head.append(gpu);
-        }
-        const aspect=innerWidth/innerHeight;
-        window.streetEntry=!!window.Worker && !location.hash && aspect>=.4 && aspect<=8/3 &&
-          !navigator.connection?.saveData && !matchMedia('(prefers-reduced-data: reduce)').matches;
-        const layout=window.streetEntry?'street-entry-v1.bin.gz':'street-layout-v1.bin.gz';
-        window.streetRequests = new Map(['portrait-v9-start.glb.gz','hong-kong-street/Maps/opening-images-v3.bin',
-          'hong-kong-street/Maps/'+layout,'hong-kong-street/Maps/street-surfaces-v1.glb.gz',
-          'portrait-v9-geometry.bin.gz'].map(file => {
-          const url = new URL(file,models).href;
-          return [url,fetch(url).catch(() => null)];
-        }));
-      }
-    </script>
-    <script src="assets/js/street-preload.js?v=stream-2"></script>
-    <script type="module" async data-street-boot src="assets/js/street-boot.js?v=roof-1"></script>
-    <title>YU Kwan Yin Timothy | NoodleDoStuff</title>
-    <meta name="description" content="Hong Kong technical director and filmmaker building virtual production stages, real-time artist pipelines, live production systems and creative software.">
+    <script data-home src="assets/js/street-preload.js?v=lobby-14"></script>
+    <script type="module" async data-street-boot src="assets/js/street-boot.js?v=roof-2"></script>
+    <title>Timothy Yu | Hong Kong Technical Director &amp; Filmmaker | NoodleDoStuff</title>
+    <meta name="description" content="I’m Timothy Yu, a technical director and filmmaker in Hong Kong. I build LED stages, bring virtual performers to live shows and shoot music videos.">
+    <link rel="alternate" type="application/json" href="assets/portfolio.json" title="Portfolio index">
     <link rel="canonical" href="https://www.noodledostuff.com/">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="NoodleDoStuff">
-    <meta property="og:title" content="YU Kwan Yin Timothy | NoodleDoStuff">
-    <meta property="og:description" content="Technical direction, virtual production, real-time systems, filmmaking and creative software by YU Kwan Yin Timothy.">
+    <meta property="og:title" content="Timothy Yu | Hong Kong Technical Director &amp; Filmmaker | NoodleDoStuff">
+    <meta property="og:description" content="I’m Timothy Yu, a technical director and filmmaker in Hong Kong. I build LED stages, bring virtual performers to live shows and shoot music videos.">
     <meta property="og:url" content="https://www.noodledostuff.com/">
     <meta property="og:image" content="https://www.noodledostuff.com/assets/media/portfolio/cover-led-stage.jpg">
     <meta name="twitter:card" content="summary_large_image">
-    <link rel="icon" href="assets/portfolio-mark.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="assets/css/site.css">
+    <link rel="icon" href="assets/portfolio-favicon.svg?v=mien-3" type="image/svg+xml">
+    <link rel="stylesheet" href="assets/css/site.css?v=brand-4">
     <link rel="alternate" hreflang="zh-HK" href="https://www.noodledostuff.com/zh-hk/">
     <link rel="alternate" hreflang="en-HK" href="https://www.noodledostuff.com/">
     <link rel="alternate" hreflang="x-default" href="https://www.noodledostuff.com/">
-    <script type="application/ld+json">
-      {
-        "@context": "https://schema.org",
-        "@type": "Person",
-        "name": "YU Kwan Yin Timothy",
-        "alternateName": "NoodleDoStuff",
-        "url": "https://www.noodledostuff.com/",
-        "image": "https://www.noodledostuff.com/assets/media/camera-operator-portrait.jpg",
-        "jobTitle": ["Technical Director", "Systems Engineer", "Filmmaker", "VFX Artist", "Software Developer"],
-        "email": "mailto:hello@noodledostuff.com",
-        "sameAs": ["https://github.com/noodledostuff"]
-      }
-    </script>
-    <link rel="stylesheet" href="assets/css/lobby.css?v=cleanup-1">
+    <link rel="stylesheet" href="assets/css/lobby.css?v=lobby-14">
     <script src="assets/js/skill-meta.js" defer></script>
-    <script src="assets/js/site.js" defer></script>
-    <script src="assets/js/lobby.js?v=cleanup-1" defer></script>
-    <link rel="modulepreload" fetchpriority="high" href="assets/js/street-runtime.js?v=cleanup-1-stream">
-    <script type="module" src="assets/js/street-view.js?v=cleanup-1-stream"></script>
+    <script src="assets/js/site.js?v=reader-1" defer></script>
+    <script src="assets/js/lobby.js?v=lobby-14" defer></script>
+    <script type="module" src="assets/js/street-view.js?v=lobby-14"></script>
+    <meta property="og:locale" content="en_HK">
+    <meta property="og:locale:alternate" content="zh_HK">
+    <meta name="author" content="YU Kwan Yin Timothy">
+    <script type="application/ld+json">
+      {"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://www.noodledostuff.com/#website","name":"NoodleDoStuff","alternateName":"麵仔開工","url":"https://www.noodledostuff.com/"},{"@type":"Person","@id":"https://www.noodledostuff.com/#timothy-yu","name":"YU Kwan Yin Timothy","alternateName":["Timothy Yu","NoodleDoStuff","麵仔開工"],"url":"https://www.noodledostuff.com/about.html","jobTitle":["Technical Director","Filmmaker"],"sameAs":["https://github.com/noodledostuff"]},{"@type":"WebPage","@id":"https://www.noodledostuff.com/#page","name":"Timothy Yu | Hong Kong Technical Director & Filmmaker","url":"https://www.noodledostuff.com/","inLanguage":"en-HK","description":"I’m Timothy Yu, a technical director and filmmaker in Hong Kong. I build LED stages, bring virtual performers to live shows and shoot music videos.","image":"https://www.noodledostuff.com/assets/media/portfolio/cover-led-stage.jpg","isPartOf":{"@id":"https://www.noodledostuff.com/#website"},"about":{"@id":"https://www.noodledostuff.com/#timothy-yu"},"mainEntity":{"@id":"https://www.noodledostuff.com/#timothy-yu"}}]}
+    </script>
   </head>
-  <body class="game-page">
-    <main id="main" class="rooftop" data-pose="turn" data-entry="lobby" aria-label="Mong Kok Main street lobby"></main>
-    <script src="assets/js/hud.js?v=cleanup-1"></script>
-    <template id="record-source"><section class="section section--tight" aria-labelledby="impact-title">
+  <body class="reading-page">
+    <main id="main" data-entry="lobby">
+      <header class="reader-head">
+        <a class="reader-brand" href="./"><img src="assets/portfolio-mark.svg?v=mien-3" alt="" width="44" height="42"><img src="assets/mien/stencil-en.svg" alt="NoodleDoStuff" height="24"></a>
+        <a href="zh-hk/" lang="zh-HK">繁中</a>
+        <a class="enter-scene" href="./">3D view</a>
+        <nav aria-label="Portfolio">
+          <a href="./" aria-current="page">Home</a>
+          <a href="work.html">Projects</a>
+          <a href="skillset.html">Skills</a>
+          <a href="about.html">Profile</a>
+          <a href="contact.html">Contact</a>
+        </nav>
+      </header>
+      <section class="hero hero--compact">
+        <div class="hero-inner">
+          <h1>Timothy Yu</h1>
+          <p class="hero-copy">I’m Timothy Yu, a technical director and filmmaker in Hong Kong. I build LED stages, bring virtual performers to live shows and shoot music videos.</p>
+          <div class="reader-jump"><a href="work.html">View projects</a><a href="contact.html">Contact & CV</a></div>
+        </div>
+      </section>
+      <div id="record-source">
+      <section class="section section--tight" aria-labelledby="impact-title">
         <div class="section-inner">
           <h2 class="sr-only" id="impact-title">Impact summary</h2>
           <div class="stat-grid">
-            <div class="stat">
-              <strong>10+</strong>
-              <span>years across media, event production, virtual production, software and interactive systems.</span>
-            </div>
-            <div class="stat">
-              <strong>2021</strong>
-              <span>built one of Hong Kong's early LED ICVFX stages, from panel scouting and rigging through Unreal Engine, nDisplay and camera workflow.</span>
-            </div>
-            <div class="stat">
-              <strong>Hybrid</strong>
-              <span>creative direction backed by systems engineering, software, networking and show operations.</span>
-            </div>
+            <div class="stat"><strong>10+</strong><span>years in film, live events and production technology</span></div>
+            <div class="stat"><strong>2021</strong><span>built an LED virtual stage in Hong Kong</span></div>
+            <div class="stat"><strong>HKT</strong><span>based in Hong Kong, UTC+8</span></div>
           </div>
         </div>
       </section>
@@ -101,8 +69,8 @@
       <section class="section section--surface" aria-labelledby="practice-title">
         <div class="section-inner">
           <div class="section-heading">
-            <h2 id="practice-title">A technical creative practice.</h2>
-            <p>My work sits between image-making and infrastructure: the visible frame matters, but so do tracking, sync, latency, color, control rooms and the people operating the show.</p>
+            <h2 id="practice-title">How I work</h2>
+            <p>On a shoot I watch how the background follows the lens. At a concert I watch how quickly a gesture reaches the screen. Those details guide what I build.</p>
           </div>
           <div class="grid grid--3">
             <article class="feature">
@@ -140,10 +108,10 @@
         <div class="section-inner split">
           <div class="split-copy">
             <p class="eyebrow">Virtual production</p>
-            <h2 id="stage-title">Built from the stage floor up.</h2>
-            <p>I researched high-resolution LED panels, handled the physical build, configured render nodes and networking, then connected Unreal Engine, nDisplay, tracking and lens calibration into a usable stage workflow.</p>
-            <p>That practical mix of film, event engineering and software is the through-line of my production work.</p>
-            <a class="button" href="work.html">Explore the portfolio</a>
+            <h2 id="stage-title">Building an LED stage in Hong Kong</h2>
+            <p>In 2021 I helped build one of Hong Kong’s early stages for in-camera visual effects (ICVFX). I tested LED panels, rigged the wall and set up the network and render nodes.</p>
+            <p>With the lens calibrated and tracking connected to Unreal Engine, the background could move with the camera.</p>
+            <a class="button" href="work.html#vp-title">See how the stage works</a>
           </div>
           <figure class="media-frame">
             <img src="assets/media/portfolio/virtual-production-led-stage-800.jpg" srcset="assets/media/portfolio/virtual-production-led-stage-480.jpg 480w, assets/media/portfolio/virtual-production-led-stage-800.jpg 800w" sizes="(min-width: 760px) 50vw, 100vw" alt="Person standing inside a curved LED virtual production volume" width="800" height="533" loading="lazy">
@@ -155,8 +123,8 @@
       <section class="section section--surface" aria-labelledby="selected-title">
         <div class="section-inner">
           <div class="section-heading">
-            <h2 id="selected-title">Selected work areas.</h2>
-            <p>Representative work from the portfolio, grouped around the production problems solved.</p>
+            <h2 id="selected-title">More work</h2>
+            <p>See how the same tools carry over to concerts, film sets and live events.</p>
           </div>
           <div class="grid grid--3">
             <article class="work-card">
@@ -186,14 +154,9 @@
           </div>
         </div>
       </section>
-
-      <section class="section quote-band" aria-labelledby="quote-title">
-        <div class="section-inner">
-          <blockquote id="quote-title">"The work is never only the image or only the system. The job is to make both reliable enough for people to create with confidence."</blockquote>
-          <cite>NoodleDoStuff portfolio direction</cite>
-        </div>
-      </section>
-    </template>
-    <noscript><main class="offline"><h1>NoodleDoStuff</h1><p>Enable JavaScript to enter the interactive lobby.</p><a href="assets/docs/portfolio-yu-kwan-yin-noodledostuff-2025.pdf">Portfolio PDF</a> · <a href="mailto:hello@noodledostuff.com">Contact</a></main></noscript>
+      </div>
+      <footer class="reader-foot"><a href="mailto:hello@noodledostuff.com">hello@noodledostuff.com</a><a href="links/">All links</a><a href="assets/portfolio.json" type="application/json">Portfolio JSON</a></footer>
+    </main>
+    <script src="assets/js/hud.js?v=lobby-14"></script>
   </body>
 </html>

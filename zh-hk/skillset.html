@@ -3,69 +3,61 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <link rel="modulepreload" href="../assets/js/street-packet.js">
-    <script>
-      if ('DecompressionStream' in window && new URLSearchParams(location.search).get('scene') !== 'light') {
-        const models = new URL('../assets/models/',document.baseURI);
-        const threaded=window.Worker && window.OffscreenCanvas && window.createImageBitmap &&
-          HTMLCanvasElement.prototype.transferControlToOffscreen && matchMedia('(pointer:coarse)').matches;
-        if(threaded){
-          try {
-            const canvas=document.createElement('canvas'),offscreen=canvas.transferControlToOffscreen();
-            const worker=new Worker(new URL('../js/street-gpu.js?v=cleanup-1-stream',models),{name:'street-render'});
-            worker.onerror=event=>{window.streetRenderFailure=event.message || 'GPU worker failed to start';};
-            worker.postMessage({type:'warm',canvas:offscreen},[offscreen]);
-            window.streetWarmCanvas=canvas;
-            window.streetRenderWorker=worker;
-          }catch { /* Continue on the UI thread. */ }
-        }
-        if(!window.streetRenderWorker){
-          const gpu=document.createElement('script');
-          gpu.src=new URL('../js/street-gpu.js?v=cleanup-1-stream',models);
-          gpu.fetchPriority='high';
-          window.streetGPUReady=new Promise(resolve=>{gpu.onload=gpu.onerror=resolve;});
-          document.head.append(gpu);
-        }
-        window.streetRequests = new Map(['portrait-v9-start.glb.gz','hong-kong-street/Maps/opening-images-v3.bin',
-          'hong-kong-street/Maps/street-layout-v1.bin.gz','hong-kong-street/Maps/street-surfaces-v1.glb.gz',
-          'portrait-v9-geometry.bin.gz'].map(file => {
-          const url = new URL(file,models).href;
-          return [url,fetch(url).catch(() => null)];
-        }));
-      }
-    </script>
-    <script src="../assets/js/street-preload.js?v=stream-2"></script>
-    <script type="module" async data-street-boot src="../assets/js/street-boot.js?v=roof-1"></script>
-    <title>技能 | YU Kwan Yin Timothy</title>
-    <meta name="description" content="YU Kwan Yin Timothy 的實務技能地圖，涵蓋虛擬製作、動作捕捉、後期製作、現場活動、軟件、基建及 AI 工具。">
+    <script src="../assets/js/street-preload.js?v=lobby-14"></script>
+    <script type="module" async data-street-boot src="../assets/js/street-boot.js?v=roof-2"></script>
+    <title>Timothy Yu｜製作工具及技術 | 麵仔開工</title>
+    <meta name="description" content="了解我如何在片場及控制室運用 Unreal Engine、攝影機追蹤、動作捕捉、剪接軟件及程式設計。">
     <link rel="canonical" href="https://www.noodledostuff.com/zh-hk/skillset.html">
     <meta property="og:type" content="website">
-    <meta property="og:site_name" content="NoodleDoStuff">
-    <meta property="og:title" content="技能 | YU Kwan Yin Timothy">
-    <meta property="og:description" content="虛擬製作、媒體、現場活動、軟件及 AI 流程中實際使用過的工具與系統。">
+    <meta property="og:site_name" content="麵仔開工">
+    <meta property="og:title" content="Timothy Yu｜製作工具及技術 | 麵仔開工">
+    <meta property="og:description" content="了解我如何在片場及控制室運用 Unreal Engine、攝影機追蹤、動作捕捉、剪接軟件及程式設計。">
     <meta property="og:url" content="https://www.noodledostuff.com/zh-hk/skillset.html">
     <meta property="og:image" content="https://www.noodledostuff.com/assets/media/virtual-camera-monitor.jpg">
     <meta name="twitter:card" content="summary_large_image">
-    <link rel="icon" href="../assets/portfolio-mark.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="../assets/css/site.css">
+    <link rel="icon" href="../assets/portfolio-favicon.svg?v=mien-3" type="image/svg+xml">
+    <link rel="stylesheet" href="../assets/css/site.css?v=brand-4">
     <link rel="alternate" hreflang="en-HK" href="https://www.noodledostuff.com/skillset.html">
     <link rel="alternate" hreflang="zh-HK" href="https://www.noodledostuff.com/zh-hk/skillset.html">
     <link rel="alternate" hreflang="x-default" href="https://www.noodledostuff.com/skillset.html">
-    <link rel="stylesheet" href="../assets/css/lobby.css?v=cleanup-1">
+    <link rel="stylesheet" href="../assets/css/lobby.css?v=lobby-14">
     <script src="../assets/js/skill-meta.js" defer></script>
-    <script src="../assets/js/site.js" defer></script>
-    <script src="../assets/js/lobby.js?v=cleanup-1" defer></script>
-    <link rel="modulepreload" fetchpriority="high" href="../assets/js/street-runtime.js?v=cleanup-1-stream">
-    <script type="module" src="../assets/js/street-view.js?v=cleanup-1-stream"></script>
+    <script src="../assets/js/site.js?v=reader-1" defer></script>
+    <script src="../assets/js/lobby.js?v=lobby-14" defer></script>
+    <script type="module" src="../assets/js/street-view.js?v=lobby-14"></script>
+    <meta property="og:locale" content="zh_HK">
+    <meta property="og:locale:alternate" content="en_HK">
+    <meta name="author" content="YU Kwan Yin Timothy">
+    <script type="application/ld+json">
+      {"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://www.noodledostuff.com/#website","name":"NoodleDoStuff","alternateName":"麵仔開工","url":"https://www.noodledostuff.com/"},{"@type":"Person","@id":"https://www.noodledostuff.com/#timothy-yu","name":"YU Kwan Yin Timothy","alternateName":["Timothy Yu","NoodleDoStuff","麵仔開工"],"url":"https://www.noodledostuff.com/about.html","jobTitle":["Technical Director","Filmmaker"],"sameAs":["https://github.com/noodledostuff"]},{"@type":"CollectionPage","@id":"https://www.noodledostuff.com/zh-hk/skillset.html#page","name":"Timothy Yu｜製作工具及技術","url":"https://www.noodledostuff.com/zh-hk/skillset.html","inLanguage":"zh-HK","description":"了解我如何在片場及控制室運用 Unreal Engine、攝影機追蹤、動作捕捉、剪接軟件及程式設計。","image":"https://www.noodledostuff.com/assets/media/virtual-camera-monitor.jpg","isPartOf":{"@id":"https://www.noodledostuff.com/#website"},"about":{"@id":"https://www.noodledostuff.com/#timothy-yu"}}]}
+    </script>
   </head>
-  <body class="game-page">
-    <main id="main" class="rooftop" data-pose="turn" data-entry="skills" aria-label="旺角街景大廳"></main>
-    <script src="../assets/js/hud.js?v=cleanup-1"></script>
-    <template id="record-source"><section class="section" id="catalogue" aria-labelledby="skillset-title" data-skillset data-all-label="項技能">
+  <body class="reading-page">
+    <main id="main" data-entry="skills">
+      <header class="reader-head">
+        <a class="reader-brand" href="./"><img src="../assets/portfolio-mark.svg?v=mien-3" alt="" width="44" height="42"><img src="../assets/mien/stencil-zh.svg" alt="麵仔開工" height="24"></a>
+        <a href="../skillset.html" lang="en-HK">English</a>
+        <a class="enter-scene" href="skillset.html">3D 模式</a>
+        <nav aria-label="作品集">
+          <a href="./">首頁</a>
+          <a href="work.html">作品</a>
+          <a href="skillset.html" aria-current="page">技能</a>
+          <a href="about.html">簡介</a>
+          <a href="contact.html">聯絡</a>
+        </nav>
+      </header>
+      <section class="hero hero--compact">
+        <div class="hero-inner">
+          <h1>製作工具及技術</h1>
+          <p class="hero-copy">了解我如何在片場及控制室運用 Unreal Engine、攝影機追蹤、動作捕捉、剪接軟件及程式設計。</p>
+        </div>
+      </section>
+      <div id="record-source">
+      <section class="section" id="catalogue" aria-labelledby="skillset-title" data-skillset data-all-label="項技能">
         <div class="section-inner">
           <div class="section-heading">
-            <h2 id="skillset-title">互動實務地圖。</h2>
-            <p>使用搜尋或篩選查看不同製作範疇的技術組合。標籤描述每項工具在真實工作中的位置：核心製作工具、常用交付工具或製作支援工具。</p>
+            <h2 id="skillset-title">各範疇的工具</h2>
+            <p>輸入工具名稱或按製作範疇篩選，再選擇工具查看用途。</p>
           </div>
 
           <div class="skill-controls">
@@ -90,60 +82,60 @@
           <div class="skill-layout">
             <div>
               <div class="skill-grid" aria-label="技能卡片">
-                <button class="skill-card" type="button" data-skill-card data-skill-name="Unreal Engine" data-groups="vp capture media events" data-search="rendering ndisplay realtime virtual production" data-detail="即時渲染、虛擬製作場景、nDisplay 流程、虛擬攝影機及螢幕內容輸出。"><span class="skill-name">Unreal Engine</span><span class="skill-kind">即時製作核心</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="nDisplay" data-groups="vp" data-detail="用於 LED 製作棚及同步虛擬製作播放的多顯示 Unreal Engine 設定。"><span class="skill-name">nDisplay</span><span class="skill-kind">LED 顯示流程</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="LED Walls" data-skill-label="LED 牆" data-groups="vp events" data-search="LED volume panels hardware software" data-detail="LED 牆、LED 製作棚及現場顯示環境的硬件與軟件操作。"><span class="skill-name">LED 牆</span><span class="skill-kind">顯示硬件</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="Camera Tracking" data-skill-label="攝影機追蹤" data-groups="vp capture" data-detail="為 ICVFX、虛擬攝影機及即時合成流程整合攝影機追蹤。"><span class="skill-name">攝影機追蹤</span><span class="skill-kind">空間同步</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="Lens Calibration" data-skill-label="鏡頭校正" data-groups="vp capture" data-detail="校正鏡頭與攝影機，讓真實攝影機行為與虛擬場景一致。"><span class="skill-name">鏡頭校正</span><span class="skill-kind">攝影機流程</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="OCIO" data-groups="vp media" data-search="color display pipeline" data-detail="以 OpenColorIO 建立色彩與顯示流程，保持攝影機、LED 及後期輸出一致。"><span class="skill-name">OCIO</span><span class="skill-kind">色彩流程</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="Timecode & Genlock" data-skill-label="時碼與同步鎖相" data-groups="vp events" data-search="sync synchronization" data-detail="讓攝影機、渲染節點、LED 播放及現場製作系統保持同步。"><span class="skill-name">時碼與同步鎖相</span><span class="skill-kind">系統同步</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="LiveLink" data-groups="vp capture" data-detail="把追蹤、動畫、面部捕捉及即時製作資料接入 Unreal Engine。"><span class="skill-name">LiveLink</span><span class="skill-kind">即時資料連接</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="NDI" data-groups="vp capture events" data-search="media pipeline streaming video over network" data-detail="用於虛擬活動、串流流程及控制室的網絡影像路由。"><span class="skill-name">NDI</span><span class="skill-kind">網絡影像</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="Blackmagic Ultimatte" data-groups="vp media" data-search="real-time compositing keying" data-detail="用於虛擬製作及現場攝影機流程的即時去背與合成硬件。"><span class="skill-name">Blackmagic Ultimatte</span><span class="skill-kind">即時合成</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="Blackmagic DeckLink" data-groups="vp media events" data-search="capture card video io" data-detail="整合擷取、播放、監看及即時合成所需的影像輸入輸出。"><span class="skill-name">Blackmagic DeckLink</span><span class="skill-kind">影像 I/O</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="Spout" data-groups="vp events" data-detail="在本機媒體、視覺及互動流程之間共享即時影像材質。"><span class="skill-name">Spout</span><span class="skill-kind">即時媒體橋接</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="Rokoko" data-groups="capture" data-detail="用於虛擬藝人及完整虛擬製作流程的動作捕捉系統。"><span class="skill-name">Rokoko</span><span class="skill-kind">動作捕捉</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="CHINGMU" data-groups="capture" data-detail="用於表演捕捉及虛擬製作工作的光學動作捕捉系統。"><span class="skill-name">CHINGMU</span><span class="skill-kind">動作捕捉</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="AI Visual Mocap" data-skill-label="AI 視覺動作捕捉" data-groups="capture ai" data-detail="以 AI 輔助動作捕捉，支援虛擬表演及內容製作。"><span class="skill-name">AI 視覺動作捕捉</span><span class="skill-kind">捕捉 / AI</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="Virtual Camera" data-skill-label="虛擬攝影機" data-groups="vp capture media" data-detail="為 Unreal Engine、Simu-Cam 及完整虛擬製作進行虛擬攝影機操作與控制。"><span class="skill-name">虛擬攝影機</span><span class="skill-kind">攝影機系統</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="LiveLink Face" data-groups="capture" data-detail="為 MetaHuman 及即時角色表演流程提供面部捕捉輸入。"><span class="skill-name">LiveLink Face</span><span class="skill-kind">面部捕捉</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="MetaHuman" data-groups="capture media" data-detail="為虛擬藝人、完整虛擬場景及 Unreal Engine 輸出建立角色流程。"><span class="skill-name">MetaHuman</span><span class="skill-kind">角色流程</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="DaVinci Resolve" data-groups="media" data-detail="剪接、成片交付及以調色為核心的後期製作流程。"><span class="skill-name">DaVinci Resolve</span><span class="skill-kind">剪接 / 成片</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="Adobe Premiere Pro" data-groups="media" data-detail="用於螢幕內容、課程、活動及商業製作的剪接流程。"><span class="skill-name">Adobe Premiere Pro</span><span class="skill-kind">剪接</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="Adobe After Effects" data-groups="media" data-detail="視覺特效、動態圖像及電視後期製作工作。"><span class="skill-name">Adobe After Effects</span><span class="skill-kind">視覺特效 / 動態圖像</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="Photoshop" data-groups="media" data-detail="圖像準備、合成支援及設計素材處理。"><span class="skill-name">Photoshop</span><span class="skill-kind">圖像處理</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="Illustrator" data-groups="media" data-detail="向量圖像、製作圖像及版面支援。"><span class="skill-name">Illustrator</span><span class="skill-kind">向量圖像</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="Fusion" data-groups="media" data-detail="在 Blackmagic 工具鏈中使用節點式合成與視覺特效流程。"><span class="skill-name">Fusion</span><span class="skill-kind">合成</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="Blender" data-groups="media" data-detail="3D 動畫、渲染支援及視覺特效製作。"><span class="skill-name">Blender</span><span class="skill-kind">3D / 視覺特效</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="Lightroom" data-groups="media" data-detail="攝影相片編修及圖像成片流程。"><span class="skill-name">Lightroom</span><span class="skill-kind">攝影修圖</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="Camera Operation & Lighting" data-skill-label="攝影與燈光" data-groups="media" data-search="cinematography gaffer dop" data-detail="實際參與攝影機操作、燈光、燈光師及影像攝影工作。"><span class="skill-name">攝影與燈光</span><span class="skill-kind">現場製作工藝</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="Resolume Arena" data-groups="events" data-detail="用於活動及舞台環境的現場視覺播放與混合流程。"><span class="skill-name">Resolume Arena</span><span class="skill-kind">現場視覺</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="vMix" data-groups="events" data-detail="現場影像製作、切換及串流流程。"><span class="skill-name">vMix</span><span class="skill-kind">現場製作</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="HiRender" data-groups="events" data-detail="活動播放及現場視覺製作系統經驗。"><span class="skill-name">HiRender</span><span class="skill-kind">活動播放</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="Projection Mapping" data-skill-label="投影映射" data-groups="events" data-detail="為現場活動及裝置進行投影規劃與播放流程。"><span class="skill-name">投影映射</span><span class="skill-kind">現場視覺</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="Dante" data-groups="events" data-search="audio network" data-detail="用於現場活動及製作環境的網絡音頻流程。"><span class="skill-name">Dante</span><span class="skill-kind">網絡音頻</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="Sonobus" data-groups="events" data-detail="用於遙距及製作音頻流程的網絡音頻工具經驗。"><span class="skill-name">Sonobus</span><span class="skill-kind">網絡音頻</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="Avolites" data-groups="events" data-search="lighting console dmx" data-detail="用於舞台及活動製作的燈光控制台經驗。"><span class="skill-name">Avolites</span><span class="skill-kind">燈光控制台</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="DMX" data-groups="vp events" data-detail="在活動與製作系統中使用的燈光與控制協議。"><span class="skill-name">DMX</span><span class="skill-kind">燈光控制</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="TouchDesigner" data-groups="events" data-detail="互動媒體及即時視覺系統開發。"><span class="skill-name">TouchDesigner</span><span class="skill-kind">互動媒體</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="Unity" data-groups="events software" data-detail="互動內容及擴增實境／混合實境開發經驗。"><span class="skill-name">Unity</span><span class="skill-kind">互動引擎</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="SteamVR / Vive" data-groups="events capture" data-search="vr ar mr tracking" data-detail="用於互動及擴增實境／混合實境工作的虛擬實境硬件與追蹤生態經驗。"><span class="skill-name">SteamVR / Vive</span><span class="skill-kind">虛擬實境 / 追蹤</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="Go" data-groups="software" data-detail="製作工具及系統工作的主要編程語言。"><span class="skill-name">Go</span><span class="skill-kind">編程</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="C++" data-groups="software" data-detail="系統及效能導向的編程經驗。"><span class="skill-name">C++</span><span class="skill-kind">編程</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="JavaScript" data-groups="software" data-detail="網站及工具開發工作，包括這個靜態網站。"><span class="skill-name">JavaScript</span><span class="skill-kind">編程</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="Python" data-groups="software ai" data-detail="自動化、腳本及 AI 相關流程支援。"><span class="skill-name">Python</span><span class="skill-kind">編程</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="C#" data-groups="software events" data-detail="與 Unity 及互動流程相關的編程經驗。"><span class="skill-name">C#</span><span class="skill-kind">編程</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="Linux CLI" data-skill-label="Linux 命令列" data-groups="software" data-detail="伺服器、工作站及製作系統管理。"><span class="skill-name">Linux 命令列</span><span class="skill-kind">系統管理</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="Networking" data-skill-label="製作網絡" data-groups="software vp events" data-detail="用於媒體路由、渲染節點、控制系統及基建的製作網絡。"><span class="skill-name">製作網絡</span><span class="skill-kind">基建</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="Docker" data-groups="software" data-detail="容器化基建及軟件部署流程。"><span class="skill-name">Docker</span><span class="skill-kind">基建</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="Proxmox" data-groups="software" data-detail="虛擬化及基建管理經驗。"><span class="skill-name">Proxmox</span><span class="skill-kind">虛擬化</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="TrueNAS" data-groups="software" data-detail="製作環境中的儲存及網絡基建經驗。"><span class="skill-name">TrueNAS</span><span class="skill-kind">儲存基建</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="Git / Perforce" data-groups="software" data-detail="軟件及製作團隊的版本控制流程。"><span class="skill-name">Git / Perforce</span><span class="skill-kind">版本控制</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="ComfyUI" data-groups="ai" data-detail="節點式生成式 AI 流程經驗。"><span class="skill-name">ComfyUI</span><span class="skill-kind">生成式 AI</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="Stable Diffusion / Flux" data-groups="ai media" data-detail="用於視覺探索及製作支援的圖像生成流程。"><span class="skill-name">Stable Diffusion / Flux</span><span class="skill-kind">生成式 AI</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="Kling" data-groups="ai media" data-detail="AI 影片生成流程經驗。"><span class="skill-name">Kling</span><span class="skill-kind">生成式 AI 影片</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="LLMs" data-skill-label="大型語言模型" data-groups="ai software" data-detail="以語言模型支援自動化、工具開發及 AI 代理開發流程。"><span class="skill-name">大型語言模型</span><span class="skill-kind">AI 系統</span></button>
-                <button class="skill-card" type="button" data-skill-card data-skill-name="Agentic Development" data-skill-label="AI 代理開發" data-groups="ai software" data-detail="使用 AI 代理與自動化工具建立、測試及推敲技術流程。"><span class="skill-name">AI 代理開發</span><span class="skill-kind">軟件流程</span></button>
+                <details class="tool-entry" data-skill-card data-skill-name="Unreal Engine" data-groups="vp capture media events" data-search="rendering ndisplay realtime virtual production"><summary><span class="skill-name">Unreal Engine</span><span class="skill-kind">即時製作核心</span></summary><p>我搭建虛擬場景，接上攝影機追蹤數據，再把背景即時渲染到 LED 牆上。</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="nDisplay" data-groups="vp"><summary><span class="skill-name">nDisplay</span><span class="skill-kind">LED 顯示流程</span></summary><p>把場景分配到多個渲染節點，讓 LED 牆各部分同步顯示同一畫格。</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="LED Walls" data-skill-label="LED 牆" data-groups="vp events" data-search="LED volume panels hardware software"><summary><span class="skill-name">LED 牆</span><span class="skill-kind">顯示硬件</span></summary><p>用攝影機測試面板刷新效果，再吊裝屏幕，設定拍攝或演出用的播放系統。</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="Camera Tracking" data-skill-label="攝影機追蹤" data-groups="vp capture"><summary><span class="skill-name">攝影機追蹤</span><span class="skill-kind">空間同步</span></summary><p>讓虛擬攝影機跟隨實體機位，移動鏡頭時背景的透視也會隨之改變。</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="Lens Calibration" data-skill-label="鏡頭校正" data-groups="vp capture"><summary><span class="skill-name">鏡頭校正</span><span class="skill-kind">攝影機流程</span></summary><p>量度現場鏡頭的視角和畸變，讓虛擬鏡頭呈現相同效果。</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="OCIO" data-groups="vp media" data-search="color display pipeline"><summary><span class="skill-name">OCIO</span><span class="skill-kind">色彩流程</span></summary><p>用 OpenColorIO 統一攝影機、LED 牆及調色室的色彩設定。</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="Timecode & Genlock" data-skill-label="時碼與同步鎖相" data-groups="vp events" data-search="sync synchronization"><summary><span class="skill-name">時碼與同步鎖相</span><span class="skill-kind">系統同步</span></summary><p>時碼標示每個畫格，Genlock 讓攝影機、渲染節點及屏幕同步運作。</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="LiveLink" data-groups="vp capture"><summary><span class="skill-name">LiveLink</span><span class="skill-kind">即時資料連接</span></summary><p>把攝影機位置、身體動作及面部表情即時傳送到 Unreal Engine。</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="NDI" data-groups="vp capture events" data-search="media pipeline streaming video over network"><summary><span class="skill-name">NDI</span><span class="skill-kind">網絡影像</span></summary><p>透過製作網絡，在渲染主機、控制室和直播系統之間傳送影像。</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="Blackmagic Ultimatte" data-groups="vp media" data-search="real-time compositing keying"><summary><span class="skill-name">Blackmagic Ultimatte</span><span class="skill-kind">即時合成</span></summary><p>即時去除綠幕，把鏡頭中的表演者合成到虛擬場景。</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="Blackmagic DeckLink" data-groups="vp media events" data-search="capture card video io"><summary><span class="skill-name">Blackmagic DeckLink</span><span class="skill-kind">影像 I/O</span></summary><p>把攝影機訊號送入工作站，再將合成畫面輸出到監視器。</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="Spout" data-groups="vp events"><summary><span class="skill-name">Spout</span><span class="skill-kind">即時媒體橋接</span></summary><p>讓同一部電腦上的不同影像軟件直接共用渲染畫面。</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="Rokoko" data-groups="capture"><summary><span class="skill-name">Rokoko</span><span class="skill-kind">動作捕捉</span></summary><p>捕捉表演者的身體動作，即時驅動虛擬藝人。</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="CHINGMU" data-groups="capture"><summary><span class="skill-name">CHINGMU</span><span class="skill-kind">動作捕捉</span></summary><p>利用光學追蹤記錄表演動作，供虛擬角色及場景製作使用。</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="AI Visual Mocap" data-skill-label="AI 視覺動作捕捉" data-groups="capture ai"><summary><span class="skill-name">AI 視覺動作捕捉</span><span class="skill-kind">捕捉 / AI</span></summary><p>從影片提取身體動作，製作角色動畫及虛擬演出。</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="Virtual Camera" data-skill-label="虛擬攝影機" data-groups="vp capture media"><summary><span class="skill-name">虛擬攝影機</span><span class="skill-kind">攝影機系統</span></summary><p>用實體控制器在 Unreal 場景內取景和運鏡。</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="LiveLink Face" data-groups="capture"><summary><span class="skill-name">LiveLink Face</span><span class="skill-kind">面部捕捉</span></summary><p>演出時擷取面部表情，即時傳送到 MetaHuman 角色。</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="MetaHuman" data-groups="capture media"><summary><span class="skill-name">MetaHuman</span><span class="skill-kind">角色流程</span></summary><p>在 Unreal Engine 內把數碼人角色接上即時表演數據。</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="DaVinci Resolve" data-groups="media"><summary><span class="skill-name">DaVinci Resolve</span><span class="skill-kind">剪接 / 成片</span></summary><p>用於剪接、調色及輸出成片，亦用來教學生剪輯自己的作品。</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="Adobe Premiere Pro" data-groups="media"><summary><span class="skill-name">Adobe Premiere Pro</span><span class="skill-kind">剪接</span></summary><p>整理拍攝素材，剪輯廣告、活動紀錄和教學影片。</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="Adobe After Effects" data-groups="media"><summary><span class="skill-name">Adobe After Effects</span><span class="skill-kind">視覺特效 / 動態圖像</span></summary><p>製作動態圖像、合成特效，並處理電視節目的後期鏡頭。</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="Photoshop" data-groups="media"><summary><span class="skill-name">Photoshop</span><span class="skill-kind">圖像處理</span></summary><p>修整相片，分拆影像元素，供後期合成和設計使用。</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="Illustrator" data-groups="media"><summary><span class="skill-name">Illustrator</span><span class="skill-kind">向量圖像</span></summary><p>繪製向量圖形，為影像及活動製作編排畫面。</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="Fusion" data-groups="media"><summary><span class="skill-name">Fusion</span><span class="skill-kind">合成</span></summary><p>透過節點組合實拍素材、遮罩和特效，逐層調整合成效果。</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="Blender" data-groups="media"><summary><span class="skill-name">Blender</span><span class="skill-kind">3D / 視覺特效</span></summary><p>製作三維動畫，渲染特效鏡頭所需的影像元素。</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="Lightroom" data-groups="media"><summary><span class="skill-name">Lightroom</span><span class="skill-kind">攝影修圖</span></summary><p>交相前逐輯調整曝光和色彩，讓整組相片風格一致。</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="Camera Operation & Lighting" data-skill-label="攝影與燈光" data-groups="media" data-search="cinematography gaffer dop"><summary><span class="skill-name">攝影與燈光</span><span class="skill-kind">現場製作工藝</span></summary><p>拍攝廣告和音樂錄像時，我會設計燈光、操作攝影機或帶領燈光組。</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="Resolume Arena" data-groups="events"><summary><span class="skill-name">Resolume Arena</span><span class="skill-kind">現場視覺</span></summary><p>演出時即場混合影像，再把畫面映射到舞台屏幕或投影表面。</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="vMix" data-groups="events"><summary><span class="skill-name">vMix</span><span class="skill-kind">現場製作</span></summary><p>切換多路攝影機訊號，混合節目畫面並輸出直播。</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="HiRender" data-groups="events"><summary><span class="skill-name">HiRender</span><span class="skill-kind">活動播放</span></summary><p>配合現場演出提示，按時播放舞台影像。</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="Projection Mapping" data-skill-label="投影映射" data-groups="events"><summary><span class="skill-name">投影映射</span><span class="skill-kind">現場視覺</span></summary><p>演出前按佈景或裝置的形狀校準投影畫面。</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="Dante" data-groups="events" data-search="audio network"><summary><span class="skill-name">Dante</span><span class="skill-kind">網絡音頻</span></summary><p>透過場地網絡，在舞台與控制室之間傳送多路音訊。</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="Sonobus" data-groups="events"><summary><span class="skill-name">Sonobus</span><span class="skill-kind">網絡音頻</span></summary><p>在不同地點的製作崗位之間傳送和監聽音訊。</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="Avolites" data-groups="events" data-search="lighting console dmx"><summary><span class="skill-name">Avolites</span><span class="skill-kind">燈光控制台</span></summary><p>為舞台及現場活動編排燈光提示，並在演出期間操作燈控台。</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="DMX" data-groups="vp events"><summary><span class="skill-name">DMX</span><span class="skill-kind">燈光控制</span></summary><p>從燈控台向舞台燈具傳送亮度設定及控制指令。</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="TouchDesigner" data-groups="events"><summary><span class="skill-name">TouchDesigner</span><span class="skill-kind">互動媒體</span></summary><p>製作能即時回應輸入訊號的互動影像。</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="Unity" data-groups="events software"><summary><span class="skill-name">Unity</span><span class="skill-kind">互動引擎</span></summary><p>製作互動場景、擴增實境及混合實境原型。</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="SteamVR / Vive" data-groups="events capture" data-search="vr ar mr tracking"><summary><span class="skill-name">SteamVR / Vive</span><span class="skill-kind">虛擬實境 / 追蹤</span></summary><p>把具備空間追蹤功能的虛擬實境器材接入互動及混合實境項目。</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="Go" data-groups="software"><summary><span class="skill-name">Go</span><span class="skill-kind">編程</span></summary><p>我最常用來編寫製作工具和後端服務的程式語言。</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="C++" data-groups="software"><summary><span class="skill-name">C++</span><span class="skill-kind">編程</span></summary><p>用 C++ 開發對執行速度要求較高的系統組件。</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="JavaScript" data-groups="software"><summary><span class="skill-name">JavaScript</span><span class="skill-kind">編程</span></summary><p>開發網頁工具及互動介面，這個 3D 作品集就是其中一例。</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="Python" data-groups="software ai"><summary><span class="skill-name">Python</span><span class="skill-kind">編程</span></summary><p>用腳本自動處理重複工序，串連 AI 製作工具。</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="C#" data-groups="software events"><summary><span class="skill-name">C#</span><span class="skill-kind">編程</span></summary><p>在 Unity 編寫互動邏輯和場景行為。</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="Linux CLI" data-skill-label="Linux 命令列" data-groups="software"><summary><span class="skill-name">Linux 命令列</span><span class="skill-kind">系統管理</span></summary><p>透過指令列管理伺服器、工作站及製作服務。</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="Networking" data-skill-label="製作網絡" data-groups="software vp events"><summary><span class="skill-name">製作網絡</span><span class="skill-kind">基建</span></summary><p>連接渲染節點、媒體伺服器及演出控制系統，把訊號送到各操作崗位。</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="Docker" data-groups="software"><summary><span class="skill-name">Docker</span><span class="skill-kind">基建</span></summary><p>把工具和所需套件封裝在一起，讓不同電腦使用相同執行環境。</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="Proxmox" data-groups="software"><summary><span class="skill-name">Proxmox</span><span class="skill-kind">虛擬化</span></summary><p>建立及管理運行製作服務的虛擬機。</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="TrueNAS" data-groups="software"><summary><span class="skill-name">TrueNAS</span><span class="skill-kind">儲存基建</span></summary><p>管理製作網絡上的共用儲存空間，讓團隊存取項目檔案。</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="Git / Perforce" data-groups="software"><summary><span class="skill-name">Git / Perforce</span><span class="skill-kind">版本控制</span></summary><p>多人協作時，追蹤程式碼和製作素材的版本變更。</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="ComfyUI" data-groups="ai"><summary><span class="skill-name">ComfyUI</span><span class="skill-kind">生成式 AI</span></summary><p>以節點串連圖像生成步驟，方便調整和重複使用。</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="Stable Diffusion / Flux" data-groups="ai media"><summary><span class="skill-name">Stable Diffusion / Flux</span><span class="skill-kind">生成式 AI</span></summary><p>製作參考圖像，比較不同的視覺方向。</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="Kling" data-groups="ai media"><summary><span class="skill-name">Kling</span><span class="skill-kind">生成式 AI 影片</span></summary><p>生成影片樣本，試驗動態和節奏。</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="LLMs" data-skill-label="大型語言模型" data-groups="ai software"><summary><span class="skill-name">大型語言模型</span><span class="skill-kind">AI 系統</span></summary><p>使用語言模型輔助編寫腳本、設定自動化及開發工具。</p></details>
+                <details class="tool-entry" data-skill-card data-skill-name="Agentic Development" data-skill-label="AI 代理開發" data-groups="ai software"><summary><span class="skill-name">AI 代理開發</span><span class="skill-kind">軟件流程</span></summary><p>與程式開發代理協作，建立工具、執行測試和排查異常。</p></details>
               </div>
               <p class="skill-empty" data-skill-empty>沒有符合條件的技能。</p>
             </div>
@@ -155,7 +147,9 @@
           </div>
         </div>
       </section>
-    </template>
-    <noscript><main class="offline"><h1>NoodleDoStuff</h1><p>請啟用 JavaScript 進入互動大廳。</p><a href="../assets/docs/portfolio-yu-kwan-yin-noodledostuff-2025.pdf">作品集</a> · <a href="mailto:hello@noodledostuff.com">Contact</a></main></noscript>
+      </div>
+      <footer class="reader-foot"><a href="mailto:hello@noodledostuff.com">hello@noodledostuff.com</a><a href="links/">個人連結</a><a href="../assets/portfolio.json" type="application/json">作品集 JSON</a></footer>
+    </main>
+    <script src="../assets/js/hud.js?v=lobby-14"></script>
   </body>
 </html>

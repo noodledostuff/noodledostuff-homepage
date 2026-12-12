@@ -1,0 +1,19 @@
+// Circuit on a 128 × 120 canvas. The mark and the two-colour shirt print
+// share the same geometry. On the shirt, the fabric supplies the dark field.
+export const markTransform = [.97, 0, 0, .958, 1, 6];
+export const markOutline = {fill: '#0b1016', path: 'M5 16L19 2H26V-4H45V2H63V9L70 2H122V21H120V73L108 85H126V116H48L35 103L22 116H5Z'};
+export const markInks = [
+  {fill: '#f6f7f3', path: [
+    'M13 22H25V31L9 47V32L13 28Z',
+    'M46 22H57V29L61 33V47L46 32Z',
+    'M29 57H40L44 61H60V72L43 89L55 101H94L106 89H122L99 112H50L35 97L20 112H8V108L27 89L20 82L9 93V77Z',
+    'M28 74L35 81L45 71H31Z',
+    'M72 6H118V17H100L93 24H116V71L102 85H66V36L78 24L85 17H64V14Z',
+    'M77 40V74H83V35H82Z',
+    'M99 35V73L105 67V35Z',
+    'M88 35V43H94V35Z',
+    'M88 50V59H94V50Z',
+    'M88 66V74H94V66Z',
+  ].join(' ')},
+  {fill: '#ffea30', path: 'M10 17L21 6H30V0H41V6H59V17H41V35L58 52H43L35 44L9 70V55L30 34V17Z M107 112L120 99V112Z'},
+];

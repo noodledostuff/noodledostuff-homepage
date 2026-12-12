@@ -250,7 +250,10 @@ export function streetWeather(renderer, world, camera, type, foreground) {
     void main() {
       vec2 uv = st;
       vec4 dynamicLayer = texture2D(drops,uv);
-      vec3 background = texture2D(image,uv).rgb + .17*texture2D(glow,uv).rgb;
+      vec3 background = texture2D(image,uv).rgb + .24*texture2D(glow,uv).rgb;
+      // Cool the wet street in shadow while leaving signs and skin warm.
+      float shade = 1.-smoothstep(.04,.58,dot(background,vec3(.2126,.7152,.0722)));
+      background *= mix(vec3(1.04,.96,.89),vec3(.46,.74,1.38),shade);
       vec3 c = background * ${foreground ? '(1.-dynamicLayer.a)' : '1.'} + dynamicLayer.rgb;
       vec2 centered = st*2.-1.;
       gl_FragColor = vec4(c*(1.-.055*dot(centered,centered)),1.);

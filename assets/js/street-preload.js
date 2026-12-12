@@ -1,4 +1,54 @@
 (() => {
+  const params=new URLSearchParams(location.search);
+  window.readPortfolio=params.get('view')==='read';
+  if(window.readPortfolio)return;
+  const runtime=document.createElement('link');
+  runtime.rel='modulepreload';
+  runtime.fetchPriority='high';
+  runtime.href=new URL('street-runtime.js?v=lobby-14',document.currentScript.src);
+  document.head.append(runtime);
+  if(document.currentScript.hasAttribute('data-home')){
+    const poster=document.createElement('link');
+    poster.rel='preload';poster.as='image';poster.fetchPriority='high';
+    const suffix=matchMedia('(orientation:portrait)').matches?'-portrait':'';
+    poster.href=new URL('../media/main-street/arrival'+suffix+'.webp?v=street-studio-5',document.currentScript.src);
+    document.head.append(poster);
+  }
+  const requested=params.get('scene');
+  if ('DecompressionStream' in window && requested !== 'light') {
+    const models = new URL('../models/',document.currentScript.src);
+    const threaded=window.Worker && window.OffscreenCanvas && window.createImageBitmap &&
+      HTMLCanvasElement.prototype.transferControlToOffscreen && matchMedia('(pointer:coarse)').matches;
+    if(threaded){
+      try {
+        const canvas=document.createElement('canvas'),offscreen=canvas.transferControlToOffscreen();
+        const worker=new Worker(new URL('../js/street-gpu.js?v=lobby-14',models),{name:'street-render'});
+        worker.onerror=event=>{window.streetRenderFailure=event.message || 'GPU worker failed to start';};
+        worker.postMessage({type:'warm',canvas:offscreen},[offscreen]);
+        window.streetWarmCanvas=canvas;
+        window.streetRenderWorker=worker;
+      }catch { /* Continue on the UI thread. */ }
+    }
+    if(!window.streetRenderWorker){
+      const gpu=document.createElement('script');
+      gpu.src=new URL('../js/street-gpu.js?v=lobby-14',models);
+      gpu.fetchPriority='high';
+      window.streetGPUReady=new Promise(resolve=>{gpu.onload=gpu.onerror=resolve;});
+      document.head.append(gpu);
+    }
+    const aspect=innerWidth/innerHeight;
+    window.streetEntry=!!window.Worker && !location.hash && aspect>=.4 && aspect<=8/3 &&
+      !navigator.connection?.saveData && !matchMedia('(prefers-reduced-data: reduce)').matches;
+    const layout=window.streetEntry?'street-entry-v1.bin.gz':'street-layout-v1.bin.gz';
+    window.streetRequests = new Map(['operator-street.glb.gz?v=scan-4','hong-kong-street/Maps/opening-images-v3.bin',
+      'hong-kong-street/Maps/'+layout,'hong-kong-street/Maps/street-surfaces-v1.glb.gz'].map(file => {
+      const url = new URL(file,models).href;
+      return [url,fetch(url).catch(() => null)];
+    }));
+  }
+  const saveData=!!navigator.connection?.saveData || matchMedia('(prefers-reduced-data: reduce)').matches;
+  const phone=matchMedia('(pointer:coarse), (max-width:760px)').matches;
+  window.streetBalanced=requested==='balanced' || (requested!=='full' && (phone || saveData));
   const requests=window.streetRequests;
   if(!requests || !window.Worker)return;
   const scripts=new URL('.',document.currentScript.src),models=new URL('../models/',scripts);
@@ -43,7 +93,7 @@
   const preparation=window.streetPreparation={
     layout:prepare('layout',{layout:maps+(window.streetEntry?'street-entry-v1.bin.gz':'street-layout-v1.bin.gz')},'layout'),
     surfaces:prepare('asset',{glb:maps+'street-surfaces-v1.glb.gz'},'surfaces'),
-    portrait:prepare('asset',{glb:'portrait-v9-start.glb.gz',geometry:'portrait-v9-geometry.bin.gz'},'portrait')
+    portrait:prepare('asset',{glb:'operator-street.glb.gz?v=scan-4'},'portrait')
   };
   if(!window.streetRenderWorker)return;
   let worker;
@@ -54,7 +104,7 @@
     delete window.streetRenderWorker;
     const state=stage=>({
       viewport:{width:stage?.clientWidth || innerWidth,height:stage?.clientHeight || innerHeight,
-        density:devicePixelRatio,touch:true},
+        density:devicePixelRatio,touch:true,balanced:window.streetBalanced},
       hidden:document.hidden,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,
       stage:stage ? {...stage.dataset} : {},
     });
@@ -62,8 +112,7 @@
     delete window.streetRenderFailure;
     worker.onmessage=event=>pending.push(event.data);
     worker.onerror=event=>pending.push({type:'error',value:event.message});
-    worker.postMessage({type:'init',canvas:offscreen,state:state(),saveData:!!navigator.connection?.saveData ||
-      matchMedia('(prefers-reduced-data: reduce)').matches},offscreen ? [offscreen] : []);
+    worker.postMessage({type:'init',canvas:offscreen,state:state(),saveData},offscreen ? [offscreen] : []);
     window.streetThread={worker,canvas,pending,state};
     delete window.streetPreparation;
     const imageURL=new URL(maps+'opening-images-v3.bin',models).href;

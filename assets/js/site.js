@@ -1,9 +1,11 @@
 (() => {
+  if(document.body.classList.contains('reading-page'))return;
   const localOrigin = window.location.origin;
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   const canHover = window.matchMedia("(hover: hover) and (pointer: fine)");
 
   const skillVisuals = window.skillVisuals;
+  const iconBase = new URL("../skill-icons/", document.currentScript.src).href;
 
   const skillGroups = {
     en: {
@@ -30,10 +32,10 @@
       assets: "Documented uses",
       copied: "Copied",
       copy: "Copy summary",
-      featured: "Featured stack",
-      level: "Evidence level",
-      random: "Spotlight",
-      related: "Related stack",
+      featured: "Featured tools",
+      level: "Usage level",
+      random: "Random tool",
+      related: "Related tools",
       reset: "Reset",
       selected: "Selected",
       total: "Tools",
@@ -44,8 +46,8 @@
       copied: "已複製",
       copy: "複製摘要",
       featured: "重點技術",
-      level: "實務等級",
-      random: "隨機聚焦",
+      level: "應用程度",
+      random: "隨機選擇",
       related: "相關技術",
       reset: "重設",
       selected: "已選擇",
@@ -56,7 +58,7 @@
   const skillLevelLabels = {
     en: [
       { min: 90, label: "Core production use" },
-      { min: 84, label: "Frequent delivery use" },
+      { min: 84, label: "Frequent use" },
       { min: 78, label: "Production support" },
       { min: 0, label: "Working knowledge" },
     ],
@@ -143,10 +145,9 @@
       document.documentElement.lang = htmlLang;
       document.title = localizedValue(root, lang, "title") || document.title;
 
-      const description = document.querySelector('meta[name="description"][data-i18n-content-en][data-i18n-content-zh]');
-      if (description) {
-        description.setAttribute("content", localizedValue(description, lang, "i18nContent"));
-      }
+      document.querySelectorAll("meta[data-i18n-content-en][data-i18n-content-zh]").forEach((element) => {
+        element.setAttribute("content", localizedValue(element, lang, "i18nContent"));
+      });
 
       document.querySelectorAll("[data-i18n-en][data-i18n-zh]").forEach((element) => {
         element.textContent = localizedValue(element, lang, "i18n");
@@ -181,6 +182,34 @@
     setLang(initialLang, Boolean(requestedLang));
   };
 
+  // Keep the fallback field inside the active modal. A field appended to
+  // document.body is inert when the phone sheet is open.
+  async function copyPortfolioText(text, trigger) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      const field = document.createElement("input");
+      field.readOnly = true;
+      field.value = text;
+      field.className = "sr-only";
+      field.setAttribute("aria-label", trigger.getAttribute("aria-label") || trigger.textContent);
+      trigger.after(field);
+      field.focus({preventScroll:true});
+      field.select();
+      let copied = false;
+      try { copied = document.execCommand("copy"); } catch {}
+      if (copied) {
+        field.remove();
+        trigger.focus({preventScroll:true});
+      } else {
+        field.className = "manual-copy";
+        field.addEventListener("blur", () => field.remove(), {once:true});
+      }
+      return copied;
+    }
+  }
+
   const initSkillset = () => {
     const root = document.querySelector("[data-skillset]");
     if (!root) return;
@@ -188,8 +217,6 @@
     const locale = document.documentElement.lang.toLowerCase().startsWith("zh") ? "zh" : "en";
     const labels = skillUi[locale];
     const groupLabels = skillGroups[locale];
-    const stylesheet = document.querySelector('link[rel="stylesheet"]')?.getAttribute("href") || "assets/css/site.css";
-    const iconBase = stylesheet.replace(/assets\/css\/site\.css$/, "assets/skill-icons/");
     const input = root.querySelector("[data-skill-search]");
     const filters = Array.from(root.querySelectorAll("[data-skill-filter]"));
     const cards = Array.from(root.querySelectorAll("[data-skill-card]"));
@@ -347,6 +374,7 @@
         button.type = "button";
         button.textContent = getSkillName(item);
         button.addEventListener("click", () => {
+          if (item.classList.contains("is-hidden")) resetFilters();
           userSelected = true;
           updateInspector(item);
           item.scrollIntoView({ behavior: reducedMotion.matches ? "auto" : "smooth", block: "center" });
@@ -408,6 +436,8 @@
       if (empty) {
         empty.classList.toggle("is-visible", visible === 0);
       }
+      root.querySelector(".skill-inspector").hidden = visible === 0;
+      root.querySelector("[data-skill-random]").disabled = visible === 0;
       if (visible > 0 && (!selectedCard || selectedCard.classList.contains("is-hidden")) && !userSelected) {
         updateInspector(firstVisible);
       }
@@ -438,18 +468,7 @@
       if (!selectedCard) return;
       const text = `${getSkillName(selectedCard)} - ${selectedCard.dataset.detail || ""}`;
       const toast = root.querySelector("[data-skill-toast]");
-      try {
-        await navigator.clipboard.writeText(text);
-      } catch {
-        const area = document.createElement("textarea");
-        area.value = text;
-        area.setAttribute("readonly", "");
-        area.className = "sr-only";
-        document.body.appendChild(area);
-        area.select();
-        document.execCommand("copy");
-        area.remove();
-      }
+      if (!await copyPortfolioText(text,root.querySelector("[data-skill-copy-summary]"))) return;
       if (toast) {
         toast.textContent = labels.copied;
         window.setTimeout(() => {
@@ -462,8 +481,10 @@
     enhanceInspector();
     enhanceCards();
     setFilterCounts();
-    revealCards();
-    addTilt();
+    if (!root.closest("[data-catalogue]")) {
+      revealCards();
+      addTilt();
+    }
 
     filters.forEach((button) => {
       button.addEventListener("click", () => {
@@ -494,6 +515,7 @@
   };
 
   if (document.body.classList.contains('game-page')) {
+    document.querySelector('.rooftop').copyText=copyPortfolioText;
     document.addEventListener('catalogueopen',initSkillset);
     return;
   }
